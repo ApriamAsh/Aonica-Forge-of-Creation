@@ -2,7 +2,11 @@
 
 A turn-based fantasy strategy game about guiding a civilization from the Stone Age to the Magitek Age, one season and one ruler at a time.
 
-**Status** · Pre-production. The systems below describe the planned game. There is no playable build yet.
+**Status** · The Windows launcher is available for testing. The game is in pre-production. There is no playable game build yet.
+
+[Download launcher 0.1.0 for Windows x64](https://github.com/ApriamAsh/Aonica-Forge-of-Creation/raw/main/Downloads/AonicaLauncher-win-x64.zip) · [Installation and updates](Launcher/README.md)
+
+Extract the ZIP and open **AonicaLauncher.exe**. The first game download will become available when a stable Windows game release is published. The launcher is unsigned.
 
 ## A season on the frontier
 

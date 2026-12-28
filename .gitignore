@@ -1,0 +1,5 @@
+Launcher/bin/
+Launcher/obj/
+.vs/
+*.user
+*.part

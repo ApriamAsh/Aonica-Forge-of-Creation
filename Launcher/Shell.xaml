@@ -1,0 +1,67 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Aonica  •  Forge of Creation" Background="#0C171C" Foreground="#F2EBD9" FontFamily="Segoe UI" Width="1040" Height="720" MinWidth="760" MinHeight="540" WindowStartupLocation="CenterScreen">
+<Window.Resources>
+<Style TargetType="Button">
+<Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#F1E8D5"/><Setter Property="Background" Value="#203137"/><Setter Property="BorderBrush" Value="#3C5054"/><Setter Property="Padding" Value="16,10"/><Setter Property="Margin" Value="0,0,9,10"/><Setter Property="FontWeight" Value="SemiBold"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#F8D396"/><Setter TargetName="Box" Property="Opacity" Value=".83"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".48"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="White"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style TargetType="CheckBox"><Setter Property="Foreground" Value="#E7E1D2"/><Setter Property="FontSize" Value="15"/><Setter Property="Margin" Value="0,10"/></Style>
+<Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+<Style x:Key="Title" TargetType="TextBlock"><Setter Property="FontFamily" Value="Constantia"/><Setter Property="FontSize" Value="30"/><Setter Property="Margin" Value="0,0,0,15"/></Style>
+<Style x:Key="Small" TargetType="TextBlock"><Setter Property="Foreground" Value="#A7BBC0"/><Setter Property="FontSize" Value="14"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,0,0,18"/></Style>
+</Window.Resources>
+<Grid><Grid.RowDefinitions><RowDefinition Height="64"/><RowDefinition/><RowDefinition Height="100"/></Grid.RowDefinitions>
+<DockPanel Margin="24,0" LastChildFill="False">
+<StackPanel Orientation="Horizontal"><Path Data="M0,30 L16,0 32,30 16,22 Z M8,21 L16,15 24,21" Stroke="#EBC787" StrokeThickness="2" VerticalAlignment="Center"/><TextBlock Margin="14,0,30,0" FontFamily="Constantia" FontSize="20" Text="A O N I C A" VerticalAlignment="Center"/></StackPanel>
+<StackPanel Name="Nav" Orientation="Horizontal" VerticalAlignment="Center"/>
+</DockPanel>
+<Grid Grid.Row="1">
+<ScrollViewer Name="Home" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+<StackPanel>
+<Grid Height="326" ClipToBounds="True"><Image Name="Scene" Stretch="UniformToFill"/>
+<Border><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#F609141A"/><GradientStop Color="#B809141A" Offset=".34"/><GradientStop Color="#0009141A" Offset=".7"/></LinearGradientBrush></Border.Background></Border>
+<StackPanel Margin="42,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+<TextBlock Text="A O N I C A" FontFamily="Constantia" FontSize="55" Foreground="#FFEAC0"/>
+<TextBlock Text="F O R G E   O F   C R E A T I O N" FontSize="16" Foreground="#EDCA8C"/>
+<Border Height="1" Background="#987848" Width="68" HorizontalAlignment="Left" Margin="0,24"/>
+<TextBlock Text="Lead a tribe. Raise a dynasty.&#10;Give your people gods." FontFamily="Constantia" FontStyle="Italic" FontSize="21" Foreground="#DAE1D9"/>
+</StackPanel></Grid>
+<DockPanel Margin="40,26,32,12"><StackPanel DockPanel.Dock="Right" Width="216" Margin="20,0,0,0">
+<Button Name="Play" Background="#EAC487" BorderBrush="#FFE1A8" Foreground="#192025" FontSize="17" Padding="12,14"/>
+<Button Name="Check" Content="Check for updates"/>
+</StackPanel>
+<StackPanel><TextBlock Name="GameTitle" Style="{StaticResource Title}"/><TextBlock Name="Summary" Style="{StaticResource Small}"/></StackPanel></DockPanel>
+</StackPanel></ScrollViewer>
+<ScrollViewer Name="ToolsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel Margin="40,24">
+<TextBlock Text="Installation" Style="{StaticResource Title}"/>
+<TextBlock Name="Builds" Style="{StaticResource Small}"/>
+<WrapPanel><Button Name="Verify" Content="Verify game files"/><Button Name="Repair" Content="Repair from release"/><Button Name="Undo" Content="Roll back game"/><Button Name="UndoApp" Content="Roll back launcher"/></WrapPanel>
+<WrapPanel><Button Name="GameFolder" Content="Game folder"/><Button Name="RootFolder" Content="Launcher data"/><Button Name="Mods" Content="Mods folder"/><Button Name="Clean" Content="Remove unused builds"/></WrapPanel>
+<TextBlock Text="Saves and backups" Style="{StaticResource Title}" Margin="0,24,0,14"/>
+<TextBlock Text="Restore creates a safety copy first. Backups and saved campaigns live outside the installation." Style="{StaticResource Small}"/>
+<WrapPanel><Button Name="Saves" Content="Saved games"/><Button Name="Backup" Content="Back up now"/><Button Name="Restore" Content="Restore ZIP…"/><Button Name="Backups" Content="Backup folder"/></WrapPanel>
+<TextBlock Text="Support" Style="{StaticResource Title}" Margin="0,20,0,14"/>
+<WrapPanel><Button Name="Logs" Content="Open logs"/><Button Name="Diagnostics" Content="Copy diagnostics"/><Button Name="Issues" Content="Report an issue ↗"/></WrapPanel>
+</StackPanel></ScrollViewer>
+<ScrollViewer Name="NotesPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel Margin="40,24">
+<TextBlock Text="Release notes" Style="{StaticResource Title}"/><TextBlock Name="Notes" FontSize="15" LineHeight="24" Margin="0,0,0,24" TextWrapping="Wrap"/>
+<Button Name="Releases" Content="All GitHub releases ↗" HorizontalAlignment="Left"/></StackPanel></ScrollViewer>
+<ScrollViewer Name="SettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel Margin="40,24">
+<TextBlock Text="Update preferences" Style="{StaticResource Title}"/>
+<CheckBox Name="AutoApp" Content="Automatically update the launcher"/>
+<CheckBox Name="AutoGame" Content="Automatically update the game"/>
+<CheckBox Name="AutoBackup" Content="Back up saves before replacing a game build"/>
+<TextBlock Text="Checks run at startup and every 30 minutes while idle. The first game installation is manual. Settings are saved immediately. Turn off both update options for offline startup." Style="{StaticResource Small}" Margin="0,12,0,24"/>
+<WrapPanel><Button Name="AppUpdate" Content="Update launcher now"/><Button Name="GameUpdate" Content="Update game now"/></WrapPanel>
+<TextBlock Text="Storage" Style="{StaticResource Title}" Margin="0,18,0,8"/>
+<TextBlock Name="Location" Style="{StaticResource Small}"/>
+<Button Name="Project" Content="Aonica on GitHub ↗" HorizontalAlignment="Left"/>
+</StackPanel></ScrollViewer>
+</Grid>
+<Border Grid.Row="2" Background="#12232A" BorderBrush="#32454A" BorderThickness="0,1,0,0" Padding="30,14">
+<DockPanel><Button DockPanel.Dock="Right" Name="Cancel" Content="Cancel" VerticalAlignment="Center" Margin="15,0,0,0" Visibility="Collapsed"/>
+<StackPanel VerticalAlignment="Center"><TextBlock Name="Status" Foreground="#F1D199" FontSize="14" TextTrimming="CharacterEllipsis" MaxHeight="38"/>
+<ProgressBar Name="Progress" Height="4" BorderThickness="0" Background="#304249" Foreground="#E8BE78" Margin="0,8"/>
+<TextBlock Name="Footer" Foreground="#9BB3B7" FontSize="12"/></StackPanel></DockPanel>
+</Border></Grid></Window>
