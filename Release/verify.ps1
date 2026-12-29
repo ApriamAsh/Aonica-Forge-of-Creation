@@ -28,6 +28,13 @@ foreach($kind in 'launcher','game'){
         foreach($key in 'buildId','size','digest','installerDigest'){
             if($current.$key -cne $old.$key){throw "$kind package changed without a version bump"}
         }
+        # Recover an interrupted publication from the unchanged, verified ZIP.
+        if($Publish) {
+            $tag="$kind-v$($current.version)"
+            $published=git -C $Root tag --list $tag
+            if($LASTEXITCODE){throw 'Cannot determine previously published tags'}
+            if(!$published){$changes+=$kind}
+        }
         continue
     }
     if($current.digest -eq $old.digest -or ($current.buildId -split '\+')[-1] -eq ($old.buildId -split '\+')[-1]){
@@ -41,7 +48,7 @@ if($env:GITHUB_REPOSITORY -cne 'ApriamAsh/Aonica-Forge-of-Creation' -or $env:GIT
 foreach($kind in $changes){
     $current=$feed.$kind
     $tag="$kind-v$($current.version)"
-    $assets=if($kind -eq 'game'){@('Downloads/Aonica-win-x64.zip')}else{@('Downloads/AonicaLauncher-win-x64.zip','Downloads/AonicaLauncherSetup.msi')}
+    [string[]]$assets=if($kind -eq 'game'){@('Downloads/Aonica-win-x64.zip')}else{@('Downloads/AonicaLauncher-win-x64.zip','Downloads/AonicaLauncherSetup.msi')}
     $existing=git -C $Root tag --list $tag
     if($LASTEXITCODE){throw 'Tag lookup failed'}
     if($existing){

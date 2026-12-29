@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - Release/verify.ps1
       - Downloads/stable.json
       - Downloads/Aonica-win-x64.zip
       - Downloads/AonicaLauncher-win-x64.zip
@@ -21,7 +22,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify the packages and publish only new versions
+      - name: Verify the packages and publish missing versions
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
