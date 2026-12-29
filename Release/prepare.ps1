@@ -19,12 +19,15 @@ $dest=Join-Path $Root "Downloads/$asset"
 $oldHash=(Get-FileHash $Channel).Hash
 $oldZip=(Get-FileHash $dest).Hash
 if($Component -eq 'game'){
-    foreach($test in 'Planet/test.js','Game/test.js'){
+    foreach($test in 'Planet/test.js','Game/test.js','Game/knowledge.test.js'){
         node "$Root/$test"
         if ($LASTEXITCODE) {throw "Test failed: $test"}
     }
 }
-& "$Root/$project/build.ps1" -Test -OutDir $temp -ReleaseVersion $next -BuildId $buildId
+Push-Location
+try {
+    & "$Root/$project/build.ps1" -Test -OutDir $temp -ReleaseVersion $next -BuildId $buildId
+} finally { Pop-Location }
 $entry=[ordered]@{
     version=$next;buildId=$buildId;notes=$Notes
     size=(Get-Item $zip).Length;digest='sha256:'+(Get-FileHash $zip).Hash.ToLowerInvariant()

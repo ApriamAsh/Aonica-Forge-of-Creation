@@ -4,11 +4,11 @@ A per-user Windows launcher built with WPF and .NET Framework 4.8. Use the Windo
 
 ## First launch
 
-1. Close the launcher. Download the [Windows installer](https://github.com/ApriamAsh/Aonica-Forge-of-Creation/raw/main/Downloads/AonicaLauncherSetup.msi). This preview has no Authenticode signature. Check the [SHA-256 digests](../Downloads/stable.json) before use.
+1. Close the launcher. Download the [Windows installer](https://github.com/ApriamAsh/Aonica-Forge-of-Creation/releases/latest/download/AonicaLauncherSetup.msi). This preview has no Authenticode signature. Check the [SHA-256 digests](../Downloads/stable.json) before use.
 2. The installer places a starter in your local app data and adds a Start menu shortcut. Enable the optional desktop shortcut in the feature tree if desired. Windows Settings can uninstall the starter and shortcuts without deleting games, settings, active builds or saves.
 3. Open **Aonica Launcher** from Start. Choose **Install game** once. Automatic checks run on startup, after exiting a game launched through the launcher and every 30 minutes while idle. An active game blocks maintenance.
 
-Existing 0.1.0 users can install the new starter directly. Paused automatic launcher updates respect rollback. Windows Installed Apps shows the MSI version. The launcher footer shows the active version, which may have updated since installation.
+Launcher 0.1.0 only reads old release attachments. Install the current MSI once to receive updates from the repository. Paused automatic launcher updates respect rollback. Windows Installed Apps shows the MSI version. The launcher footer shows the active version, which may have updated since installation.
 
 ## Maintenance
 
@@ -29,12 +29,12 @@ Output defaults to `%TEMP%\AonicaBuild`. Use -OutDir to choose a dedicated build
 
 ## Update contract
 
-Use the [release scripts](../Release/README.md) for all releases. The launcher checks both the repository’s stable manifest and the last 100 public GitHub Releases. Each component uses its highest matching stable version. Drafts, prereleases, unrelated tags and assets with different names are skipped. Never reuse version tags.
+Use the [release scripts](../Release/README.md) for all releases. The launcher checks both the repository’s stable manifest and the last 100 public GitHub Releases. Each component uses its highest matching stable version. Drafts, prereleases, unrelated tags and assets with different names are skipped. Releases lists only the Windows installer. Both update packages live in the public repository. Never reuse version tags.
 
-| Component | Example tag | Required asset | At ZIP root |
+| Component | Example tag | Repository package | At ZIP root |
 | --- | --- | --- | --- |
 | Launcher | launcher-v0.1.1 | AonicaLauncher-win-x64.zip | AonicaLauncher.exe |
-| Game | game-v0.2.0 | Aonica-win-x64.zip | Aonica.exe and its dependencies |
+| Game | game-v0.3.0 | Aonica-win-x64.zip | Aonica.exe and its dependencies |
 
 Both packages must include build.json alongside the executable. The component, version and build ID must match the executable’s metadata. The MSI installs the same launcher and build.json. Never package saves, personal settings or signing credentials.
 

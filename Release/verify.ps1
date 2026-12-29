@@ -11,6 +11,8 @@ if($files){
     # First migration from the original pair of 0.1.0 ZIPs.
     $before=@{game=@{version='0.1.0'};launcher=@{version='0.1.0'}}
 }
+$paths=git -C $Root diff --name-only $Previous -- Game Planet Launcher
+if($LASTEXITCODE){throw 'Cannot determine changed runtime files'}
 $changes=@()
 foreach($kind in 'launcher','game'){
     $current=$feed.$kind
@@ -28,13 +30,12 @@ foreach($kind in 'launcher','game'){
         foreach($key in 'buildId','size','digest','installerDigest'){
             if($current.$key -cne $old.$key){throw "$kind package changed without a version bump"}
         }
-        # Recover an interrupted publication from the unchanged, verified ZIP.
-        if($Publish) {
-            $tag="$kind-v$($current.version)"
-            $published=git -C $Root tag --list $tag
-            if($LASTEXITCODE){throw 'Cannot determine previously published tags'}
-            if(!$published){$changes+=$kind}
+        $runtime=if($kind -eq 'game'){
+            $paths | Where-Object {$_ -match '^(Game/.+\.(js|cs|html|css)|Planet/(planet|tables)\.js)$' -and $_ -notmatch '([./]test\.js|/PackageTest\.cs)$'}
+        }else{
+            $paths | Where-Object {$_ -match '^Launcher/.+\.(cs|xaml|wxs)$' -and $_ -ne 'Launcher/Tests.cs'}
         }
+        if($runtime){throw "$kind runtime changed without a new version. Run Release/prepare.ps1 for $kind."}
         continue
     }
     if($current.digest -eq $old.digest -or ($current.buildId -split '\+')[-1] -eq ($old.buildId -split '\+')[-1]){
@@ -45,18 +46,58 @@ foreach($kind in 'launcher','game'){
 if(!$Publish){return}
 if($env:GITHUB_REPOSITORY -cne 'ApriamAsh/Aonica-Forge-of-Creation' -or $env:GITHUB_REF -cne 'refs/heads/main' -or
    $env:GITHUB_SHA -ne (git -C $Root rev-parse HEAD)){throw 'Only publish validated builds from the main branch'}
-foreach($kind in $changes){
+# Every verified game build gets a Git tag only. Only a launcher MSI is a public release.
+$repo=$env:GITHUB_REPOSITORY
+foreach($kind in 'launcher','game'){
     $current=$feed.$kind
     $tag="$kind-v$($current.version)"
-    [string[]]$assets=if($kind -eq 'game'){@('Downloads/Aonica-win-x64.zip')}else{@('Downloads/AonicaLauncher-win-x64.zip','Downloads/AonicaLauncherSetup.msi')}
     $existing=git -C $Root tag --list $tag
     if($LASTEXITCODE){throw 'Tag lookup failed'}
     if($existing){
-        if((git -C $Root rev-list -n 1 $tag) -ne $env:GITHUB_SHA){throw "$tag already exists"}
-        gh release view $tag --json url
-        if($LASTEXITCODE){throw "Existing tag without a release: $tag"}
-        continue
+        $target=git -C $Root rev-list -n 1 $tag
+        if($LASTEXITCODE){throw "Cannot resolve $tag"}
+        if($kind -in $changes -and $target -ne $env:GITHUB_SHA){throw "$tag already exists"}
+        $record=git -C $Root show "${target}:Downloads/stable.json" | ConvertFrom-Json
+        if($LASTEXITCODE -or $record.$kind.digest -cne $current.digest -or $record.$kind.buildId -cne $current.buildId){
+            throw "Published build differs from $tag"
+        }
+    }else{
+        gh api "repos/$repo/git/refs" -f ref="refs/tags/$tag" -f sha=$env:GITHUB_SHA --silent
+        if($LASTEXITCODE){throw "Failed to tag $tag"}
     }
-    gh release create $tag @assets --target $env:GITHUB_SHA --title "Aonica $tag" --notes $current.notes
-    if($LASTEXITCODE){throw "Failed to publish $tag"}
+    if($kind -eq 'game'){continue}
+    $name='AonicaLauncherSetup.msi'
+    $release=gh api "repos/$repo/releases/tags/$tag" 2>$null | ConvertFrom-Json
+    if($LASTEXITCODE){
+        gh release create $tag "Downloads/$name" --verify-tag --title "Aonica Launcher $($current.version)" --notes $current.notes
+        if($LASTEXITCODE){throw "Failed to publish $tag"}
+        $release=gh api "repos/$repo/releases/tags/$tag" | ConvertFrom-Json
+    }
+    $msi=@($release.assets | Where-Object name -CEQ $name)
+    if($LASTEXITCODE -or !$release -or $release.draft -or $release.prerelease -or $msi.Count -ne 1 -or $msi[0].digest -cne $current.installerDigest){
+        throw "Cannot verify published installer for $tag"
+    }
+}
+
+# One-time transition from the dual-channel releases. Keep tags and repository files.
+if($before.game.version -eq '0.2.0' -and $feed.game.version -eq '0.3.0'){
+    $public=gh api "repos/$repo/releases" | ConvertFrom-Json
+    if($LASTEXITCODE){throw 'Could not inspect legacy releases'}
+    $oldGame=$public | Where-Object { $_.tag_name -ceq 'game-v0.2.0' -and !$_.draft }
+    if($oldGame){
+        if($oldGame.assets.Count -ne 1 -or $oldGame.assets[0].name -cne 'Aonica-win-x64.zip' -or
+           $oldGame.assets[0].digest -cne $before.game.digest){throw 'Unexpected legacy game assets'}
+        # Unlist the game without deleting its package or tag.
+        gh api -X PATCH "repos/$repo/releases/$($oldGame.id)" -F draft=true --silent
+        if($LASTEXITCODE){throw 'Cannot unlist game-v0.2.0'}
+    }
+    $oldLauncher=$public | Where-Object { $_.tag_name -ceq 'launcher-v0.1.1' -and !$_.draft }
+    $portable=$oldLauncher.assets | Where-Object name -CEQ 'AonicaLauncher-win-x64.zip'
+    if($portable){
+        if($portable.digest -cne $feed.launcher.digest -or $feed.launcher.version -cne '0.1.1' -or
+           $oldLauncher.assets.Count -ne 2){throw 'Unexpected legacy launcher assets'}
+        # Only the duplicate portable attachment. The identical verified file stays in Downloads.
+        gh release delete-asset launcher-v0.1.1 AonicaLauncher-win-x64.zip --yes
+        if($LASTEXITCODE){throw 'Cannot unlist the portable launcher'}
+    }
 }

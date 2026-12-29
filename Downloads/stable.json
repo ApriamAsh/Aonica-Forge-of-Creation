@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.2.0",
-    "buildId": "game-v0.2.0+89107725957744fcbdabdda7e9c60dad",
-    "notes": "Winter forecasts, reserved feast supplies, safe worker departures and compatible campaign loading. Build IDs are shown on the setup screen.",
-    "size": 265326,
-    "digest": "sha256:2b600fb5dee51ee62c7ce8125ef9268d25c838face8e3bd16f8f39729843a8d3"
+    "version": "0.3.0",
+    "buildId": "game-v0.3.0+bb921a9875d54c68a3bdc10ed851a199",
+    "notes": "Technology across eight ages. Research 268 discoveries, build structures, recruit companies and cast spells. Choose a patron, start in a later age or continue beyond winter ten. Existing campaigns can be loaded.",
+    "size": 287399,
+    "digest": "sha256:a78d10e8a979d51f35336008a633aa95ac2a82b6e56cf332f86bbf700c086ae6"
   },
   "launcher": {
     "version": "0.1.1",

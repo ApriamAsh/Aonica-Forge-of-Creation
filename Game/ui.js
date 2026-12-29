@@ -32,7 +32,7 @@ function paint(){
    const show=known.has(c.id)
    const town=s.towns.find(t=>t.id===c.id)
    const rival=s.rivals.find(r=>r.lands.includes(c.id))
-   const marker=town?'◆':s.owned.includes(c.id)?'♦':s.border.includes(c.id)?'◇':rival?'●':''
+   const marker=town?(town.companies.length?'⚑':'◆'):s.owned.includes(c.id)?'♦':s.border.includes(c.id)?'◇':rival?'●':''
    const first=Math.ceil(((-W/2-zoom)/step-mid)/w.width)
    for(let x=W/2+step*(mid+first*w.width);x<=W+zoom;x+=step*w.width){
      visible.push({x,y,id:c.id})
@@ -119,9 +119,10 @@ function render(){
  let html='<small>HEX '+c.q+' / '+c.r+'　'+(known.has(id)?escapeText(t?.name||rival?.name||(s.owned.includes(id)?'Claimed':s.border.includes(id)?'Inside border':'')):'')+'</small>'
  html+='<h2>'+(known.has(id)?c.biome:frontier.has(id)?'Unexplored':'Beyond reach')+'</h2>'
  if(known.has(id)){
-   html+='<details><summary>'+c.sites.length+' sites · '+(c.feature||'No feature')+(c.river?' · River':'')+'</summary>'+c.sites.map(x=>x.type+' · quality '+x.quality+' × '+x.amount).join('<br>')+'</details>'
+   html+='<details><summary>'+c.sites.length+' sites · '+(c.feature||'No feature')+(c.river?' · River':'')+'</summary>'+c.sites.map(x=>s.owned.includes(id)||s.prospects.includes(id+'/'+x.slot)?x.type+' · quality '+x.quality+' × '+x.amount:x.category+' · unexamined').join('<br>')+'</details>'
  }else if(!frontier.has(id))html+='<p>Scout a ? next to known land first.</p>'
  if(t){
+   html+=Academy.townSummary(w,s,t)
    const out=Rules.forecast(w,s,t)
    html+='<small>'+t.pop+' GROUPS · AVAILABLE / WINTER NEED (+SEASON)</small>'
    for(const [j,{key,need,stock,income,balance}] of out.entries()){
@@ -134,8 +135,23 @@ function render(){
  const legal=Rules.legal(w,s,id)
  if(legal.length)html+='<hr><small>COUNCIL ORDER</small><select id="action">'+legal.map(a=>'<option value="'+a+'">'+Rules.actions[a][0]+'</option>').join('')+'</select><p id="effect"></p><div id="allocation"></div><div class="row"><small id="preview"></small><button id="queue">Queue</button></div><div id="result"></div>'
  $('inspect').innerHTML=html
+ for(const el of $('inspect').querySelectorAll('[data-tab]'))el.onclick=()=>Academy.open(el.dataset.tab)
+ for(const el of $('inspect').querySelectorAll('[data-remove-building]'))el.onclick=()=>{
+   const ref=el.dataset.removeBuilding
+   if(s.orders.length){$('notice').textContent='Dismantle before queuing orders.';return}
+   if(confirm('Dismantle one '+Knowledge.projects[ref].name+'? Materials and any excess mana will be lost.')){
+     if(Knowledge.dismantle(w,s,t,ref))render()
+     else $('notice').textContent='Keep enough housing and building space.'
+   }
+ }
+ for(const el of $('inspect').querySelectorAll('[data-return]'))el.onclick=()=>{
+   Knowledge.disband(s,t,t.companies.find(c=>c.id===Number(el.dataset.return)));render()
+ }
  for(const el of document.querySelectorAll('[data-job]'))el.onclick=()=>{
    const n=+el.dataset.shift,j=+el.dataset.job
+   if(j===0&&t.jobs[0]+n===0&&s.orders.some(o=>o.id===t.id&&Knowledge.projects[o.a]?.stat==='rain')){
+     $('notice').textContent='Undo Rain before removing the last field worker.';return
+   }
    if(!s.end&&t.jobs[j]+n>=0&&t.jobs.reduce((a,b)=>a+b,0)+n<=t.pop){t.jobs[j]+=n;render()}
  }
  if(legal.length){
@@ -146,16 +162,21 @@ function render(){
    }
  }
  $('orders').innerHTML='<hr><small>ORDERS · '+s.orders.length+'</small>'+s.orders.map((o,i)=>'<div class="row">'+Rules.actions[o.a][0]+' · '+o.dice.reduce((a,b)=>a+b,0)+' dice <button data-remove="'+i+'">Undo</button></div>').join('')
- for(const el of document.querySelectorAll('[data-remove]'))el.onclick=()=>{s.orders.splice(+el.dataset.remove,1);render()}
+ for(const el of document.querySelectorAll('[data-remove]'))el.onclick=()=>{Rules.undo(s,+el.dataset.remove);render()}
  $('end').disabled=!!s.end
- $('goal').innerHTML='<b>'+escapeText(s.end||'Ten winters · '+s.towns.length+'/2 settlements')+'</b><p>Extend a border onto adjacent land, claim it, then found a settlement. Keep every town fed, watered and warm through winter 10.</p>'+s.towns.map(t=>'<button data-home="'+t.id+'">'+escapeText(t.name)+'</button>').join(' ')
+ $('goal').innerHTML='<b>'+escapeText(s.end||(s.sandbox?'Sandbox · '+s.towns.length+' settlements':'Ten winters · '+s.towns.length+'/2 settlements'))+'</b><p>Extend a border onto adjacent land, claim it, then found a settlement. Keep every town fed, watered and warm each winter.</p>'+s.towns.map(t=>'<button data-home="'+t.id+'">'+escapeText(t.name)+'</button>').join(' ')
  for(const el of document.querySelectorAll('[data-home]'))el.onclick=()=>focus(+el.dataset.home)
+ if(s.end&&s.towns.length&&s.turn===40){
+   const keep=document.createElement('button');keep.textContent='Continue in sandbox'
+   keep.onclick=()=>{s.end='';s.sandbox=true;render();save('auto')};$('goal').append(keep)
+ }
+ $('treeButton').textContent='Technology · '+s.knowledge.length
  $('chronicle').innerHTML='<small>SEASON RECORD · EACH FULL SIX COUNTS AS ONE SUCCESS</small><br>'+s.log.map(escapeText).join('<br>')
  paint()
 }
 function save(slot){
  try{
-   const json=JSON.stringify({...s,schema:1})
+   const json=JSON.stringify({...s,schema:2})
    if(bridge)bridge.postMessage(slot+'|'+json)
    else {localStorage.setItem('aonica.'+slot,json);$('notice').textContent='Saved · '+slot}
  }catch{$('notice').textContent='Could not save'}
@@ -190,8 +211,9 @@ $('create').onsubmit=e=>{
  const opts=Object.fromEntries(new FormData(e.target))
  for(const k of ['climate','wetness','sea','relief'])opts[k]=+opts[k]
  try{
-   const p=Rules.start(opts,opts.name.trim()||'Janas')
+   const p=Rules.start(opts,opts.name.trim()||'Janas',opts)
    $('setup').close();init(p.world,p.state);save('auto')
  }catch(err){$('warning').textContent=err.message}
 }
+Academy.setup()
 load('auto')

@@ -13,7 +13,7 @@ if(!(Test-Path "$pkg/lib/net462/Microsoft.Web.WebView2.Core.dll")){
   dotnet add "$out/restore" package Microsoft.Web.WebView2 --version $version
   if($LASTEXITCODE){throw 'Restore failed'}
 }
-Copy-Item ../Planet/planet.js,../Planet/tables.js,ui.js,rules.js,style.css "$stage/Web"
+Copy-Item ../Planet/planet.js,../Planet/tables.js,ui.js,rules.js,discoveries.js,knowledge.js,academy.js,style.css "$stage/Web"
 Copy-Item "$out/build.json" $stage
 (Get-Content index.html -Raw).Replace('DEV_VERSION',"v$($stamp.version)").Replace('DEV_BUILD',$stamp.buildId) | Set-Content "$stage/Web/index.html" -Encoding utf8NoBOM
 Copy-Item "$pkg/lib/net462/Microsoft.Web.WebView2.Core.dll","$pkg/lib/net462/Microsoft.Web.WebView2.WinForms.dll","$pkg/runtimes/win-x64/native/WebView2Loader.dll","$pkg/LICENSE.txt","$pkg/NOTICE.txt" $stage

@@ -1,0 +1,180 @@
+'use strict'
+// A local, navigable view of the prerequisite graph plus its playable orders.
+const Academy=(()=>{
+ const K=Knowledge,{ages,tech,projects}=K
+ const tabs={R:'Research',B:'Buildings',U:'Soldiers',X:'Spells',O:'Workshops & rites'}
+ const marks={R:'✦',B:'▥',U:'⚑',X:'✧',O:'⚒'}
+ const verbs={R:'Research',B:'Build',U:'Recruit',X:'Cast',O:'Order'}
+ let tab='R',town,selected
+ const option=(value,label)=>'<option value="'+value+'">'+escapeText(label)+'</option>'
+ function setup(){
+   const f=$('create').elements
+   f.first.innerHTML=K.picks(['S00']).map(p=>option(p.id,p.name)).join('')
+   f.first.onchange=()=>{
+     f.second.innerHTML=K.picks(['S00',f.first.value]).map(p=>option(p.id,p.name)).join('')
+     if(f.first.value==='S01')f.second.value='S05'
+   }
+   f.first.onchange()
+   f.patron.innerHTML=K.patrons.map((n,i)=>option(i,K.natures[Math.floor(i/4)]+' · '+n)).join('')
+   f.patron.value='12'
+   f.era.innerHTML=option(0,'Stone · ten winters')+ages.slice(1).map((a,i)=>option(i+1,a+' · sandbox')).join('')
+   f.era.onchange=()=>{
+      f.first.disabled=f.second.disabled=f.era.value!=='0'
+      $('warning').textContent=f.first.disabled?'Sandbox starts with all earlier discoveries, extra supplies and no time limit. Replaces autosave.':'Fire and two discoveries are free. Starting replaces the autosave.'
+   }
+   $('filterAge').innerHTML=option('all','All ages')+ages.map((a,i)=>option(i,a)).join('')
+   $('leaveTree').onclick=()=>$('council').close()
+   $('treeButton').onclick=()=>open('R')
+   $('findNode').oninput=$('filterAge').onchange=$('readyOnly').onchange=()=>draw(true)
+   $('targetTown').onchange=()=>{town=s.towns.find(t=>t.id===Number($('targetTown').value));draw()}
+ }
+ function townSummary(w,s,t){
+    const threat=K.threat(w,s,t)
+    let line='<div class="row"><button data-tab="B">▥ Build</button><button data-tab="U">⚑ Recruit</button><button data-tab="X">✧ Cast</button></div>'
+    line+='<details><summary>'+t.buildings.length+' structures · '+K.freeSpace(w,s,t)+' space free</summary>'+[...new Set(t.buildings)].map(b=>'<div class="row">'+projects[b].name+' × '+t.buildings.filter(x=>x===b).length+
+     (b===t.damage?' (damaged)':s.end?'':'<button data-remove-building="'+b+'">Dismantle</button>')+'</div>').join('')+'</details>'
+    if(t.damage)line+='<button data-tab="O">Repairs needed</button>'
+    if(threat)line+='<p class="risk">Frontier raid this autumn · strength '+threat+'</p>'
+    if(t.companies.length){
+      line+='<details open><summary>'+100*t.companies.length+' soldiers · '+6*t.companies.length+' food / '+2*t.companies.length+' water each season</summary>'
+      for(const c of t.companies)line+='<div class="row"><span>'+projects[c.type].name+(c.veteran?' ★':'')+' · '+c.hp+'/'+c.max+' HP'+(c.missed?' · hungry':'')+'</span>'+
+       (c.returning?'Returning · '+c.returning:c.training?'Training · '+c.training:'<button data-return="'+c.id+'">Disband</button>')+'</div>'
+      line+='</details>'
+    }
+    return line
+ }
+ function open(kind){
+   if(!s?.towns.length)return
+   town=s.towns.find(t=>t.id===id)||s.towns[0]
+   $('targetTown').innerHTML=s.towns.map(t=>option(t.id,t.name)).join('')
+   $('targetTown').value=town.id
+   selectTab(kind)
+   $('council').showModal()
+ }
+ function selectTab(kind,focus){
+   tab=kind;selected=focus
+   $('findNode').value='';$('readyOnly').checked=false;$('filterAge').value='all'
+   draw(true)
+ }
+ function reason(p){return K.blocked(w,s,town,p)}
+ function status(p){
+   if(p.kind==='R'&&K.has(s,p.id))return 'Known'
+   if(s.orders.some(o=>o.a===p.id&&(p.kind==='R'||o.id===town.id)))return 'Queued'
+   const progress=s.progress[K.key(p,town.id)]
+   if(progress)return progress+' / '+p.price
+   if(p.kind==='B'&&town.buildings.includes(p.id))return 'Built'
+   return reason(p)?'Locked':'Ready'
+ }
+ function jump(p,label=p.name){
+   return '<button class="branch '+(K.has(s,p.id)?'learned':'')+'" data-jump="'+p.id+'"><span>'+marks[p.kind]+'</span> '+label+'</button>'
+ }
+ const age=p=>p.kind==='R'?p.age:tech[p.tech].age
+ function draw(reset=false){
+   $('ageBadge').textContent=ages[K.ageOf(s)].toUpperCase()+'   /   '+s.knowledge.length+' OF '+Object.keys(tech).length+' DISCOVERIES'
+   $('discTabs').innerHTML=Object.entries(tabs).map(([k,v])=>'<button aria-pressed="'+(k===tab)+'" data-section="'+k+'">'+marks[k]+'　'+v+'</button>').join('')
+   for(const b of $('discTabs').children)b.onclick=()=>selectTab(b.dataset.section)
+   const needle=$('findNode').value.trim().toLowerCase(),era=$('filterAge').value
+   const rows=K.list.filter(p=>p.kind===tab&&(era==='all'||age(p)===Number(era))&&
+      (!needle||[p.id,p.name,p.nature,tech[p.tech]?.name,...(p.effects||[]).map(K.label)].join(' ').toLowerCase().includes(needle))&&
+      (!$('readyOnly').checked||!reason(p)))
+   if(!rows.includes(selected))selected=rows.find(p=>s.progress[K.key(p,town.id)])||rows.find(p=>!reason(p))||rows[0]
+   $('nodeCount').textContent=rows.length+' entries'
+   const box=$('nodeList'),y=box.scrollTop
+   let last=-1
+   box.innerHTML=rows.map(p=>{
+     const tag=status(p)
+     const heading=age(p)===last?'':'<div class="eraRow">'+ages[age(p)]+'</div>'
+     last=age(p)
+     return heading+'<button data-pick="'+p.id+'" class="leaf '+(p===selected?'current ':'')+(tag==='Ready'?'ready':tag==='Known'||tag==='Built'?'known':'')+'"><span>'+p.name+'</span><small>'+tag+'</small></button>'
+   }).join('')
+   box.onclick=e=>{
+     const b=e.target.closest('[data-pick]')
+     if(b){selected=projects[b.dataset.pick];draw()}
+   }
+   box.scrollTop=reset?0:y
+   if(!selected){
+      $('focusNode').innerHTML='<p>No matches. Try another age or uncheck Available now.</p>'
+      $('commission').innerHTML='';return
+   }
+   describe(selected)
+   if(reset)requestAnimationFrame(()=>box.querySelector('.current')?.scrollIntoView({block:'nearest'}))
+ }
+ function effect(p){
+   if(p.kind==='U')return p.power+' power · '+p.hp+' health<br>Moves one civilian group into a 100-soldier garrison. Supplies per season: 6 food and 2 water. Disband in two seasons.'
+   if(p.kind==='O')return p.nature?'Attune a shrine to '+p.nature+' and gain its spells.':p.goods?'Makes one '+p.goods+'.':p.id==='repair'?'Restore one damaged structure.':'Upgrade one trained company with +2 power and +2 health.'
+   if(p.kind==='R')return 'Research once for the whole tribe. Each parent must be known. Unlocks open next season.'
+   const desc={study:'research successes for the first project',craft:'successes for the first construction or craft here',trade:'food and water per season',crop:'food with an active field worker',heat:'fuel this winter',heal:'health for a wounded company',mana:'mana per season for each bound nature',sight:'frontier hexes revealed',reveal:'nearby deposit revealed',ward:'building protected from a raid',veil:'company concealed this season',dispel:'active veil dispelled',rain:'food from a tended field'}
+   if(p.id==='B_Crude_Library')return '+1 research success per five civilian groups.'
+   if(p.stat==='mana'&&['B_Shrine','B_Temple'].includes(p.id))return '+'+p.n+' mana each season and +'+(p.id==='B_Shrine'?5:10)+' capacity per bound nature.'
+   return '+'+p.n+' '+(desc[p.stat]||K.effectNames[p.stat])+'. '+(p.kind==='X'?(p.stat==='study'||p.stat==='craft'?'Applies next season. ':'')+'A failed cast releases its mana.':'Opens next season.')
+ }
+ function describe(p){
+   const required=p.kind==='R'?p.parents:[p.tech],unlocks=p.kind==='R'?p.effects:[],children=p.children||[]
+   const k=K.key(p,town.id),progress=s.progress[k]||0
+   let content='<small>'+ages[age(p)].toUpperCase()+'　 /　'+tabs[p.kind].toUpperCase()+'</small>'
+   content+='<div class="branchRow">'+(required.length?required.map(id=>jump(tech[id])).join(''):'<small>No research prerequisites</small>')+'</div>'
+   content+='<div class="stem"></div><div class="nucleus"><span class="sigil">'+marks[p.kind]+'</span><h2>'+p.name+'</h2><p>'+effect(p)+'</p>'
+   if(p.price)content+='<progress max="'+p.price+'" value="'+(K.has(s,p.id)?p.price:progress)+'"></progress><small>'+ (K.has(s,p.id)?'Completed':progress+' / '+p.price+' successes')+'</small>'
+   content+='</div>'
+   if(unlocks.length)content+='<div class="stem"></div><small>UNLOCKS</small><div class="branchRow">'+unlocks.map(e=>e.kind==='P'?'<span class="passive">'+K.label(e)+'</span>':jump(e)).join('')+'</div>'
+   if(p.kind==='X'&&!s.bound.includes(p.nature))content+='<div class="branchRow">'+jump(projects['bind_'+p.nature])+'</div>'
+   if(children.length)content+='<div class="stem"></div><small>LEADS TO</small><div class="branchRow">'+children.map(id=>jump(tech[id])).join('')+'</div>'
+   if(p.kind==='U'&&p.gear==='mount')content+='<div class="branchRow">'+jump(projects.B_Pen,'Raise riding herds in a Pen')+'</div>'
+   const focus=$('focusNode')
+   focus.innerHTML=content;focus.scrollTop=0
+   focus.onclick=e=>{
+      const id=e.target.closest('[data-jump]')?.dataset.jump
+      if(id)selectTab(projects[id].kind,projects[id])
+   }
+   controls(p,k,progress)
+ }
+ function controls(p,k,progress){
+   const inv=K.inventory(s,town),stock=Rules.available(s),why=reason(p)
+   const info=$('commission')
+   const costs=Object.entries(p.inputs).map(([item,n])=>n+' '+K.materials[item]).join(' · ')
+   let html='<small>LOCAL STOCK　/　'+K.freeSpace(w,s,town)+' SPACE</small><p>'+Object.entries(inv).map(([m,n])=>n+' '+K.materials[m]).join(' · ')+'</p>'
+   if(tab==='X'||tab==='O'||p.id==='C06'){
+     html+='<hr><small>'+K.patrons[s.patron].toUpperCase()+'</small>'
+     for(const n of s.bound){
+       const m=K.manaInfo(s,n)
+       html+='<div class="row"><span>'+n+'</span><span>'+m.stock+' / '+m.cap+'　+'+m.rate+'</span></div>'
+     }
+   }
+   html+='<hr><h3>'+verbs[p.kind]+' · '+p.price+'</h3>'
+   if(costs)html+='<p>'+(s.spent[k]?'Reserved · ':'')+costs+'</p>'
+   if(p.space)html+='<p>'+p.space+' space</p>'
+   if(p.kind==='X')html+='<p>'+p.price+' '+p.nature+' mana · expires this season</p>'
+   if(why)html+='<p class="reason">'+why+'</p>'
+   else{
+     html+='<div id="councilDice">'+[...p.dice,5].map(i=>'<label>'+Rules.pools[i]+' · '+stock[i]+'<input data-die="'+i+'" type="number" step="1" value="'+(i===5?0:stock[i])+'" min="0" max="'+stock[i]+'"></label>').join('')+'</div>'
+     html+='<p id="chances"></p><button id="submitOrder" class="gold">Queue order</button>'
+   }
+   if((progress||s.spent[k])&&status(p)!=='Queued'&&!s.end)html+='<button id="abandon">Cancel project and refund inputs</button>'
+   html+='<hr><small>Each full six is one success. Research and construction carry over. Undo queued orders before committing the season.</small>'
+   info.innerHTML=html;info.scrollTop=0
+   if($('abandon'))$('abandon').onclick=()=>{if(confirm('Erase progress and return the reserved materials?')){K.cancel(s,k);render();draw()}}
+   if(why)return
+   const dice=()=>{
+     const d=[0,0,0,0,0,0]
+     for(const el of info.querySelectorAll('[data-die]'))d[el.dataset.die]=Number(el.value)
+     return d
+   }
+   function preview(){
+     const d=dice(),n=d.reduce((a,b)=>a+b,0)
+     const valid=n>0&&d.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=stock[i])
+     const impossible=p.kind==='X'&&n<p.price
+     $('submitOrder').disabled=!valid||impossible
+     const stats=K.stats(s,town)
+     const bonus=p.kind==='R'&&!s.orders.some(o=>tech[o.a])?s.towns.reduce((a,t)=>a+(K.stats(s,t).study||0),s.inspiration.study):
+       (p.kind==='B'||p.goods)&&!s.orders.some(o=>o.id===town.id&&(projects[o.a]?.kind==='B'||projects[o.a]?.goods))?(stats.craft||0)+(town===s.towns[0]?s.inspiration.craft:0):0
+     $('chances').textContent=impossible?'Allocate at least '+p.price+' dice to have a chance.':valid?n+' dice · '+(Math.floor(n/6)+bonus)+'–'+(n+bonus)+' successes · '+(p.price-progress)+' needed':'Choose available dice.'
+   }
+   $('councilDice').oninput=preview;preview()
+   $('submitOrder').onclick=()=>{
+     if(Rules.queue(w,s,town.id,p.id,dice())){
+       $('council').close();focus(town.id);$('notice').textContent=p.name+' queued'
+     }else draw()
+   }
+ }
+ return {setup,open,townSummary}
+})()

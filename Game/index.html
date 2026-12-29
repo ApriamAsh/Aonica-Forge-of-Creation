@@ -4,7 +4,7 @@
 <title>Aonica • The First Tribe</title><link rel="stylesheet" href="style.css">
 <body>
 <header><div><h1>AONICA</h1><small>FORGE OF CREATION　 /　 THE FIRST TRIBE</small></div>
-<div id="season"></div><button id="save">Save</button><button id="load">Load</button><button id="open">New world</button></header>
+<div id="season"></div><button id="treeButton">Technology</button><button id="save">Save</button><button id="load">Load</button><button id="open">New world</button></header>
 <div id="pools"></div>
 <main><section><nav><button id="home">Capital</button><button id="minus">−</button><button id="plus">+</button><button id="fit">World</button><span id="seed"></span></nav>
 <canvas id="map" aria-label="Drag to pan. Scroll to zoom. Click a hex to inspect it."></canvas>
@@ -20,6 +20,23 @@
 <label>Climate<select name="climate"><option value="-12">Cold</option><option value="0" selected>Temperate</option><option value="12">Hot</option></select></label>
 <label>Rainfall<select name="wetness"><option value="-15">Dry</option><option value="0" selected>Balanced</option><option value="15">Wet</option></select></label>
 <label>Mountain %<select name="relief"><option>8</option><option selected>15</option><option>25</option></select></label>
+<label>First discovery<select name="first"></select></label>
+<label>Second discovery<select name="second"></select></label>
+<label>Founding patron<select name="patron"></select></label>
+<label>Starting age<select name="era"></select></label>
 <button id="shuffle" type="button">Random seed</button><button class="gold">Found tribe</button><button id="cancel" type="button">Back</button></form>
 <p id="warning">Starting a new world replaces the autosave. Manual saves are separate.</p></dialog>
-<script src="tables.js"></script><script src="planet.js"></script><script src="rules.js"></script><script src="ui.js"></script></body></html>
+<dialog id="council" aria-labelledby="codexTitle">
+<div class="academyHead"><div><small id="ageBadge"></small><h2 id="codexTitle">Technology tree</h2></div>
+<label>Working settlement<select id="targetTown"></select></label>
+<button id="leaveTree" aria-label="Close technology tree">Close ×</button></div>
+<div class="academyTabs" id="discTabs"></div>
+<div id="debate">
+<div id="shelf"><div class="filterrow"><input id="findNode" placeholder="Search discoveries or unlocks" aria-label="Search">
+<select id="filterAge" aria-label="Filter by age"></select></div>
+<div class="filterrow"><label><input id="readyOnly" type="checkbox"> Available now</label><small id="nodeCount"></small></div>
+<div id="nodeList"></div></div>
+<div id="focusNode"></div>
+<div id="commission"></div>
+</div></dialog>
+<script src="tables.js"></script><script src="planet.js"></script><script src="discoveries.js"></script><script src="knowledge.js"></script><script src="rules.js"></script><script src="academy.js"></script><script src="ui.js"></script></body></html>

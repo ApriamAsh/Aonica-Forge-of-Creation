@@ -16,6 +16,8 @@ Before committing, check both packages against HEAD and exercise upgrades from t
 ```powershell
 ./Release/verify.ps1
 ./Release/smoke.ps1 -Upgrade
+./Release/smoke.ps1 -PreviousGame
+./Release/smoke.ps1 -Live -PreviousGame
 ./Release/smoke.ps1 -Live -Upgrade
 ```
 
@@ -25,4 +27,8 @@ The smoke test uses a new temporary directory, validates both packages, runs hid
 
 Pushing a changed stable manifest and its verified packages to main publishes to launchers from 0.1.1 onward. Only the two fixed ZIP filenames can be downloaded. GitHub cache propagation can delay an update. A size, checksum or version mismatch blocks installation.
 
-For 0.1.0 launchers, also publish standard GitHub Releases. Each release needs the exact matching ZIP from Downloads under the component tag, for example `launcher-v0.1.1` or `game-v0.2.0`. Use the same ZIP bytes on both channels. Include the MSI with launcher releases. The publishing script supports GitHub Actions on main with the previous commit supplied to `verify.ps1 -Previous <commit> -Publish`. It validates both packages before publishing, skips unchanged components and refuses to retarget existing tags.
+Every game update must ship its changed code, tested game ZIP and a new game version in the same commit. The publishing check rejects changed runtime code with an unchanged component version. By default the next game update after 0.3.0 is 0.3.1. Launcher changes use their own sequence.
+
+The workflow verifies the archive, build ID and executable, and records each version in a Git tag. A game tag has no published GitHub Release. A launcher tag publishes only the tested MSI on the Releases page. GitHub also supplies source archives automatically. The repository and update files are public. The installer is the supported entry point. Players using the original 0.1.0 launcher need the current installer once.
+
+After a push, verify the new tag, confirm that only installers are attached to public releases and run the live smoke test. Never retarget an existing tag.

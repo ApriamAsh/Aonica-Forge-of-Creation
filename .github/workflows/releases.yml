@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - Release/verify.ps1
+      - Game/**
+      - Launcher/**
+      - Planet/planet.js
+      - Planet/tables.js
       - Downloads/stable.json
       - Downloads/Aonica-win-x64.zip
       - Downloads/AonicaLauncher-win-x64.zip

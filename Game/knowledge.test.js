@@ -1,0 +1,142 @@
+'use strict'
+const assert=require('node:assert/strict')
+const K=require('./knowledge')
+const R=require('./rules')
+const {world:w,state:initial}=R.start({})
+const home=initial.towns[0].id
+const clone=()=>structuredClone(initial)
+const all=Object.values(K.tech)
+const visited=new Set()
+function visit(p,path=[]){
+ if(visited.has(p.id))return
+ assert(!path.includes(p.id),'Cycle: '+p.id)
+ for(const id of p.parents){
+    const pre=K.tech[id];assert(pre);assert(pre.age<=p.age)
+    visit(pre,[...path,p.id])
+ }
+ visited.add(p.id)
+}
+all.forEach(p=>visit(p))
+assert.equal(visited.size,all.length)
+assert(all.length>=268)
+for(const p of K.list.filter(p=>p.kind==='X')){
+ const age=K.tech[p.tech].age
+ const s=clone()
+ s.knowledge=all.filter(t=>t.age<=age).map(t=>t.id)
+ const pool=R.available(s)
+ assert(pool[2]+pool[3]+pool[5]>=p.price,p.name+' is impossible at its age')
+}
+for(const p of K.list){
+ assert(p.dice.every(n=>n>=0&&n<=4))
+ assert(Number.isInteger(p.price)&&p.price>=0)
+ assert(Object.keys(p.inputs).every(k=>K.materials[k]))
+ if(p.stat)assert(K.effectNames[p.stat])
+ if(p.kind==='R')for(const e of p.effects)if(e.kind==='P')assert(K.effectNames[e.stat])
+}
+assert.throws(()=>R.start({},'invalid',{first:'S05',second:'S01'}))
+assert.deepEqual(initial.knowledge,['S00','S01','S05'])
+const diceFor=(p,s)=>R.available(s).map((count,i)=>p.dice.includes(i)||i===5?count:0)
+function order(s,p){assert(R.queue(w,s,home,p.id,diceFor(p,s)),p.id+' '+K.blocked(w,s,s.towns[0],p))}
+function finish(s,p){
+ s.progress[K.key(p,home)]=p.price-1
+ s.rng=78
+ order(s,p);R.settle(w,s)
+}
+const research=clone()
+assert(!R.queue(w,research,home,'K08',[0,0,0,2,0,0]))
+order(research,K.tech.S06)
+assert(!R.queue(w,research,home,'S06',[0,0,0,1,0,0]))
+R.settle(w,research)
+assert(research.progress.S06>0&&research.progress.S06<30)
+assert.deepEqual(R.resume(structuredClone(research)).state,research)
+finish(research,K.tech.S06)
+assert(research.knowledge.includes('S06'))
+assert(!K.blocked(w,research,research.towns[0],K.tech.C02))
+assert(!K.blocked(w,research,research.towns[0],K.tech.C01))
+const field=clone()
+const town=field.towns[0],before=town.wood
+assert.equal(K.inventory(field,town).wood,before)
+assert(R.queue(w,field,home,'B_Field',[1,0,0,0,0,0]))
+assert.equal(K.inventory(field,town).wood,before-10)
+R.settle(w,field)
+const fk=K.key(K.projects.B_Field,home)
+assert(field.spent[fk])
+assert.equal(town.wood,before-10+R.yieldOf(w,field,town)[2])
+assert(K.cancel(field,fk))
+assert.equal(town.wood,before+R.yieldOf(w,field,town)[2])
+finish(field,K.projects.B_Field)
+assert(town.buildings.includes('B_Field'))
+assert(!field.spent[fk])
+assert.equal(R.yieldOf(w,field,town)[0],R.yieldOf(w,initial,initial.towns[0])[0]+6)
+assert(!K.dismantle(w,field,town,'B_Hut'))
+assert(K.dismantle(w,field,town,'B_Field'))
+assert.equal(R.yieldOf(w,field,town)[0],R.yieldOf(w,initial,initial.towns[0])[0])
+const levy=clone(),camp=levy.towns[0]
+finish(levy,K.projects.U_Militia)
+assert.equal(camp.pop,4);assert.equal(camp.spear,1);assert.equal(camp.companies.length,1)
+assert(K.disband(levy,camp,camp.companies[0]))
+R.settle(w,levy);assert.equal(camp.pop,4)
+R.settle(w,levy);assert.equal(camp.pop,5);assert.equal(camp.spear,2)
+assert.equal(camp.companies.length,0)
+const cast=clone()
+assert(!R.queue(w,cast,home,'X_Rain',[0,0,1,0,0,0]))
+cast.rng=78
+assert(R.queue(w,cast,home,'X_Kindle',[0,0,1,0,0,0]))
+assert.equal(K.manaInfo(cast,'Fire').stock,4)
+R.settle(w,cast)
+assert.equal(cast.mana.Fire,5)
+order(cast,K.projects.X_Kindle)
+R.settle(w,cast);assert.equal(cast.mana.Fire,4)
+finish(cast,K.projects.B_Shrine)
+assert.equal(cast.mana.Fire,4)
+R.settle(w,cast);assert.equal(cast.mana.Fire,5)
+const legacy=clone()
+for(const x of ['knowledge','nature','bound','patron','mana','spent','nextCompany','inspiration','prospects'])delete legacy[x]
+for(const x of ['stone','fibre','rope','spear','mount','buildings','companies','damage'])delete legacy.towns[0][x]
+legacy.orders=[{a:'study',id:home,dice:[0,0,0,2,0,0]}]
+const migrated=R.resume(legacy).state
+assert.equal(migrated.orders.length,1)
+assert.equal(migrated.towns[0].food,100)
+assert.deepEqual(migrated.knowledge,initial.knowledge)
+const rich=R.start({},'Crown',{era:7}).state
+assert.equal(K.ageOf(rich),6)
+assert(!rich.knowledge.includes('K08'))
+assert(rich.sandbox)
+const full=R.start({},'Full',{era:8}).state
+function outfitted(){
+ const s=structuredClone(full),t=s.towns[0]
+ t.mount=1;t.food=500;t.water=500;t.buildings=['B_Field','B_Shrine','B_Mana_Vessel']
+ s.bound=K.natures.slice();for(const n of K.natures)s.mana[n]=20
+ return s
+}
+for(const p of K.list){
+ const s=outfitted(),t=s.towns[0]
+ if(p.kind==='R'){
+   if(p.id==='S00')continue
+   s.knowledge=s.knowledge.filter(id=>id!==p.id)
+   finish(s,p);assert(s.knowledge.includes(p.id),p.name)
+ }else if(p.kind==='B'){
+   t.buildings=t.buildings.filter(b=>b!==p.id)
+   finish(s,p);assert(t.buildings.includes(p.id),p.name)
+ }else if(p.kind==='U'){
+   finish(s,p);assert.equal(t.companies[0].type,p.id)
+ }else if(p.kind==='X'){
+   t.companies=[{id:1,type:'U_Infantry',hp:4,max:10,power:4,missed:0,returning:0,training:0}]
+   if(p.stat==='dispel')assert(R.queue(w,s,home,'X_Veil',[0,0,9,0,0,0]))
+   s.rng=78
+   order(s,p)
+   if(p.stat==='dispel'){
+      const changed=structuredClone(s)
+      R.undo(changed,0);assert.equal(changed.orders.length,0)
+   }
+   R.settle(w,s)
+   assert(s.log.some(line=>line.startsWith(p.name+' [')&&line.endsWith('complete')),p.name+' '+s.log.join(', '))
+   assert(!s.log.some(line=>line.includes('mana returned')))
+   assert.equal(s.progress[K.key(p,home)],0,p.name)
+   assert(s.log.some(line=>line.startsWith(p.name+' [')))
+ }else if(p.kind==='O'&&p.nature){
+   s.bound=s.bound.filter(n=>n!==p.nature)
+   finish(s,p);assert(s.bound.includes(p.nature))
+ }
+}
+console.log('Passed: '+all.length+' reachable discoveries, '+K.list.length+' definitions, all unlocks exercised, reservations, recruitment, disband, mana, migration and sandbox')

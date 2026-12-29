@@ -43,11 +43,14 @@ class Smoke : HttpMessageHandler {
             bool game=kind=="game";
             var oldPath=Path.Combine(root,"baseline","Downloads",p.Name);
             if(File.Exists(oldPath)){
-                var old=new Slot{Id=Guid.NewGuid().ToString("N"),Tag=kind+"-v0.1.0"};
+                string previous=Path.Combine(root,"baseline","Downloads","stable.json");
+                var number=File.Exists(previous)?new JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string,BuildInfo>>(
+                    File.ReadAllText(previous))[kind].version:"0.1.0";
+                var old=new Slot{Id=Guid.NewGuid().ToString("N"),Tag=kind+"-v"+number};
                 Directory.CreateDirectory(st.Folder(old));
                 old.Files=Store.Extract(oldPath,st.Folder(old),token);
                 st.Activate(old);
-                Require(st.Valid(old),"Original "+kind+" inventory");
+                Require(st.Valid(old),"Original "+old.Tag+" inventory");
             }
             var prev=game?st.Data.Game:st.Data.Launcher;
             Require(Store.Newer(p,prev),"Install or update detected for "+p.Tag);

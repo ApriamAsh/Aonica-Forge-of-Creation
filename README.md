@@ -2,7 +2,7 @@
 
 A turn-based fantasy strategy game about guiding a civilization from the Stone Age to the Magitek Age, one season and one ruler at a time.
 
-**The First Tribe · early playable** · [Install Aonica Launcher for Windows x64](https://github.com/ApriamAsh/Aonica-Forge-of-Creation/raw/main/Downloads/AonicaLauncherSetup.msi)
+**The First Tribe · early playable** · [Install Aonica Launcher for Windows x64](https://github.com/ApriamAsh/Aonica-Forge-of-Creation/releases/latest/download/AonicaLauncherSetup.msi)
 
 Install for your Windows account and open **Aonica Launcher** from Start. Choose **Install game** once. The launcher checks for newer game and launcher versions independently. Both components are unsigned. The game requires the Microsoft Edge WebView2 Runtime.
 
@@ -26,6 +26,6 @@ You can promise all three. Can your heir afford to keep those promises?
 
 ## First playable milestone
 
-**The First Tribe** lets you found a tribe, assign workers, commit dice and expand across a seeded hex planet. Survive ten winters with two supplied settlements. The first build uses simplified production and rivals. Dynasties, combat, divine powers and the full technology tree remain in design.
+**The First Tribe** lets you found a tribe, assign workers, commit dice and expand across a seeded hex planet. Survive ten winters with two supplied settlements. Continue after winter ten or start a sandbox in a later age. The [technology tree](Game/README.md#technology-and-magic) includes 268 discoveries across eight ages, 122 structures, 46 soldier types and 68 spells. Garrison raids and production use prototype rules. Dynasties, field battles and divine intervention remain in design.
 
 Aonica grew out of a tabletop campaign. The digital design keeps its dice-driven decisions and gives every order a defined outcome so the game can run without a game master.
