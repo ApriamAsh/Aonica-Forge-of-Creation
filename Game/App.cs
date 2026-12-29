@@ -1,0 +1,71 @@
+using System;
+using System.IO;
+using System.Drawing;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+[assembly:System.Reflection.AssemblyVersion("0.1.0.0")]
+
+static class Game {
+    const string Page = "https://aonica.example/index.html";
+    [STAThread] static int Main(string[] args) {
+        bool probe = args.Length==1 && args[0]=="--probe";
+        var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Aonica","ForgeOfCreation");
+        var saves=Environment.GetEnvironmentVariable("AONICA_SAVES")??Path.Combine(root,"saves");
+        var cache=probe?Path.Combine(saves,"TestRuntime"):Path.Combine(root,"Runtime");
+        Application.EnableVisualStyles();
+        var form=new Form {Text="Aonica • Forge of Creation", MinimumSize=new Size(1000,720),Size=new Size(1440,940),StartPosition=FormStartPosition.CenterScreen,BackColor=Color.FromArgb(10,23,28)};
+        if(probe){form.Opacity=0; form.ShowInTaskbar=false;}
+        var view=new WebView2 {Dock=DockStyle.Fill};
+        form.Controls.Add(view);
+        int result=1;
+        var timeout=new Timer{Interval=30000};
+        timeout.Tick+=(o,e)=>form.Close();
+        form.Shown+=async (sender,ev)=>{
+          try {
+            if(probe)timeout.Start();
+            Directory.CreateDirectory(saves);
+            var env=await CoreWebView2Environment.CreateAsync(null,cache);
+            await view.EnsureCoreWebView2Async(env);
+            var core=view.CoreWebView2;
+            core.Settings.AreDevToolsEnabled=false;
+            core.Settings.AreDefaultContextMenusEnabled=false;
+            core.SetVirtualHostNameToFolderMapping("aonica.example",Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Web"),CoreWebView2HostResourceAccessKind.DenyCors);
+            core.NavigationStarting+=(o,e)=>e.Cancel=e.Uri!=Page;
+            core.NewWindowRequested+=(o,e)=>e.Handled=true;
+            core.WebMessageReceived+=(o,e)=>{
+              if(e.Source!=Page)return;
+              try {
+                var parts=e.TryGetWebMessageAsString().Split(new[]{'|'},2);
+                if(parts.Length!=2 || (parts[0]!="auto" && parts[0]!="manual"))return;
+                var file=Path.Combine(saves,(probe?"probe-":"first-tribe-")+parts[0]+".json");
+                if(parts[1]==""){
+                  core.PostWebMessageAsString(parts[0]+"|"+(File.Exists(file)?File.ReadAllText(file):""));
+                  return;
+                }
+                var temp=file+"."+Guid.NewGuid()+".tmp";
+                File.WriteAllText(temp,parts[1]);
+                if(File.Exists(file)) File.Replace(temp,file,file+".bak");
+                else File.Move(temp,file);
+                core.PostWebMessageAsString("status|Saved · "+parts[0]);
+                if(probe && parts[0]=="manual" && File.ReadAllText(file).Contains("\"turn\":1")){
+                    result=0;form.Close();
+                }
+              }catch{core.PostWebMessageAsString("status|Save access failed");}
+            };
+            if(probe)core.NavigationCompleted+=async(o,e)=>{
+              await core.ExecuteScriptAsync("document.getElementById('setup').addEventListener('toggle',()=>{}, {once:true});const probeTimer=setInterval(()=>{if(document.querySelector('#setup[open]')){clearInterval(probeTimer);document.querySelector('.gold').click();document.querySelector('#queue').click();document.querySelector('#end').click();document.querySelector('#save').click()}},100)");
+            };
+            else result=0;
+            core.Navigate(Page);
+          }catch(Exception ex){
+            result=1;
+            if(probe)Console.Error.WriteLine(ex.Message);
+            else MessageBox.Show("Aonica requires Microsoft Edge WebView2 Runtime.\n"+ex.Message);
+            form.Close();
+          }
+        };
+        Application.Run(form);
+        return result;
+    }
+}

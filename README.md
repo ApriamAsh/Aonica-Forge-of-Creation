@@ -2,11 +2,13 @@
 
 A turn-based fantasy strategy game about guiding a civilization from the Stone Age to the Magitek Age, one season and one ruler at a time.
 
-**Status** · The Windows launcher is available for testing. The game is in pre-production. There is no playable game build yet.
+**The First Tribe · early playable 0.1.0** · [Download for Windows x64](https://github.com/ApriamAsh/Aonica-Forge-of-Creation/raw/main/Downloads/Aonica-win-x64.zip)
+
+Extract the entire game ZIP and run **Aonica.exe**. Requires the Microsoft Edge WebView2 Runtime. [How to play and build](Game/README.md)
 
 [Download launcher 0.1.0 for Windows x64](https://github.com/ApriamAsh/Aonica-Forge-of-Creation/raw/main/Downloads/AonicaLauncher-win-x64.zip) · [Installation and updates](Launcher/README.md)
 
-Extract the ZIP and open **AonicaLauncher.exe**. The first game download will become available when a stable Windows game release is published. The launcher is unsigned.
+The optional launcher detects stable game releases on GitHub. Downloading from the repository works independently. Both executables are unsigned.
 
 ## A season on the frontier
 
@@ -14,7 +16,7 @@ Winter is one turn away. Your scouts have found iron across the river, but the o
 
 You can promise all three. Can your heir afford to keep those promises?
 
-## How play works
+## Full game design
 
 - **Rule through a council.** Name five factions representing Development, Military, Culture, Research, and Commerce. Their support determines how many dice you can commit to orders. Your ruler’s Leadership dice can support any of them.
 - **Commit before you roll.** Every order has a fixed success cost. Each full six in the adjusted dice total earns one success. Concentrate your dice on a critical project or spread them across several risks.
@@ -24,6 +26,6 @@ You can promise all three. Can your heir afford to keep those promises?
 
 ## First playable milestone
 
-**The First Tribe** will focus on founding a settlement, surviving winter, expanding across a hex map, and keeping a dynasty alive. The proposed first campaign spans ten years and tests the Stone and Copper Ages.
+**The First Tribe** lets you found a tribe, assign workers, commit dice and expand across a seeded hex planet. Survive ten winters with two supplied settlements. The first build uses simplified production and rivals. Dynasties, combat, divine powers and the full technology tree remain in design.
 
 Aonica grew out of a tabletop campaign. The digital design keeps its dice-driven decisions and gives every order a defined outcome so the game can run without a game master.

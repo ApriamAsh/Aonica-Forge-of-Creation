@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+<title>Aonica • The First Tribe</title><link rel="stylesheet" href="style.css">
+<body>
+<header><div><h1>AONICA</h1><small>FORGE OF CREATION　 /　 THE FIRST TRIBE</small></div>
+<div id="season"></div><button id="save">Save</button><button id="load">Load</button><button id="open">New world</button></header>
+<div id="pools"></div>
+<main><section><nav><button id="home">Capital</button><button id="minus">−</button><button id="plus">+</button><button id="fit">World</button><span id="seed"></span></nav>
+<canvas id="map" aria-label="Drag to pan. Scroll to zoom. Click a hex to inspect it."></canvas>
+<footer><span>◆ Your lands　 ◇ Border　 ● Rival　 ≈ River</span><span id="notice"></span></footer>
+<div id="chronicle"></div></section>
+<aside><div id="inspect"></div><div id="orders"></div><button id="end">Commit season</button><div id="goal"></div></aside></main>
+<dialog id="setup"><small>AONICA　 /　 EARLY PLAYABLE　 0.1.0</small><h2>The First Tribe</h2>
+<p>Keep two settlements supplied through the tenth winter. Two other tribes are expanding across the same planet.</p>
+<form id="create"><label>People<input name="name" value="Janas" maxlength="24" required></label>
+<label>Planet seed<input name="seed" value="Shanixheim" maxlength="48" required></label>
+<label>Scale<select name="size"><option>Small</option><option>Standard</option><option>Large</option></select></label>
+<label>Sea cover<select name="sea"><option>45</option><option selected>60</option><option>75</option></select></label>
+<label>Climate<select name="climate"><option value="-12">Cold</option><option value="0" selected>Temperate</option><option value="12">Hot</option></select></label>
+<label>Rainfall<select name="wetness"><option value="-15">Dry</option><option value="0" selected>Balanced</option><option value="15">Wet</option></select></label>
+<label>Mountain %<select name="relief"><option>8</option><option selected>15</option><option>25</option></select></label>
+<button id="shuffle" type="button">Random seed</button><button class="gold">Found tribe</button><button id="cancel" type="button">Back</button></form>
+<p id="warning">Starting a new world replaces the autosave. Manual saves are separate.</p></dialog>
+<script src="tables.js"></script><script src="planet.js"></script><script src="rules.js"></script><script src="ui.js"></script></body></html>

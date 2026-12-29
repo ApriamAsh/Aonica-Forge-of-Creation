@@ -1,0 +1,198 @@
+'use strict'
+const $=id=>document.getElementById(id)
+const palette={
+  Ocean:'#163c59',Lake:'#4095ae',Glacier:'#ecf8fa',Tundra:'#a5bcbc',
+  Mountains:'#91847b',Taiga:'#46756a',Steppes:'#b3a373',Grasslands:'#a8bc62',
+  'Temperate Deciduous Forest':'#558349','Temperate Rainforest':'#236554',
+  Wetlands:'#6aa99b',Savannah:'#d9af59','Tropical Seasonal Jungle':'#719640',
+  'Tropical Jungle':'#255637','Cold Desert':'#cebea7','Hot Desert':'#e18a48'
+}
+
+const canvas=$('map'),ctx=canvas.getContext('2d'),bridge=window.chrome?.webview
+let w,s,id,zoom=38,cx=0,cy=0,drag,visible=[],edges,known,frontier
+function focus(i){
+ const c=w.cells[i];id=i;cx=c.q+c.r/2;cy=c.r;zoom=38;render()
+}
+function init(world,state){
+ w=world;s=state
+ edges=new Set(w.rivers.map(e=>e.join(',')))
+ focus(s.towns[0]?.id??s.owned[0])
+}
+function paint(){
+ if(!w)return
+ const W=canvas.width=canvas.clientWidth,H=canvas.height=canvas.clientHeight
+ const step=Math.sqrt(3)*zoom
+ ctx.fillStyle='#08171d';ctx.fillRect(0,0,W,H)
+ visible=[]
+ for(const c of w.cells){
+   const y=H/2+(c.r-cy)*1.5*zoom
+   if(y<-zoom||y>H+zoom)continue
+   const off=c.q+c.r/2-cx
+   const mid=off-Math.round(off/w.width)*w.width
+   const show=known.has(c.id)
+   const town=s.towns.find(t=>t.id===c.id)
+   const rival=s.rivals.find(r=>r.lands.includes(c.id))
+   const marker=town?'◆':s.owned.includes(c.id)?'♦':s.border.includes(c.id)?'◇':rival?'●':''
+   const first=Math.ceil(((-W/2-zoom)/step-mid)/w.width)
+   for(let x=W/2+step*(mid+first*w.width);x<=W+zoom;x+=step*w.width){
+     visible.push({x,y,id:c.id})
+     ctx.save();ctx.translate(x,y)
+     const p=i=>[zoom*Math.cos((i-.5)*Math.PI/3),zoom*Math.sin((i-.5)*Math.PI/3)]
+     ctx.beginPath()
+     for(let i=0;i<6;i++)ctx.lineTo(...p(i))
+     ctx.closePath()
+     ctx.fillStyle=show?palette[c.biome]:frontier.has(c.id)?'#29434a':'#152b33'
+     ctx.fill();ctx.strokeStyle=c.id===id?'#fff5b4':'#0b2029';ctx.lineWidth=c.id===id?4:.8;ctx.stroke()
+     if(show){
+       for(const n of c.neighbors){
+         if(!edges.has([Math.min(n,c.id),Math.max(n,c.id)].join(',')))continue
+         const b=w.cells[n],dr=b.r-c.r,dq=b.q-c.q
+         const side=dr===0?((dq+w.width)%w.width===1?0:3):dr===1?(dq===0?1:2):(dq===0?4:5)
+         ctx.beginPath();ctx.moveTo(...p(side));ctx.lineTo(...p(side+1));ctx.lineWidth=3;ctx.strokeStyle='#5ceaff';ctx.stroke()
+       }
+     }
+     if(zoom>=14||marker&&show){
+       ctx.fillStyle=show?(rival?'#ff8a71':'#ffe6a1'):'#91acb3'
+       ctx.font='bold '+Math.max(9,zoom*.64)+'px Georgia';ctx.textAlign='center';ctx.textBaseline='middle'
+       ctx.shadowColor='#081319';ctx.shadowBlur=4
+       const icon=show?marker||({Mountains:'▲',Taiga:'♠',Glacier:'✧',Ocean:'≈',Lake:'≈'}[c.biome]||(/Forest|Jungle|Rainforest/.test(c.biome)?'♠':' ')):frontier.has(c.id)?'?':''
+       ctx.fillText(icon,0,0)
+       if(town&&zoom>27){ctx.font='bold 12px Segoe UI';ctx.fillText(town.name,0,zoom*.52,zoom*1.52)}
+     }
+     ctx.restore()
+   }
+ }
+}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.offsetX,e.offsetY,cx,cy]}
+canvas.onpointermove=e=>{
+ if(!drag)return
+ cx=drag[2]-(e.offsetX-drag[0])/(Math.sqrt(3)*zoom)
+ cy=Math.max(0,Math.min(w.height-1,drag[3]-(e.offsetY-drag[1])/(1.5*zoom)))
+ paint()
+}
+canvas.onpointercancel=()=>drag=null
+canvas.onpointerup=e=>{
+ if(!drag)return
+ if(Math.hypot(e.offsetX-drag[0],e.offsetY-drag[1])<5){
+   let best=zoom
+   for(const v of visible){
+     const d=Math.hypot(v.x-e.offsetX,v.y-e.offsetY)
+     if(d<best){best=d;id=v.id}
+   }
+   render()
+ }
+ drag=null
+}
+function scale(k){zoom=Math.min(80,Math.max(2,zoom*k));paint()}
+canvas.onwheel=e=>{e.preventDefault();scale(e.deltaY<0?1.2:1/1.2)}
+$('plus').onclick=()=>scale(1.3);$('minus').onclick=()=>scale(1/1.3)
+$('home').onclick=()=>focus(s.towns[0]?.id??s.owned[0])
+$('fit').onclick=()=>{cy=(w.height-1)/2;zoom=Math.min(canvas.width/(1.74*w.width),canvas.height/(1.55*w.height));paint()}
+window.onresize=paint
+function escapeText(v){return String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+const effects={food:'10 preserved food per success',hunt:'8 preserved meat per success',wood:'10 wood per success',water:'12 water per success',
+ scout:'Reveal terrain and deposits',border:'Then claim this hex',claim:'Then found a settlement here',found:'Move one group and starter supplies from the capital',
+ festival:'Spend 10 food to add a Development die next season',farm:'Add 2 food per field worker each season',study:'All water workers collect 12 per season'}
+function allocation(){
+ const a=$('action').value,left=Rules.available(s),[label,price,allowed]=Rules.actions[a]
+ $('allocation').innerHTML=[...allowed,5].map(i=>'<label>'+Rules.pools[i]+'<input type="number" min="0" max="'+left[i]+'" value="'+(i===5?0:left[i])+'" data-pool="'+i+'"></label>').join('')
+ $('effect').textContent=effects[a]+' · '+Rules.cost(s,a,id)+' successes left'+(price>=3?' · progress carries over':'')
+ $('preview').textContent=''
+ for(const node of $('allocation').querySelectorAll('input'))node.oninput=preview
+ preview()
+}
+function dice(){
+ const v=[0,0,0,0,0,0]
+ for(const n of $('allocation').querySelectorAll('input'))v[n.dataset.pool]=Number(n.value)
+ return v
+}
+function preview(){
+ const n=dice().reduce((a,b)=>a+b,0)
+ $('preview').textContent=n+' dice · '+Math.floor(n/6)+' to '+n+' successes'
+}
+function render(){
+ known=new Set(s.known);frontier=new Set(s.known.flatMap(i=>w.cells[i].neighbors))
+ const c=w.cells[id],t=s.towns.find(t=>t.id===id),rival=s.rivals.find(r=>r.lands.includes(id))
+ $('season').textContent=s.end?'Campaign ended':Rules.seasons[s.turn%4]+' · Year '+(1+Math.floor(s.turn/4))
+ $('seed').textContent=w.settings.seed+' · '+w.width+' × '+w.height
+ $('pools').innerHTML=Rules.available(s).map((n,i)=>'<span>'+Rules.pools[i]+'　<b>'+n+' ⚄</b></span>').join('')
+ let html='<small>HEX '+c.q+' / '+c.r+'　'+(known.has(id)?escapeText(t?.name||rival?.name||(s.owned.includes(id)?'Claimed':s.border.includes(id)?'Inside border':'')):'')+'</small>'
+ html+='<h2>'+(known.has(id)?c.biome:frontier.has(id)?'Unexplored':'Beyond reach')+'</h2>'
+ if(known.has(id)){
+   html+='<details><summary>'+c.sites.length+' sites · '+(c.feature||'No feature')+(c.river?' · River':'')+'</summary>'+c.sites.map(x=>x.type+' · quality '+x.quality+' × '+x.amount).join('<br>')+'</details>'
+ }else if(!frontier.has(id))html+='<p>Scout a ? next to known land first.</p>'
+ if(t){
+   const out=Rules.yieldOf(w,s,t)
+   html+='<small>'+t.pop+' GROUPS · WINTER NEEDS / STOCK (+SEASON)</small>'
+   for(const [j,key] of ['food','water','wood'].entries()){
+     const need=[20,5,2][j]*t.pop
+     const risk=t[key]+out[j]*(4-s.turn%4)<need
+     html+='<div class="row"><span class="'+(risk?'risk':'')+'">'+key+' '+need+' / '+t[key]+' (+'+out[j]+')</span><span><button data-job="'+j+'" data-shift="-1">−</button> '+t.jobs[j]+' <button data-job="'+j+'" data-shift="1">+</button></span></div>'
+   }
+   html+='<small>Idle '+(t.pop-t.jobs.reduce((a,b)=>a+b,0))+' · Fields '+t.farms+'/3 · Reassign with − then +</small>'
+ }
+ const legal=Rules.legal(w,s,id)
+ if(legal.length)html+='<hr><small>COUNCIL ORDER</small><select id="action">'+legal.map(a=>'<option value="'+a+'">'+Rules.actions[a][0]+'</option>').join('')+'</select><p id="effect"></p><div id="allocation"></div><div class="row"><small id="preview"></small><button id="queue">Queue</button></div><div id="result"></div>'
+ $('inspect').innerHTML=html
+ for(const el of document.querySelectorAll('[data-job]'))el.onclick=()=>{
+   const n=+el.dataset.shift,j=+el.dataset.job
+   if(!s.end&&t.jobs[j]+n>=0&&t.jobs.reduce((a,b)=>a+b,0)+n<=t.pop){t.jobs[j]+=n;render()}
+ }
+ if(legal.length){
+   $('action').onchange=allocation;allocation()
+   $('queue').onclick=()=>{
+     if(Rules.queue(w,s,id,$('action').value,dice()))render()
+     else $('result').textContent='Use available dice and queue each order only once.'
+   }
+ }
+ $('orders').innerHTML='<hr><small>ORDERS · '+s.orders.length+'</small>'+s.orders.map((o,i)=>'<div class="row">'+Rules.actions[o.a][0]+' · '+o.dice.reduce((a,b)=>a+b,0)+' dice <button data-remove="'+i+'">Undo</button></div>').join('')
+ for(const el of document.querySelectorAll('[data-remove]'))el.onclick=()=>{s.orders.splice(+el.dataset.remove,1);render()}
+ $('end').disabled=!!s.end
+ $('goal').innerHTML='<b>'+escapeText(s.end||'Ten winters · '+s.towns.length+'/2 settlements')+'</b><p>Extend a border onto adjacent land, claim it, then found a settlement. Keep every town fed, watered and warm through winter 10.</p>'+s.towns.map(t=>'<button data-home="'+t.id+'">'+escapeText(t.name)+'</button>').join(' ')
+ for(const el of document.querySelectorAll('[data-home]'))el.onclick=()=>focus(+el.dataset.home)
+ $('chronicle').innerHTML='<small>SEASON RECORD · EACH FULL SIX COUNTS AS ONE SUCCESS</small><br>'+s.log.map(escapeText).join('<br>')
+ paint()
+}
+function save(slot){
+ try{
+   const json=JSON.stringify(s)
+   if(bridge)bridge.postMessage(slot+'|'+json)
+   else {localStorage.setItem('aonica.'+slot,json);$('notice').textContent='Saved · '+slot}
+ }catch{$('notice').textContent='Could not save'}
+}
+function restore(json,auto){
+ try{
+   if(!json)throw Error()
+   const state=JSON.parse(json),world=Aonica.generate(state.settings)
+   if(state.version!==world.version||!state.owned?.length||!Array.isArray(state.towns))throw Error()
+   init(world,state);$('notice').textContent='Restored'
+ }catch{
+   if(auto){const p=Rules.start({});init(p.world,p.state);$('setup').showModal()}
+   $('notice').textContent=json?'Save unreadable':'No saved campaign'
+ }
+}
+function load(slot){
+ if(bridge)bridge.postMessage(slot+'|')
+ else restore(localStorage.getItem('aonica.'+slot),slot==='auto')
+}
+if(bridge)bridge.addEventListener('message',e=>{
+ const i=e.data.indexOf('|'),key=e.data.slice(0,i),msg=e.data.slice(i+1)
+ if(key==='status')$('notice').textContent=msg
+ else restore(msg,key==='auto')
+})
+$('end').onclick=()=>{Rules.settle(w,s);render();save('auto')}
+$('save').onclick=()=>save('manual')
+$('load').onclick=()=>load('manual')
+$('open').onclick=()=>$('setup').showModal()
+$('cancel').onclick=()=>$('setup').close()
+$('shuffle').onclick=()=>$('create').elements.seed.value=Math.random().toString(36).slice(2,11)
+$('create').onsubmit=e=>{
+ e.preventDefault()
+ const opts=Object.fromEntries(new FormData(e.target))
+ for(const k of ['climate','wetness','sea','relief'])opts[k]=+opts[k]
+ try{
+   const p=Rules.start(opts,opts.name.trim()||'Janas')
+   $('setup').close();init(p.world,p.state);save('auto')
+ }catch(err){$('warning').textContent=err.message}
+}
+load('auto')
