@@ -13,7 +13,6 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: AssemblyVersion("0.1.0.0")]
 [assembly: AssemblyProduct("Aonica: Forge of Creation")]
 namespace Aonica {
 class App {
@@ -44,7 +43,7 @@ class App {
     bool Confirm(string msg)=>MessageBox.Show(ui,msg,"Aonica",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes;
     bool GameOpen()=>running || Process.GetProcessesByName("Aonica").Length>0;
     static string Tag(Slot s)=>s?.Tag??"Not installed";
-    bool NewGame=>game!=null && (store.Data.Game==null || game.Number>System.Version.Parse(store.Data.Game.Tag.Substring(6)));
+    bool NewGame=>Store.Newer(game,store.Data.Game);
     void Refresh(){
         loading=true;
         var d=store.Data;
@@ -58,7 +57,7 @@ class App {
         Label("Builds").Text="Launcher   "+v+"     /     Game   "+Tag(d.Game)+"\nPrevious game   "+Tag(d.PreviousGame)+"     /     Previous launcher   "+Tag(d.PreviousLauncher);
         Label("Footer").Text="Launcher "+v+"    /    Windows x64    /    Stable    /    Last check   "+(d.LastCheck??"Never");
         Label("Location").Text=store.Root;
-        Label("Notes").Text=d.LatestNotes??"Launcher 0.1.0\n\nAutomatic updates, offline play, file verification, rollback and save backups.\n\nGame releases will appear here when published.";
+        Label("Notes").Text=d.LatestNotes??"Launcher "+v+"\n\nAutomatic updates, offline play, file verification, rollback and save backups.";
         Find<CheckBox>("AutoApp").IsChecked=d.AutoLauncher;
         Find<CheckBox>("AutoGame").IsChecked=d.AutoGame;
         Find<CheckBox>("AutoBackup").IsChecked=d.Backup;
@@ -107,7 +106,7 @@ class App {
         foreach(string id in new[]{"Saves","Mods","Backups","Logs"})On(id,()=>Open(store.PathOf(id.ToLowerInvariant())));
         On("GameFolder",()=>Open(store.Folder(store.Data.Game))); On("RootFolder",()=>Open(store.Root));
         On("Issues",()=>Open(Store.Repo+"/issues"));On("Releases",()=>Open(Store.Repo+"/releases"));On("Project",()=>Open(Store.Repo));
-        On("Diagnostics",()=>{Clipboard.SetText(Label("Builds").Text+"\n"+Label("Footer").Text+"\nOS "+Environment.OSVersion.Version);Status("Version diagnostics copied. No save data included.");});
+        On("Diagnostics",()=>{Clipboard.SetText(Label("Builds").Text+"\n"+Label("Footer").Text+"\n"+BuildStamp.Id+"\n"+store.Data.Game?.BuildId+"\nOS "+Environment.OSVersion.Version);Status("Version diagnostics copied. No save data included.");});
         timer.Tick+=(s,e)=>Auto();
         ui.Closing+=(s,e)=>{if(busy){e.Cancel=true;cancel?.Cancel();Status("Finishing safely. Close again when ready.");}};
         ui.Closed+=(s,e)=>timer.Stop();
@@ -125,7 +124,7 @@ class App {
         start.EnvironmentVariables["AONICA_SAVES"]=store.PathOf("saves");
         start.EnvironmentVariables["AONICA_MODS"]=store.PathOf("mods");
         var p=new Process{StartInfo=start,EnableRaisingEvents=true};
-        p.Exited+=(o,e)=>ui.Dispatcher.BeginInvoke(new Action(()=>{running=false;Status("Game closed. Exit code "+p.ExitCode);Refresh();p.Dispose();}));
+        p.Exited+=(o,e)=>ui.Dispatcher.BeginInvoke(new Action(()=>{running=false;Status("Game closed. Exit code "+p.ExitCode);Refresh();p.Dispose();Auto();}));
         p.Start();running=true;Status("Aonica is running.");Refresh();
     }
     void Restart(){
@@ -156,7 +155,12 @@ class App {
             }
             var token=cancel.Token;
             var releases=await store.Check(token);
-            launcher=Store.Select(releases,"launcher");game=Store.Select(releases,"game");
+            launcher=game=null;
+            string warning="";
+            try {launcher=Store.Select(releases,"launcher");}
+            catch(InvalidDataException ex){warning=ex.Message;store.Log(warning);}
+            try {game=Store.Select(releases,"game");}
+            catch(InvalidDataException ex){warning=ex.Message;store.Log(warning);}
             var d=store.Copy(); d.LastCheck=DateTime.Now.ToString("g");
             var published=new[]{launcher,game}.Where(x=>x!=null).ToArray();
             if(published.Length>0)d.LatestNotes=String.Join("\n\n",published.Select(x=>x.Tag+"\n"+x.Notes));
@@ -165,7 +169,8 @@ class App {
             string result=published.Length==0?"No stable builds published yet.":newer?"Launcher update available in Settings.":NewGame?"Game release available.":"All installed components are current.";
             if(mode=="launcher"&&!newer)result="No newer launcher available.";
             if(mode=="game"&&!NewGame)result="No newer game available.";
-            if(mode=="repair" && game==null)throw new InvalidDataException("No stable game package available.");
+            if(mode=="repair" && (game==null || !NewGame && d.Game.Tag!=game.Tag))
+                throw new InvalidDataException("No matching or newer game package is available.");
             if(newer && (mode=="launcher"||mode=="auto"&&d.AutoLauncher)){
                 await Install(launcher,token);Restart();return;
             }
@@ -173,7 +178,7 @@ class App {
                 if(mode=="repair" && d.Game.Tag!=game.Tag && !Confirm("Repair installs "+game.Tag+" instead of "+d.Game.Tag+". Continue?"))return;
                 await Install(game,token);result="Ready to play   /   "+game.Tag;
             }
-            Status(result);
+            Status(String.IsNullOrEmpty(warning)?result:warning);
         } catch(Exception ex){Error(ex);}
         finally {busy=false;cancel?.Dispose();cancel=null;bar.IsIndeterminate=false;bar.Value=0;Refresh();}
     }
@@ -185,11 +190,8 @@ class App {
         token.ThrowIfCancellationRequested();
         Btn("Cancel").Visibility=Visibility.Collapsed;
         if(GameOpen())throw new IOException("Game opened during download. Try again after closing it.");
-        if(p.Kind=="launcher"){
-            var info=FileVersionInfo.GetVersionInfo(store.Exe(s));
-            if(new Version(info.FileMajorPart,info.FileMinorPart,info.FileBuildPart)!=p.Number || !await Task.Run(()=>Probe(store.Exe(s))))
-                throw new InvalidDataException("Launcher version differs from release tag.");
-        }
+        if(p.Kind=="launcher" && !await Task.Run(()=>Probe(store.Exe(s))))
+            throw new InvalidDataException("The new launcher failed its startup check.");
         await Task.Run(()=>store.Activate(s));
     }
     void Clean(){
@@ -220,16 +222,22 @@ class App {
                 var db=new Store(root);
                 var active=db.Data.Launcher;
                 bool recover=args.Contains("--recover");
-                if(active!=null && !String.Equals(self,db.Exe(active),StringComparison.OrdinalIgnoreCase)&&!recover){
+                bool upgrade=active!=null && db.Data.AutoLauncher && new Version(BuildStamp.Number)>new Version(active.Tag.Substring("launcher-v".Length))
+                    && !self.StartsWith(db.PathOf("builds")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);
+                if(active!=null && !String.Equals(self,db.Exe(active),StringComparison.OrdinalIgnoreCase)&&!recover&&!upgrade){
                     if(db.Valid(active)){Process.Start(db.Exe(active));return;}
                     recover=true;
                 }
-                if(active==null||recover){
-                    var slot=new Slot{Id=Guid.NewGuid().ToString("N"),Tag="launcher-v"+Version.ToString(3)};
+                if(active==null||recover||upgrade){
+                    var slot=new Slot{Id=Guid.NewGuid().ToString("N"),Tag="launcher-v"+Version.ToString(3),BuildId=BuildStamp.Id};
                     Directory.CreateDirectory(db.Folder(slot));File.Copy(self,db.Exe(slot));
                     slot.Files.Add("AonicaLauncher.exe",Store.Hash(self));
+                    var metadata=Path.Combine(db.Folder(slot),"build.json");
+                    File.WriteAllText(metadata,new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(
+                        new BuildInfo{component="launcher",version=BuildStamp.Number,buildId=BuildStamp.Id}));
+                    slot.Files.Add("build.json",Store.Hash(metadata));
                     if(recover)db.Data.AutoLauncher=false;
-                    db.Activate(slot);
+                    db.Activate(slot,recover);
                 }
                 var app=new Application();
                 var shell=new App(db);

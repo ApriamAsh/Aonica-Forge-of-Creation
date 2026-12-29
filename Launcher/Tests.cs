@@ -47,9 +47,7 @@ class Tests : HttpMessageHandler {
             fake.body=System.Text.Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(feed));
             var p=Store.Select(st.Check(CancellationToken.None).GetAwaiter().GetResult(),"game");
             Check(p.Tag=="game-v0.10.0" && Store.Select(feed,"launcher")==null,"Separate stable feeds and numeric ordering");
-            var source=st.PathOf("fixture");Directory.CreateDirectory(source);
-            File.WriteAllText(Path.Combine(source,"Aonica.exe"),"test only");
-            var zip=st.PathOf("fixture.zip");ZipFile.CreateFromDirectory(source,zip);
+            var zip=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"fixture-0.10.0.zip");
             fake.body=File.ReadAllBytes(zip);p.Size=fake.body.Length;
             Func<Slot> stage=()=>st.Stage(p,null,CancellationToken.None).GetAwaiter().GetResult();
             Reject(()=>stage(),"Bad digest refused");
@@ -59,7 +57,19 @@ class Tests : HttpMessageHandler {
             var backup=st.Backup();
             File.WriteAllText(st.PathOf("saves/one"),"year2");
             p.Tag="game-v0.11.0";
+            Reject(()=>stage(),"Reject a newer tag wrapped around an old executable");
+            Check(Store.Newer(p,st.Data.Game),"New game detected");
+            zip=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"fixture-0.11.0.zip");
+            fake.body=File.ReadAllBytes(zip);p.Size=fake.body.Length;p.Hash=Store.Hash(zip);
+            p.ChannelId=p.Tag+"+"+new string('0',32);
+            Reject(()=>stage(),"Mismatched build serial refused");
+            p.ChannelId=null;
             st.Activate(stage());
+            Check(!Store.Newer(p,st.Data.Game),"Current version does not reinstall");
+            Reject(()=>st.Activate(one),"Unrequested downgrade refused");
+            var duplicate=st.Copy().Game;
+            duplicate.BuildId=p.Tag+"+"+new string('f',32);
+            Reject(()=>st.Activate(duplicate),"Changed serial under an installed version refused");
             Check(new Store(root).Data.Game.Tag==p.Tag,"Installed version retained after restart");
             Check(File.ReadAllText(st.PathOf("saves/one"))=="year2","Save survived update");
             File.AppendAllText(st.Exe(st.Data.Game),"bad");
@@ -74,11 +84,16 @@ class Tests : HttpMessageHandler {
             try{st.Stage(p,null,c.Token).GetAwaiter().GetResult();throw new Exception("Cancellation");}catch(OperationCanceledException){}
             Check(st.Data.Game.Id==one.Id,"Cancelled transfer retains game");
             foreach(string k in new[]{"../bad","/root","..\\escape","C:/evil","test.exe:stream","CON"})Reject(()=>Store.Safe(root,k),"Unsafe name "+k);
-            p.Tag="launcher-v0.1.0";p.Name="AonicaLauncher-win-x64.zip";
+            p.Kind="launcher";p.Tag="launcher-v"+BuildStamp.Number;p.Name="AonicaLauncher-win-x64.zip";
             zip=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"AonicaLauncher-win-x64.zip");
             fake.body=File.ReadAllBytes(zip);p.Size=fake.body.Length;p.Hash=Store.Hash(zip);
             st.Activate(stage());
             Check(st.Valid(st.Data.Launcher)&&st.Valid(st.Data.Game),"Launcher install independent of game");
+            var stamp=new BuildInfo{component="launcher",version=BuildStamp.Number,buildId=BuildStamp.Id,size=p.Size,digest=p.Hash};
+            fake.body=System.Text.Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new{launcher=stamp}));
+            var channel=Store.Select(st.Check(CancellationToken.None).GetAwaiter().GetResult(),"launcher");
+            Check(channel.Tag==p.Tag && channel.ChannelId==BuildStamp.Id && channel.Url==Store.Channel+p.Name,"Repository channel without release API");
+            fake.body=File.ReadAllBytes(zip);
             using(var probe=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(st.Exe(st.Data.Launcher),"--probe"){UseShellExecute=false})){
                 Check(probe.WaitForExit(15000)&&probe.ExitCode==0,"Staged launcher starts and loads interface");
             }

@@ -122,14 +122,14 @@ function render(){
    html+='<details><summary>'+c.sites.length+' sites · '+(c.feature||'No feature')+(c.river?' · River':'')+'</summary>'+c.sites.map(x=>x.type+' · quality '+x.quality+' × '+x.amount).join('<br>')+'</details>'
  }else if(!frontier.has(id))html+='<p>Scout a ? next to known land first.</p>'
  if(t){
-   const out=Rules.yieldOf(w,s,t)
-   html+='<small>'+t.pop+' GROUPS · WINTER NEEDS / STOCK (+SEASON)</small>'
-   for(const [j,key] of ['food','water','wood'].entries()){
-     const need=[20,5,2][j]*t.pop
-     const risk=t[key]+out[j]*(4-s.turn%4)<need
-     html+='<div class="row"><span class="'+(risk?'risk':'')+'">'+key+' '+need+' / '+t[key]+' (+'+out[j]+')</span><span><button data-job="'+j+'" data-shift="-1">−</button> '+t.jobs[j]+' <button data-job="'+j+'" data-shift="1">+</button></span></div>'
+   const out=Rules.forecast(w,s,t)
+   html+='<small>'+t.pop+' GROUPS · AVAILABLE / WINTER NEED (+SEASON)</small>'
+   for(const [j,{key,need,stock,income,balance}] of out.entries()){
+     html+='<div class="row"><span class="'+(balance<0?'risk':'')+'">'+key+' '+stock+' / '+need+' (+'+income+')</span><span><button data-job="'+j+'" data-shift="-1">−</button> '+t.jobs[j]+' <button data-job="'+j+'" data-shift="1">+</button></span></div>'
    }
    html+='<small>Idle '+(t.pop-t.jobs.reduce((a,b)=>a+b,0))+' · Fields '+t.farms+'/3 · Reassign with − then +</small>'
+   const gaps=out.filter(x=>x.balance<0).map(x=>-x.balance+' '+x.key)
+   if(gaps.length&&!s.end)html+='<p class="risk">Winter shortfall at current jobs · '+gaps.join(', ')+'</p>'
  }
  const legal=Rules.legal(w,s,id)
  if(legal.length)html+='<hr><small>COUNCIL ORDER</small><select id="action">'+legal.map(a=>'<option value="'+a+'">'+Rules.actions[a][0]+'</option>').join('')+'</select><p id="effect"></p><div id="allocation"></div><div class="row"><small id="preview"></small><button id="queue">Queue</button></div><div id="result"></div>'
@@ -155,7 +155,7 @@ function render(){
 }
 function save(slot){
  try{
-   const json=JSON.stringify(s)
+   const json=JSON.stringify({...s,schema:1})
    if(bridge)bridge.postMessage(slot+'|'+json)
    else {localStorage.setItem('aonica.'+slot,json);$('notice').textContent='Saved · '+slot}
  }catch{$('notice').textContent='Could not save'}
@@ -163,8 +163,7 @@ function save(slot){
 function restore(json,auto){
  try{
    if(!json)throw Error()
-   const state=JSON.parse(json),world=Aonica.generate(state.settings)
-   if(state.version!==world.version||!state.owned?.length||!Array.isArray(state.towns))throw Error()
+   const {world,state}=Rules.resume(JSON.parse(json))
    init(world,state);$('notice').textContent='Restored'
  }catch{
    if(auto){const p=Rules.start({});init(p.world,p.state);$('setup').showModal()}

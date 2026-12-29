@@ -16,7 +16,7 @@ class PackageTest : HttpMessageHandler {
         var mock=new PackageTest {archive=File.ReadAllBytes(file)};
         var storage=new Store(root,mock);
         var asset=new Asset{name=Path.GetFileName(file),size=mock.archive.Length,digest=Store.Hash(file),state="uploaded"};
-        var release=new Release{tag_name="game-v0.1.0",assets=new[]{asset}};
+        var release=new Release{tag_name="game-v"+args[2],assets=new[]{asset}};
         var package=Store.Select(new[]{release},"game");
         var slot=storage.Stage(package,null,CancellationToken.None).GetAwaiter().GetResult();
         storage.Save(new State{Game=slot});

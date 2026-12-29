@@ -1,0 +1,44 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Aonica Launcher" Manufacturer="Aonica" Version="$(var.Version)"
+           Scope="perUser" UpgradeCode="FE967D28-EE0A-43FB-BAB0-720DA91F7782" Language="1033">
+    <MajorUpgrade DowngradeErrorMessage="A newer Aonica Launcher is already installed." />
+    <MediaTemplate EmbedCab="yes"/>
+    <Property Id="ARPCOMMENTS" Value="Aonica: Forge of Creation • $(var.BuildId)"/>
+    <Property Id="ARPPRODUCTICON" Value="LauncherIcon"/>
+    <Icon Id="LauncherIcon" SourceFile="$(var.PackageDir)\AonicaLauncher.exe"/>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLFOLDER" Name="Aonica Launcher">
+        <Component Id="Starter" Guid="809D8DD0-A170-4EE5-B793-166689E036C9">
+          <File Id="LauncherExe" Source="$(var.PackageDir)\AonicaLauncher.exe"/>
+          <File Id="StampFile" Source="$(var.PackageDir)\build.json"/>
+          <RemoveFolder Id="RemoveFolder" On="uninstall"/>
+          <RegistryValue Root="HKCU" Key="Software\Aonica\Launcher" Name="Starter" Type="string" Value="$(var.BuildId)" KeyPath="yes"/>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="Start" Guid="B7F114A6-A9C1-48B7-8CF1-9511B1200284">
+        <Shortcut Id="MenuShortcut" Name="Aonica Launcher" Target="[#LauncherExe]" WorkingDirectory="INSTALLFOLDER"/>
+        <RegistryValue Root="HKCU" Key="Software\Aonica\Launcher" Name="Start" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="Desktop" Guid="DBAB8570-A371-47F0-A9F8-88FBD92CC767">
+        <Shortcut Id="DesktopShortcut" Name="Aonica Launcher" Target="[#LauncherExe]" WorkingDirectory="INSTALLFOLDER"/>
+        <RegistryValue Root="HKCU" Key="Software\Aonica\Launcher" Name="Desktop" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Main" Title="Aonica Launcher" Level="1" AllowAbsent="no" Description="Install the launcher and Start menu shortcut for your account. Your campaigns stay separate.">
+      <ComponentRef Id="Starter"/><ComponentRef Id="Start"/>
+      <Feature Id="DesktopLink" Title="Desktop shortcut" Level="2" Description="Add a shortcut to the desktop.">
+        <ComponentRef Id="Desktop"/>
+      </Feature>
+    </Feature>
+    <Property Id="INSTALLLEVEL" Value="1"/>
+    <ui:WixUI Id="WixUI_FeatureTree"/>
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="CustomizeDlg" Condition="NOT Installed" Order="100"/>
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Condition="NOT Installed" Order="100"/>
+    </UI>
+  </Package>
+</Wix>

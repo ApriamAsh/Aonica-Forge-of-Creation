@@ -28,7 +28,15 @@ function starts(world){
  throw Error('Try a different seed for three starting camps.')
 }
 function town(id,name,pop){
- return {id,name,pop,food:pop*20,water:pop*5,wood:50,farms:0,jobs:[pop-2,1,1],missed:false}
+ return {id,name,pop,food:pop*20,water:pop*5,wood:50,farms:0,jobs:pop===1?[1,0,0]:[pop-2,1,1],missed:false}
+}
+function loseGroup(t){
+ // Move an idle group first. Otherwise take a worker off the largest crew.
+ if(t.jobs.reduce((a,b)=>a+b,0)===t.pop)t.jobs[t.jobs.indexOf(Math.max(...t.jobs))]--
+ t.pop--
+}
+function reservedFood(s,id){
+ return s.orders.some(o=>o.a==='festival'&&o.id===id)?10:0
 }
 function start(settings,name='Janas'){
  const world=atlas.generate(settings),[id,...others]=starts(world)
@@ -54,7 +62,10 @@ function legal(w,s,id){
  if(home)return ['food','water','hunt','wood',...(home.farms<3?['farm']:[]),...(!s.irrigation?['study']:[]),...(home.food>=10?['festival']:[])]
  if(!s.known.includes(id))return c.neighbors.some(i=>s.known.includes(i))?['scout']:[]
  if(!land(c)||s.rivals.some(r=>r.lands.includes(id)))return []
- if(s.owned.includes(id))return s.towns.length<3&&s.towns[0].pop>1?['found']:[]
+ if(s.owned.includes(id)){
+   const booked=s.orders.filter(o=>o.a==='found'&&o.id!==id).length
+   return s.towns.length+booked<3&&s.towns[0].pop>1+booked?['found']:[]
+ }
  if(s.border.includes(id))return ['claim']
  return near?['border']:[]
 }
@@ -72,10 +83,21 @@ function yieldOf(w,s,t){
  const c=w.cells[t.id],has=category=>c.sites.some(x=>x.category===category)
  return [t.jobs[0]*(10+2*t.farms+(has('Crops')?2:0)),t.jobs[1]*(c.fresh||s.irrigation?12:8),t.jobs[2]*(has('Trees')?10:6)]
 }
+function forecast(w,s,t){
+ const income=yieldOf(w,s,t),remaining=4-s.turn%4
+ return ['food','water','wood'].map((key,i)=>{
+   const need=[20,5,2][i]*t.pop
+   const stock=t[key]-(i===0?reservedFood(s,t.id):0)
+   return {key,need,stock,income:income[i],balance:stock+income[i]*remaining-need}
+ })
+}
 function settle(w,s){
  if(s.end)return
  const winter=s.turn%4===3
  s.log=[];s.support=false
+ // Reserve feast supplies before any settlement can transfer them.
+ const feasts=new Set(s.orders.filter(o=>o.a==='festival').map(o=>o.id))
+ for(const t of s.towns)if(feasts.has(t.id))t.food-=10
  for(const {a,id,dice} of s.orders){
    const t=s.towns.find(t=>t.id===id),k=key(a,id)
    const rolls=Array.from({length:dice.reduce((a,b)=>a+b,0)},()=>roll(s))
@@ -93,9 +115,8 @@ function settle(w,s){
     case 'found':{
       const capital=s.towns[0]
       if(capital.pop<2||s.towns.length>=3){s.log.push('No settlers available');break}
-      capital.pop--;capital.jobs[capital.jobs.findIndex(n=>n>0)]--
+      loseGroup(capital)
       const colony=town(id,'Haven '+s.towns.length,1)
-      colony.jobs=[1,0,0]
       for(const [item,n] of [['food',20],['water',5],['wood',10]]){
         colony[item]=Math.min(capital[item],n);capital[item]-=colony[item]
       }
@@ -106,18 +127,19 @@ function settle(w,s){
     case 'water':t.water+=12*hits;break
     case 'wood':t.wood+=10*hits;break
     case 'farm':t.farms++;break
-    case 'festival':t.food-=10;s.support=true;break
+    case 'festival':feasts.delete(id);s.support=true;break
     case 'study':s.irrigation=true;break
    }
  }
  s.orders=[]
  for(const t of s.towns){
+   if(feasts.has(t.id))t.food+=10
    const [f,d,l]=yieldOf(w,s,t)
    t.food+=f;t.water+=d;t.wood+=l
    if(winter){
      t.missed=t.food<20*t.pop||t.water<5*t.pop||t.wood<2*t.pop
      t.food=Math.max(0,t.food-20*t.pop);t.water=Math.max(0,t.water-5*t.pop);t.wood=Math.max(0,t.wood-2*t.pop)
-     if(t.missed){t.pop--;t.jobs[t.jobs.findIndex(n=>n>0)]--}
+     if(t.missed)loseGroup(t)
      s.log.push(t.name+(t.missed?' lost a group to shortages.':' survived winter.'))
    }
  }
@@ -133,6 +155,29 @@ function settle(w,s){
  else if(s.turn===40)s.end=s.towns.length>=2&&s.towns.every(t=>!t.missed)?'Victory · Two hearths endure':'Ten winters passed · The tribe needed two fully supplied settlements.'
  if(!s.log.length)s.log.push('Workers collected supplies. No orders rolled.')
 }
-return {start,queue,available,legal,settle,actions,pools,seasons,cost,yieldOf,land}
+// A release number is independent of the save schema and generator version.
+// Validate legacy 0.1.0 campaigns before replacing the active session.
+function resume(state){
+ const world=atlas.generate(state.settings)
+ const validId=i=>Number.isInteger(i)&&!!world.cells[i]
+ const counts=a=>Array.isArray(a)&&a.every(x=>Number.isSafeInteger(x)&&x>=0)
+ const ids=a=>Array.isArray(a)&&a.every(validId)
+ if((state.schema??1)!==1||state.version!==world.version||!ids(state.owned)||!state.owned.length||
+    !ids(state.border)||!ids(state.known)||!Array.isArray(state.rivals)||state.rivals.length!==2||
+    !state.rivals.every(r=>ids(r.lands)&&counts([r.progress]))||!counts([state.turn,state.rng])||
+    state.turn>40||typeof state.end!=='string'||!Array.isArray(state.log)||!Array.isArray(state.orders)||
+    !state.progress||!counts(Object.values(state.progress))||!Array.isArray(state.towns)||
+    (!state.towns.length&&!state.end))throw Error('Incompatible campaign')
+ for(const t of state.towns){
+   if(!state.owned.includes(t.id)||!counts([t.pop,t.food,t.wood,t.water,t.farms])||
+      !t.pop||!counts(t.jobs)||t.jobs.length!==3||t.jobs.reduce((a,b)=>a+b,0)>t.pop)
+     throw Error('Invalid settlement')
+ }
+ const orders=state.orders
+ state.orders=[]
+ for(const o of orders)if(!queue(world,state,o.id,o.a,o.dice))throw Error('Invalid order')
+ return {world,state}
+}
+return {start,resume,queue,available,legal,settle,actions,pools,seasons,cost,yieldOf,land,forecast}
 })()
 if(typeof module!=='undefined')module.exports=Rules

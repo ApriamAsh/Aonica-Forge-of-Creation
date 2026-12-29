@@ -45,4 +45,26 @@ const unknown=scout.known.flatMap(i=>w.cells[i].neighbors).find(i=>!scout.known.
 assert(R.queue(w,scout,unknown,'scout',[0,2,0,2,0,3]))
 R.settle(w,scout)
 assert(scout.known.includes(unknown))
+const legacy=R.resume(JSON.parse(saved))
+assert.equal(legacy.state.orders.length,1)
+assert.deepEqual(campaign(legacy.state),s)
+assert.throws(()=>R.resume({...JSON.parse(saved),schema:2}))
+assert.throws(()=>R.resume({...JSON.parse(saved),version:999}))
+const reserve=R.start({}).state
+reserve.rng=78
+reserve.owned.push(target)
+reserve.progress['found:'+target]=5
+const hearth=reserve.towns[0]
+hearth.food=20
+hearth.jobs=[0,0,0]
+assert(R.queue(w,reserve,target,'found',[2,0,0,0,0,3]))
+assert(R.queue(w,reserve,capital,'festival',[0,0,2,0,0,0]))
+assert.equal(R.forecast(w,reserve,hearth)[0].stock,10)
+R.settle(w,reserve)
+assert.equal(reserve.towns.length,2)
+assert(reserve.support)
+assert.equal(hearth.food,0)
+assert.deepEqual(hearth.jobs,[0,0,0])
+assert.deepEqual(hungry.towns,[])
+console.log('Passed: legacy saves, incompatible saves, idle group departure, feast reservation')
 console.log('Passed: orders, dice limits, scouting, 40-season victory, deterministic reload, starvation defeat')

@@ -1,0 +1,29 @@
+name: Publish versioned Aonica builds
+on:
+  push:
+    branches: [main]
+    paths:
+      - Downloads/stable.json
+      - Downloads/Aonica-win-x64.zip
+      - Downloads/AonicaLauncher-win-x64.zip
+      - Downloads/AonicaLauncherSetup.msi
+permissions:
+  contents: write
+concurrency:
+  group: aonica-releases
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'ApriamAsh/Aonica-Forge-of-Creation'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the packages and publish only new versions
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ github.event.before }}
+        run: ./Release/verify.ps1 -Previous $env:PREVIOUS -Publish

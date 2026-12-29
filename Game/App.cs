@@ -4,17 +4,18 @@ using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
-[assembly:System.Reflection.AssemblyVersion("0.1.0.0")]
 
 static class Game {
-    const string Page = "https://aonica.example/index.html";
+    // Keep an older WebView cache from serving scripts from a different build.
+    static readonly string Host = "aonica-" + BuildStamp.Id.Substring(BuildStamp.Id.Length-32) + ".example";
+    static readonly string Page = "https://"+Host+"/index.html";
     [STAThread] static int Main(string[] args) {
         bool probe = args.Length==1 && args[0]=="--probe";
         var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Aonica","ForgeOfCreation");
         var saves=Environment.GetEnvironmentVariable("AONICA_SAVES")??Path.Combine(root,"saves");
         var cache=probe?Path.Combine(saves,"TestRuntime"):Path.Combine(root,"Runtime");
         Application.EnableVisualStyles();
-        var form=new Form {Text="Aonica • Forge of Creation", MinimumSize=new Size(1000,720),Size=new Size(1440,940),StartPosition=FormStartPosition.CenterScreen,BackColor=Color.FromArgb(10,23,28)};
+        var form=new Form {Text="Aonica • Forge of Creation   v"+BuildStamp.Number, MinimumSize=new Size(1000,720),Size=new Size(1440,940),StartPosition=FormStartPosition.CenterScreen,BackColor=Color.FromArgb(10,23,28)};
         if(probe){form.Opacity=0; form.ShowInTaskbar=false;}
         var view=new WebView2 {Dock=DockStyle.Fill};
         form.Controls.Add(view);
@@ -30,7 +31,7 @@ static class Game {
             var core=view.CoreWebView2;
             core.Settings.AreDevToolsEnabled=false;
             core.Settings.AreDefaultContextMenusEnabled=false;
-            core.SetVirtualHostNameToFolderMapping("aonica.example",Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Web"),CoreWebView2HostResourceAccessKind.DenyCors);
+            core.SetVirtualHostNameToFolderMapping(Host,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Web"),CoreWebView2HostResourceAccessKind.DenyCors);
             core.NavigationStarting+=(o,e)=>e.Cancel=e.Uri!=Page;
             core.NewWindowRequested+=(o,e)=>e.Handled=true;
             core.WebMessageReceived+=(o,e)=>{
