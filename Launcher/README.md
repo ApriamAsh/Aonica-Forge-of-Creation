@@ -1,6 +1,6 @@
 # Aonica Launcher
 
-A per-user Windows launcher built with WPF and .NET Framework 4.8. Use the installer or extract the portable package. No .NET SDK is needed to play.
+A per-user Windows launcher built with WPF and .NET Framework 4.8. Use the Windows installer and launch from the Start menu. No .NET SDK is needed to play.
 
 ## First launch
 
@@ -8,7 +8,7 @@ A per-user Windows launcher built with WPF and .NET Framework 4.8. Use the insta
 2. The installer places a starter in your local app data and adds a Start menu shortcut. Enable the optional desktop shortcut in the feature tree if desired. Windows Settings can uninstall the starter and shortcuts without deleting games, settings, active builds or saves.
 3. Open **Aonica Launcher** from Start. Choose **Install game** once. Automatic checks run on startup, after exiting a game launched through the launcher and every 30 minutes while idle. An active game blocks maintenance.
 
-The [starter ZIP](../Downloads/AonicaLauncher-win-x64.zip) is a portable alternative. Existing 0.1.0 users can install the new starter directly. Paused automatic launcher updates respect rollback. Windows Installed Apps shows the MSI version. The launcher footer shows the active version, which may have updated since installation.
+Existing 0.1.0 users can install the new starter directly. Paused automatic launcher updates respect rollback. Windows Installed Apps shows the MSI version. The launcher footer shows the active version, which may have updated since installation.
 
 ## Maintenance
 

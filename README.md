@@ -6,9 +6,9 @@ A turn-based fantasy strategy game about guiding a civilization from the Stone A
 
 Install for your Windows account and open **Aonica Launcher** from Start. Choose **Install game** once. The launcher checks for newer game and launcher versions independently. Both components are unsigned. The game requires the Microsoft Edge WebView2 Runtime.
 
-[Portable launcher ZIP](https://github.com/ApriamAsh/Aonica-Forge-of-Creation/raw/main/Downloads/AonicaLauncher-win-x64.zip) · [Standalone game ZIP](https://github.com/ApriamAsh/Aonica-Forge-of-Creation/raw/main/Downloads/Aonica-win-x64.zip) · [Current versions and checksums](Downloads/stable.json)
+[Current versions and checksums](Downloads/stable.json)
 
-For standalone play, extract the full game ZIP and run **Aonica.exe**. [How to play](Game/README.md) · [Installation and updates](Launcher/README.md) · [Release process](Release/README.md)
+[How to play](Game/README.md) · [Installation and updates](Launcher/README.md) · [Release process](Release/README.md)
 
 ## A season on the frontier
 

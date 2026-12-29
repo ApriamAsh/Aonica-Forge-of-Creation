@@ -1,6 +1,6 @@
 # The First Tribe
 
-Extract the full Windows x64 game ZIP to its own folder and run Aonica.exe. Keep Web and the runtime DLLs alongside it. Requires Windows with .NET Framework 4.8 and [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+Open **Aonica Launcher** from Start. Choose **Install game** once, then **Play Aonica**. Use **Settings** in the launcher to manage game and launcher updates. Requires Windows with .NET Framework 4.8 and [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 ## First season
 
@@ -12,7 +12,7 @@ Extract the full Windows x64 game ZIP to its own folder and run Aonica.exe. Keep
 
 Drag to pan and scroll to zoom. Question marks can be scouted. Click the capital button to return. Rivals claim land over time. Orders can be undone until commitment. A feast grants an extra Development die next season.
 
-The desktop game resumes the latest autosave. **Save** and **Load** use a separate manual slot. Starting a new campaign replaces the autosave. The launcher supplies AONICA_SAVES. Standalone games default to %LOCALAPPDATA%/Aonica/ForgeOfCreation/saves. Saves store generator version, seed, settings and campaign state. Keep a backup before changing versions.
+The desktop game resumes the latest autosave. **Save** and **Load** use a separate manual slot. Starting a new campaign replaces the autosave. The launcher supplies AONICA_SAVES. The default location is %LOCALAPPDATA%/Aonica/ForgeOfCreation/saves. Saves store generator version, seed, settings and campaign state. Keep a backup before changing versions.
 
 ## Prototype boundaries
 
