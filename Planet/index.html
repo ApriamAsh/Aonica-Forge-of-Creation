@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aonica • Planet atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:2vw;max-width:1800px;background:#0b171c;color:#ecede4;font:15px/1.5 system-ui}
+header,form,nav,#legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+header{justify-content:space-between}h1,h2{font:normal 30px Georgia;margin:0;color:#edd09a}
+h1{font-size:38px;letter-spacing:4px}small,label{font-size:12px;color:#a6bebb;letter-spacing:1px}
+form{margin:22px 0;align-items:end}select,input,button{display:block;color:inherit;background:#182c31;border:1px solid #365157;padding:9px;border-radius:5px;font:14px system-ui}
+input{width:160px}button{cursor:pointer}button:hover,button[aria-pressed=true]{border-color:#edcd8c;color:#edcd8c}
+#new{background:#e5c185;color:#142327}main{display:grid;grid-template-columns:1fr 285px;gap:20px;margin-top:12px}
+aside{background:#14262b;padding:18px;border-radius:8px}svg{display:block;background:#123550;cursor:crosshair;width:100%;border-radius:6px}
+#legend{margin-top:12px;font-size:12px;color:#b8caca}i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%}
+p{color:#c3d2ce}article{border-top:1px solid #385154;padding:9px 0}#stats{margin-left:auto;font-size:13px;color:#b6c8c9}
+@media(max-width:950px){main{grid-template-columns:1fr}#stats{width:100%}}
+</style>
+<header><h1>AONICA</h1><small>FORGE OF CREATION &nbsp; / &nbsp; PLANET ATLAS &nbsp; 01</small></header>
+<form id="settings">
+<label>Seed<input name="seed" value="Shanixheim" maxlength="80"></label>
+<label>Size<select name="size"><option>Small</option><option>Standard</option><option>Large</option></select></label>
+<label>Sea<select name="sea"><option value="45">45%</option><option value="60" selected>60%</option><option value="75">75%</option></select></label>
+<label>Temperature<select name="climate"><option value="-12">Cold</option><option value="0" selected>Temperate</option><option value="12">Hot</option></select></label>
+<label>Moisture<select name="wetness"><option value="-15">Dry</option><option value="0" selected>Balanced</option><option value="15">Wet</option></select></label>
+<label>Relief<select name="relief"><option value="8">8%</option><option value="15" selected>15%</option><option value="25">25%</option></select></label>
+<button id="new">Generate</button><button type="button" id="random">Random seed</button>
+</form>
+<nav id="layers"><button>Biome</button><button>Elevation</button><button>Heat</button><button>Moisture</button><button>Drainage</button><span id="stats"></span></nav>
+<main><section><svg id="map" aria-label="Planet map"></svg><div id="legend"></div>
+<p>Select a hex to inspect its hidden deposits. Bright blue edges mark rivers. East and west connect.</p>
+<button id="save">Export planet JSON</button></section>
+<aside id="info"></aside></main>
+<script src="tables.js"></script><script src="planet.js"></script><script src="viewer.js"></script></html>
