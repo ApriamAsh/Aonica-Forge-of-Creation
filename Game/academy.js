@@ -15,7 +15,7 @@ const Academy=(()=>{
      if(f.first.value==='S01')f.second.value='S05'
    }
    f.first.onchange()
-   f.patron.innerHTML=K.patrons.map((n,i)=>option(i,K.natures[Math.floor(i/4)]+' · '+n)).join('')
+   f.patron.innerHTML=K.patrons.map((n,i)=>option(i,K.natures[Polity.natureIndex(i)]+' · '+n)).join('')
    f.patron.value='12'
    f.era.innerHTML=option(0,'Stone · ten winters')+ages.slice(1).map((a,i)=>option(i+1,a+' · sandbox')).join('')
    f.era.onchange=()=>{
@@ -24,7 +24,6 @@ const Academy=(()=>{
    }
    $('filterAge').innerHTML=option('all','All ages')+ages.map((a,i)=>option(i,a)).join('')
    $('leaveTree').onclick=()=>$('council').close()
-   $('treeButton').onclick=()=>open('R')
    $('findNode').oninput=$('filterAge').onchange=$('readyOnly').onchange=()=>draw(true)
    $('targetTown').onchange=()=>{placement=null;town=s.towns.find(t=>t.id===Number($('targetTown').value));draw()}
  }
@@ -141,7 +140,7 @@ const Academy=(()=>{
    const costs=Object.entries(p.inputs).map(([item,n])=>n+' '+K.materials[item]).join(' · ')
    let html='<small>LOCAL STOCK　/　'+K.freeSpace(w,s,town)+' FREE SLOTS</small><p>'+Object.entries(inv).map(([m,n])=>n+' '+K.materials[m]).join(' · ')+'</p>'
    if(tab==='X'||tab==='O'||p.id==='C06'){
-     html+='<hr><small>'+K.patrons[s.patron].toUpperCase()+'</small>'
+     html+='<hr><small>'+Realm.patronName(s.nature).toUpperCase()+'</small>'
      const fromGathering=s.towns.reduce((v,t)=>v+(Zones.yields(w,s,t).mana||0),0)
      for(const n of s.bound){
        const m=K.manaInfo(s,n)
@@ -197,7 +196,8 @@ const Academy=(()=>{
      const stats=K.stats(s,town),work=Zones.yields(w,s,town)
      const bonus=p.kind==='R'&&!s.orders.some(o=>tech[o.a])?s.towns.reduce((a,t)=>a+(K.stats(s,t).study||0)+(Zones.yields(w,s,t).study||0),s.inspiration.study):
        (p.kind==='B'||p.goods)&&!s.orders.some(o=>o.id===town.id&&(projects[o.a]?.kind==='B'||projects[o.a]?.goods))?(stats.craft||0)+(work.craft||0)+(town===s.towns[0]?s.inspiration.craft:0):0
-     $('chances').textContent=impossible?'Allocate at least '+p.price+' dice to have a chance.':valid?n+' dice · '+(Math.floor(n/6)+bonus)+'–'+(n+bonus)+' successes · '+(p.price-progress)+' needed':'Choose available dice.'
+     const mod=Polity.bonus(s,p.id)
+     $('chances').textContent=impossible?'Allocate at least '+p.price+' dice to have a chance.':valid?n+' dice · '+(Math.floor(Math.max(0,n+mod)/6)+bonus)+'–'+(Math.floor((6*n+mod)/6)+bonus)+' successes · '+(p.price-progress)+' needed'+Realm.rollNote(p.id):'Choose available dice.'
    }
    $('councilDice').oninput=preview;preview()
    $('submitOrder').onclick=()=>{

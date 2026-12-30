@@ -1,0 +1,335 @@
+'use strict'
+// The map remains live while the player browses a national register. All totals
+// are derived from the same settlements, queues and workplaces as the cell view.
+const Realm=(()=>{
+ const K=Knowledge,Z=Zones,P=Polity
+ const menu={
+   factions:['Factions','M5 22V3m0 1q4-3 8 0t7 0v10q-3 3-7 0t-8 0'],
+   tech:['Technology','M12 8Q7 4 2 6v13q5-2 10 2 5-4 10-2V6q-5-2-10 2v13M9 3h6'],
+   faith:['Gods & spirits','M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5ZM5 3v4M3 5h4m12 12v4m-2-2h4'],
+   spells:['Spells','M3 21 15 9m-8 8 2 2m6-16 1.5 4.5L21 9l-4.5 1.5L15 15l-1.5-4.5L9 9l4.5-1.5ZM5 3v4M3 5h4m13 11v5m-2.5-2.5h5'],
+   towns:['Settlements','M2 21h20M4 21V10h6v11m0-9h5v9m0-13h5v13M3 10l4-5 4 5m3-2 3.5-6L21 8M6 14h1m10-2h1m-1 4h1'],
+   pops:['Pops','M15 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M6 21v-3a6 6 0 0 1 12 0v3ZM5 6a3 3 0 0 0 0 6m14-6a3 3 0 0 1 0 6M2 20v-3l2-2m18 5v-3l-2-2'],
+   army:['Soldiers','M12 2 3 5v6q0 6 9 11 9-5 9-11V5ZM12 6v12M8 9h8'],
+   land:['Lands','M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10M8 4l9 5'],
+   works:['Buildings','M3 21h18M6 18V9m6 9V9m6 9V9M2 7l10-5 10 5ZM4 18h16'],
+   stock:['Resources','M3 9h18v12H3ZM2 5h20v4H2Zm7 8h6v3H9ZM7 2h10'],
+   craft:['Workshops','M4 21l12-12m-4-4 3-3 7 7-3 3ZM3 4l2-2 4 4-2 2Zm4 4 3 3m3 3 6 7 2-2-6-6'],
+   orders:['Orders','M7 3h13v15q0 3-3 3H5a3 3 0 0 1-3-3v-2h12v2a3 3 0 0 0 3 3M7 3v13m3-9h7m-7 4h5']
+ }
+ const academy={tech:'R',spells:'X',craft:'O'}
+ const esc=val=>escapeText(val)
+ const sum=(list,fn)=>list.reduce((n,x)=>n+fn(x),0)
+ const coords=i=>w.cells[i].q+', '+w.cells[i].r
+ const place=i=>esc(s.towns.find(t=>t.id===i)?.name||'Hex')+' · '+coords(i)
+ const link=(key,value,name,disabled=false)=>'<button data-'+key+'="'+value+'"'+(disabled?' disabled':'')+'>'+esc(name)+'</button>'
+ const locate=i=>link('locate',i,'⌖ '+coords(i))
+ const zones=(i,z=-1)=>link('site',i+':'+z,z<0?'Manage':'Zone '+(z+1))
+ const project=(kind,hex,label,p='')=>link('catalog',[kind,hex,p].join(':'),label,!s.towns.length)
+ const home=()=>Z.owner(s,id)||s.towns[0]
+ const cap=()=>s.towns[0]?.id??s.owned[0]
+ const patronName=n=>{const a=s.spirits[n];return a?.stage===4?P.titles[a.patron]:K.patrons[a?.patron??s.candidates[n]]}
+ const rollNote=a=>P.modifiers(s,a).map(x=>' · '+x.name+' '+(x.value>0?'+2':'−2')+' to roll').join('')
+ const selected=()=>String($('realmFilter').value)
+ const towns=()=>s.towns.filter(t=>!selected()||String(t.id)===selected())
+ let panel='',records=[],heading=''
+ const item=(title,detail,buttons='',hex=null,risk=false)=>records.push({heading,title,detail,buttons,hex,risk})
+ const group=title=>{heading=title}
+ const tools=html=>$('realmTools').innerHTML=html
+ const summary=html=>$('realmSummary').innerHTML=html
+ function setup(){
+   $('realmBar').innerHTML=Object.entries(menu).map(([k,[label,path]])=>
+     '<button id="'+(k==='tech'?'treeButton':'nav-'+k)+'" data-realm="'+k+'" title="'+label+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg><span>'+label+'</span><i aria-hidden="true"></i></button>').join('')
+   $('realmBar').onclick=e=>{
+     const key=e.target.closest('button')?.dataset.realm
+     if(!key||!s)return
+     if(academy[key]){Academy.open(academy[key]);return}
+     show(key===panel?'':key)
+   }
+   $('realmFilter').onchange=()=>{draw();$('realmList').scrollTop=0}
+   $('realmSearch').oninput=()=>{list();$('realmList').scrollTop=0}
+   $('exitRealm').onclick=()=>show('')
+   $('realmPanel').onclick=act
+   document.addEventListener('keydown',e=>{
+     if(e.key==='Escape'&&panel&&!document.querySelector('dialog[open]')){
+       if(document.activeElement===$('realmSearch')&&$('realmSearch').value)return
+       show('')
+     }
+   })
+ }
+ function reset(){
+   panel=''
+   $('localPane').hidden=false;$('realmPanel').hidden=true
+ }
+ function show(key){
+   reset();panel=key
+   if(key){
+     $('localPane').hidden=true;$('realmPanel').hidden=false
+     $('realmTitle').textContent=menu[key][0]
+     $('realmSearch').value='';$('realmFilter').replaceChildren()
+   }
+   refresh();paint()
+   $('realmList').scrollTop=0
+   if(!key)$('localPane').scrollTop=0
+ }
+ function refresh(){
+   const age=K.ages[K.ageOf(s)]
+   $('nation').innerHTML=esc(s.towns[0]?.name||'Fallen nation')+'<small>'+esc(age)+' age</small>'
+   const tally={factions:s.factions.length,tech:s.knowledge.length,faith:s.bound.length,
+     spells:K.list.filter(p=>p.kind==='X'&&s.bound.includes(p.nature)&&K.has(s,p.tech)).length,
+     towns:s.towns.length,pops:sum(s.towns,t=>t.pop),army:sum(s.towns,t=>t.companies.length)*100,
+     land:s.owned.length,works:sum(s.towns,t=>Z.entries(t).filter(e=>e.job&&e.job.id!=='gather').length),orders:s.orders.length}
+   for(const b of $('realmBar').children){
+     const key=b.dataset.realm
+     b.setAttribute('aria-pressed',String(key===panel))
+     b.disabled=!!academy[key]&&!s.towns.length
+     b.querySelector('i').textContent=tally[key]??''
+   }
+   if(panel)draw()
+ }
+ function options(){
+   const el=$('realmFilter'),before=el.value
+   const groups={
+     factions:[['','Your council'],...s.rivals.map((r,i)=>[i+1,r.name])],
+     faith:[['','Bound spirits'],['all','All spirits'],...K.natures.map(n=>[n,n])],
+     orders:[['','All orders'],['queue','Queued'],['held','In progress']]
+   }
+   const opts=groups[panel]||[['','All settlements'],...s.towns.map(t=>[t.id,t.name])]
+   el.replaceChildren(...opts.map(([key,label])=>new Option(label,key)))
+   if([...el.options].some(o=>o.value===before))el.value=before
+   $('realmMeta').textContent=Rules.seasons[s.turn%4]+'  /  Year '+(1+Math.floor(s.turn/4))
+ }
+ function draw(){
+   options();records=[];heading='';tools('');summary('')
+   const fn={towns:settlements,pops:people,army:soldiers,works:buildings,land:lands,stock:resources,orders,factions,faith}
+   fn[panel]();list()
+ }
+ function list(){
+   const field=$('realmList'),needle=$('realmSearch').value.toLowerCase().trim(),top=field.scrollTop
+   let last='',markup=''
+   for(const r of records){
+     if(needle&&![r.heading,r.title,r.detail,r.hex!==null?coords(r.hex):''].join(' ').replace(/<[^>]*>/g,'').toLowerCase().includes(needle))continue
+     if(last!==r.heading){last=r.heading;markup+='<h3>'+esc(last)+'</h3>'}
+     markup+='<div class="realmItem'+(r.hex===id?' located':'')+'"><div><strong>'+r.title+'</strong><small class="'+(r.risk?'risk':'')+'">'+r.detail+'</small></div>'+(r.buttons?'<div class="realmLine">'+r.buttons+'</div>':'')+'</div>'
+   }
+   field.innerHTML=markup||'<p>'+(needle?'No matches. Try another search.':panel==='army'?'No companies stationed here. Recruit soldiers to form a garrison.':panel==='orders'?'No orders here. Select a hex to give an order.':'No entries for this selection.')+'</p>'
+   field.scrollTop=top
+ }
+ function settlements(){
+   summary('<b>'+s.towns.length+'</b> settlements · <b>'+s.owned.length+'</b> claimed hexes · <b>'+sum(s.towns,t=>t.pop)+'</b> civilian pops')
+   tools(link('view','land','All lands')+link('view','pops','Workforce')+link('view','stock','Stores'))
+   for(const t of towns()){
+     const [f,l,b]=Rules.forecast(w,s,t),threat=K.threat(w,s,t)
+     const risks=[f.balance<0?'Food short by '+(-f.balance):'',b.balance<0?'Fuel short by '+(-b.balance):'',l.report.short?'Liquid shortage':'',threat?'Raid strength '+threat:''].filter(Boolean)
+     group(t===s.towns[0]?'Capital':'Settlements')
+     item(esc(t.name),t.pop+' pops · '+Z.idle(t)+' idle · '+t.companies.length*100+' soldiers<br>'+Object.keys(t.land).length+' hexes · '+K.freeSpace(w,s,t)+' free slots<br>Winter projection · '+(risks.join(' / ')||'Supplied'),locate(t.id)+zones(t.id),t.id,risks.length>0)
+   }
+ }
+ function people(){
+   const ts=towns(),count=sum(ts,t=>t.pop),idle=sum(ts,Z.idle)
+   summary('<b>'+count+'</b> civilian pops · <b>'+(count-idle)+'</b> working · <b>'+idle+'</b> idle<br>'+esc(Blood.peoples[s.blood][0])+' · '+esc(Blood.effects(s.blood)))
+   tools(link('view','works','Workplaces')+link('view','army','Soldiers'))
+   for(const t of ts){
+     group(t.name+' · '+t.pop+' residents')
+     if(Z.idle(t))item('Idle at home',Z.idle(t)+' available to assign',locate(t.id)+zones(t.id),t.id)
+     const dry=K.liquidReport(s,t).dry
+     for(const e of Z.crew(t)){
+       const issue=t.damage===e.at?'Damaged':dry.has(e.at)?'Short of liquids':''
+       item(esc(Z.label(w,e,K.projects)),'<b>'+e.job.workers+'</b> / '+Math.min(t.pop,Z.capacity(e))+' pops · Slot '+(e.i+1)+(e.hex!==t.id?' · Outlying land':'')+(issue?' · '+issue:''),locate(e.hex)+zones(e.hex,e.z),e.hex,!!issue)
+     }
+   }
+ }
+ function soldiers(){
+   const ts=towns(),cs=ts.flatMap(t=>t.companies),ready=cs.filter(c=>!c.training&&!c.returning)
+   summary('<b>'+cs.length*100+'</b> soldiers · '+ready.length+' ready companies · '+cs.length*6+' food per season')
+   const target=(selected()?ts[0]:home())?.id
+   tools(project('U',target,'Recruit')+project('O',target,'Train veteran','veteran'))
+   for(const t of ts){
+     const danger=K.threat(w,s,t)
+     group(t.name+' · '+t.companies.length*100+' soldiers')
+     if(!t.companies.length||danger)item(esc(t.name),danger?'Incoming raid · strength '+danger:'No garrison',locate(t.id)+project('U',t.id,'Recruit'),t.id,!!danger)
+     for(const c of t.companies){
+       const status=c.returning?'Returning · '+c.returning:c.training?'Training · '+c.training:'Stationed'
+       item(K.projects[c.type].name+(c.veteran?' ★':'')+' · '+c.id,status+' · 100 soldiers<br>'+c.hp+' / '+c.max+' HP · Power '+c.power+(c.missed?' · Hungry':''),locate(t.id)+link('disband',t.id+':'+c.id,'Disband',!!(s.end||c.training||c.returning||s.orders.some(o=>o.id===t.id&&o.a==='veteran'))),t.id,!!c.missed)
+     }
+   }
+ }
+ function lands(){
+   summary('Your lands · <b>'+s.owned.length+'</b> claimed · <b>'+s.border.length+'</b> inside the border')
+   tools(link('view','works','Buildings')+link('view','stock','Supplies'))
+   for(const t of towns()){
+     group(t.name)
+     for(const l of K.liquidReport(s,t).cells){
+       const h=l.hex,c=w.cells[h],zonesHere=t.land[h],empty=zonesHere.filter(x=>x.kind==='empty').length
+       item(esc(c.biome)+(h===t.id?' · Town':''),l.people+' pops · '+empty+' open zones<br>'+l.rows.map(row=>K.L.names[row.kind]+' '+row.demand+'/'+row.level).join(' · '),locate(h)+zones(h),h,l.short)
+     }
+   }
+   group('Ready to claim')
+   if(!selected())for(const h of s.border)item(esc(w.cells[h].biome),'Inside your border',locate(h)+link('map',h,'Orders'),h)
+ }
+ function buildings(){
+   const ts=towns(),target=selected()?ts[0]:home()
+   summary('<b>'+sum(ts,t=>K.freeSpace(w,s,t))+'</b> free slots · Manage staffing, crops and upgrades by zone.')
+   tools(project('B',target?.id,'Build')+project('O',target?.id,'Repair','repair')+link('view','land','Lands'))
+   for(const t of ts){
+     const dry=K.liquidReport(s,t).dry
+     for(const gather of [false,true]){
+       group(t.name+(gather?' · Gathering spots':' · Buildings'))
+       for(const e of Z.entries(t).filter(e=>e.job&&(e.job.id==='gather')===gather)){
+         const p=K.projects[e.job.id]
+         const issue=t.damage===e.at?'Damaged':dry.has(e.at)?'Dry':''
+         const status=issue||(e.job.workers?'Staffed':p&&K.staffing(p)==='passive'?'Passive':'Vacant')
+         const extra=gather?' · Level '+e.zone.level:p?.id==='B_Field'?' · '+Blood.crops[e.job.crop||'grain'].name:''
+         item(esc(Z.label(w,e,K.projects))+extra,status+' · '+e.job.workers+' / '+Math.min(t.pop,Z.capacity(e))+' pops · Slot '+(e.i+1),locate(e.hex)+zones(e.hex,e.z),e.hex,!!issue)
+       }
+     }
+   }
+ }
+ function resources(){
+   const ts=towns(),rows=ts.map(t=>({t,inv:K.inventory(s,t),forecast:Rules.forecast(w,s,t)}))
+   const cells=rows.flatMap(x=>x.forecast[1].report.cells)
+   summary('<b>'+sum(rows,x=>x.forecast[0].stock)+'</b> food · <b>'+sum(rows,x=>x.inv.wood)+'</b> timber · <b>'+cells.filter(c=>c.short).length+'</b> hexes short of liquids<br>Stocks remain local. Available totals exclude reservations.')
+   tools(link('view','works','Production')+link('view','faith','Mana')+project('O',home()?.id,'Craft'))
+   group('Available stores')
+   for(const key of ['food',...Object.keys(K.materials)]){
+     const stock=x=>key==='food'?x.forecast[0].stock:x.inv[key]
+     const reserved=sum(rows,x=>x.t[key]-stock(x))
+     item((K.materials[key]||key)+'　<b>'+sum(rows,stock)+'</b>',rows.map(x=>esc(x.t.name)+' '+stock(x)).join(' · ')+(reserved?' · '+reserved+' reserved':''),rows.length===1?locate(rows[0].t.id):'')
+   }
+   group('Winter outlook')
+   for(const {t,forecast:[food,,wood]} of rows){
+     item(esc(t.name),[food,wood].map(f=>f.key+' +'+f.income+' / season · winter balance '+(f.balance>0?'+':'')+f.balance).join('<br>'),locate(t.id)+zones(t.id),t.id,food.balance<0||wood.balance<0)
+   }
+   group('Liquid supply · used / available')
+   for(const c of cells.sort((a,b)=>Number(b.short)-Number(a.short))){
+     item(place(c.hex),c.rows.map(l=>K.L.names[l.kind]+' '+l.demand+'/'+l.level).join(' · '),locate(c.hex)+zones(c.hex),c.hex,c.short)
+   }
+   const goods=[...new Set(ts.flatMap(t=>Object.keys(t.harvest)))].sort()
+   group('Harvest stores')
+   if(!goods.length)item('No harvest yet','Staff a gathering spot to stock its named resource.',link('view','works','Workplaces'))
+   for(const name of goods)item(esc(name)+'　<b>'+sum(ts,t=>t.harvest[name]||0)+'</b>',ts.filter(t=>t.harvest[name]).map(t=>esc(t.name)+' '+t.harvest[name]).join(' · '))
+ }
+ function orders(){
+   const pending=new Set([...Object.keys(s.spent),...Object.keys(s.progress).filter(k=>s.progress[k]>0)])
+   const tally=()=>s.orders.reduce((n,o)=>n+sum(o.dice,x=>x),0)
+   for(const o of s.orders)pending.delete(Rules.key(o.a,o.id))
+   summary('<b>'+s.orders.length+'</b> queued · '+tally()+' dice committed · '+pending.size+' projects waiting')
+   tools(link('map',id,'Map orders')+link('view','factions','Council dice'))
+   if(selected()!=='held'){
+     group('This season')
+     s.orders.forEach((o,i)=>{
+       const h=o.at?+o.at.split(':')[0]:o.id
+       item(esc(Rules.actions[o.a][0]),place(h)+(o.at?' · Zone '+(+o.at.split(':')[1]+1):'')+'<br>'+o.dice.map((d,j)=>d?Rules.pools[j]+' '+d:'').filter(Boolean).join(' · ')+esc(rollNote(o.a)),locate(h)+link('drop',i,'Undo',!!s.end),h)
+     })
+   }
+   if(selected()==='queue')return
+   group('In progress')
+   for(const k of pending){
+     const [a,where]=k.split(':'),p=K.projects[a],hold=s.spent[k]
+     if(!Object.hasOwn(Rules.actions,a))continue
+     const h=hold?.at?+hold.at.split(':')[0]:where!==undefined?+where:cap()
+     if(!w.cells[h])continue
+     const go=Rules.devotion[a]?link('view','faith','Rites'):p?.kind==='Z'?zones(h,+hold.at.split(':')[1]):p?project(p.kind,h,'Resume',a):link('map',h,'Orders')
+     item(esc(Rules.actions[a][0]),(p?.kind==='R'?'National research':place(h))+' · '+(s.progress[k]||0)+' / '+Rules.actions[a][1]+(hold?' · Reserved':''),locate(h)+go,h)
+   }
+ }
+ function factions(){
+   const index=Number(selected()),nation=index?s.rivals[index-1]:s
+   const left=Rules.available(s)
+   summary(index?esc(nation.name)+' · Rival council · '+nation.lands.filter(i=>known.has(i)).length+' known hexes':'Five spheres · <b>'+left[5]+'</b> Leadership dice with the ruler<br>Meet a yearly request to gain one die in its sphere next season.')
+   if(!index)tools(link('view','orders','Review orders')+link('view','faith','Spirits'))
+   for(const f of nation.factions){
+     const i=f.sphere,good=P.traits[i][f.good],bad=P.traits[i][f.bad],goal=P.request(s,f)
+     const spent=index?0:sum(s.orders,o=>o.dice[i])
+     group(P.spheres[i]+(index?'':' · '+left[i]+' dice free · '+spent+' committed'))
+     const desc=esc(P.temperaments[f.mood])+'<br><b>+2　'+good[0]+'</b> · '+good[2]+'<br><span class="risk">−2　'+bad[1]+'</span> · '+bad[2]+
+       '<br>Request · '+P.mission(s,f).text+' by winter. <b>'+f.done+' / '+goal+'</b>'+(!index&&f.done<goal&&P.mission(s,f).count?' (+'+Math.min(goal-f.done,P.mission(s,f).count)+' queued)':'')+(f.bonus?' · Granted +1 die':'')
+     item(esc(f.name),desc,index?'':link('rename',i,'Rename',!!s.end))
+   }
+   if(index){
+     group('Sighted lands')
+     for(const h of nation.lands.filter(i=>known.has(i)))item(esc(w.cells[h].biome),'Known rival claim',locate(h),h)
+   }
+ }
+ function faith(){
+   const filter=selected(),town=home(),bound=s.bound
+   summary('<b>'+bound.length+'</b> bound '+(bound.length===1?'nature':'natures')+' · <b>'+bound.filter(n=>s.spirits[n].stage===4).length+'</b> gods · '+K.patrons.length+' spirits<br>Offerings from '+esc(town?.name||'no settlement')+' · Culture rites use available dice.')
+   tools(project('X',town?.id,'Spells')+project('B',town?.id,'Shrine','B_Shrine')+project('B',town?.id,'Temple','B_Temple')+link('roster','all','All spirits'))
+   for(const n of K.natures){
+     if(filter&&filter!=='all'&&n!==filter)continue
+     const a=s.spirits[n]
+     if(!a&&!filter)continue
+     group(n+(a?' · Bound':' · Unbound'))
+     if(a){
+       const m=K.manaInfo(s,n),p=P.sites(s,K,a)
+       const rate=m.rate+sum(s.towns,t=>Z.yields(w,s,t).mana||0)
+       const title=a.stage===4?K.patrons[a.patron]:'Divine title · '+P.titles[a.patron]
+       const next=['Reach 8 growth','Reach 24 growth, staff a home shrine and consecrate','48 growth, two holy sites on different hexes and two fulfilled requests','80 growth, three fulfilled requests and a staffed temple','Ascension complete'][a.stage]
+       item(esc(patronName(n)),esc(title)+'<br>'+P.stages[a.stage]+' · '+a.growth+' / 80 growth · '+a.favor+' / 20 favor<br>Mana '+m.stock+' / '+m.cap+' · +'+rate+' per season · '+m.held+' held<br>'+p.count+' holy sites · '+a.fulfilled+' requests met<br>'+next+(a.wrath?'<br>Wrath · '+a.wrath+' seasons':''),locate(a.home)+zones(a.home),a.home,!!a.wrath)
+       if(town){
+         const g=P.gift(s,K,n,town)
+         item('Offering','Once per season · +2 growth<br>Favored gift · '+esc(P.offerings[a.patron]),link('offer',n,'Give 4 '+g.item,!g.ok))
+         if(a.ask){
+           const req=a.ask,pledge=P.gift(s,K,n,town,true)
+           const why=req.prayers?'worship rites':'extra '+pledge.item
+           item('Annual request',req.paid+' / '+req.amount+' '+esc(why)+' by winter · +4 growth and +2 favor. A broken promise causes wrath.',
+             !req.accepted?link('promise',n,'Accept',!!s.end):req.paid>=req.amount?'<b>Fulfilled</b>':req.prayers?'Accepted':link('pledge',n,'Deliver',!pledge.ok))
+         }
+         for(const verb of ['worship',...(a.stage===1?['consecrate']:a.stage===3?['ascend']:[])]){
+           const code=verb+'_'+n,key=Rules.key(code,a.home),[label,cost,favor]=P.rites[verb]
+           const why=P.blocked(s,K,n,verb),queued=s.orders.findIndex(o=>o.a===code)
+           const dice=Rules.available(s)[2]
+           const picker='<label class="riteDice">Culture<input aria-label="Culture dice for '+label+' '+n+'" data-rite-count="'+code+'" type="number" min="1" max="'+dice+'" value="'+dice+'"></label>'
+           item(label,(s.progress[key]||0)+' / '+cost+' successes · '+(favor?favor+' favor':'+1 favor per rite, +1 growth per season')+esc(rollNote(code))+(why?'<br>'+why:''),
+             queued>=0?link('drop',queued,'Undo'):(dice&&!why&&!s.end?picker:'')+link('rite',code,dice?'Queue':'No dice',!!why||!!s.end||!dice))
+         }
+       }
+     }
+     if(filter)K.patrons.forEach((name,i)=>{
+       if(K.natures[P.natureIndex(i)]!==n||i===a?.patron)return
+       const busy=s.orders.some(o=>o.a==='bind_'+n)||Object.values(s.spent).some(h=>h.project==='bind_'+n)
+       const action=a?'':s.candidates[n]===i?project('O',town?.id,'Bind '+n,'bind_'+n):link('choose',i,'Choose',busy||!!s.end)
+       item(esc(name),esc(P.titles[i])+' · '+esc(P.offerings[i]),action)
+     })
+   }
+ }
+ function act(event){
+   const button=event.target.closest('button')
+   if(!button||button.disabled)return
+   const d=button.dataset
+   if(d.view){show(d.view);return}
+   if(d.roster){$('realmFilter').value=d.roster;$('realmSearch').value='';draw();$('realmList').scrollTop=0;return}
+   if(d.locate!==undefined){focus(+d.locate);return}
+   if(d.map!==undefined){show('');focus(+d.map);return}
+   if(d.site){const [h,z]=d.site.split(':').map(Number);focus(h);Territory.open(h,z);return}
+   if(d.catalog){
+     const [kind,h,p]=d.catalog.split(':')
+     if(h)focus(+h)
+     Academy.open(kind,null,p);return
+   }
+   if(s.end)return
+   if(d.drop!==undefined)Rules.undo(s,+d.drop)
+   else if(d.rename!==undefined){
+     const f=s.factions[+d.rename],name=prompt('Name the '+P.spheres[f.sphere]+' faction',f.name)?.trim()
+     if(!name)return
+     if(name.length>64||s.factions.some(x=>x!==f&&x.name.toLowerCase()===name.toLowerCase())){$('notice').textContent='Use a unique faction name up to 64 characters.';return}
+     f.name=name
+   }else if(d.disband){
+     const [h,c]=d.disband.split(':').map(Number),t=s.towns.find(x=>x.id===h)
+     if(!confirm('Return this company to civilian life in two seasons?'))return
+     K.disband(s,t,t.companies.find(x=>x.id===c))
+   }else if(d.choose!==undefined){
+     s.candidates[K.natures[P.natureIndex(+d.choose)]]=+d.choose
+   }else if(d.rite){
+     const a=s.spirits[Rules.devotion[d.rite].n]
+     const input=$('realmList').querySelector('[data-rite-count="'+d.rite+'"]')
+     if(!input.reportValidity()||!Rules.queue(w,s,a.home,d.rite,[0,0,+input.value,0,0,0])){
+       $('notice').textContent='Choose available Culture dice.';return
+     }
+   }else if(d.offer||d.pledge)P.offer(s,K,d.offer||d.pledge,home(),!!d.pledge)
+   else if(d.promise)s.spirits[d.promise].ask.accepted=true
+   else return
+   render()
+ }
+ return {setup,reset,refresh,rollNote,patronName}
+})()

@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.4.1",
-    "buildId": "game-v0.4.1+8e3ea97813d445a49fff792d9f16f5a8",
-    "notes": "Land and labour. Click a hex for its complete overview. Develop ten zones with three slots each, assign pops, choose a founding Blood and cultivate crops. Manage seven local liquids, upgrade works and convert supplies. Start a new world for this prototype.",
-    "size": 306503,
-    "digest": "sha256:ac357180d73e33421b4a14ed656f5620cc655bf7be5bcee7aa92034aae615d31"
+    "version": "0.4.2",
+    "buildId": "game-v0.4.2+11a6d6fcaf534a6680ca17793c5a5408",
+    "notes": "Council of the Spheres. Twelve world-map commands, searchable civilian and military rosters, local resources and orders. Five distinct factions per nation, yearly requests and 48 spirits with five stages of divinity.",
+    "size": 322474,
+    "digest": "sha256:5b1be275bafbae962b48f2a4974c13f4b9a9639fd6abcfe5539aecf556f4ed9e"
   },
   "launcher": {
     "version": "0.1.2",

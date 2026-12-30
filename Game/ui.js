@@ -14,7 +14,7 @@ function focus(i){
  const c=w.cells[i];id=i;cx=c.q+c.r/2;cy=c.r;zoom=38;render()
 }
 function init(world,state){
- w=world;s=state
+ w=world;s=state;Realm.reset()
  edges=new Set(w.rivers.map(e=>e.join(',')))
  focus(s.towns[0]?.id??s.owned[0])
 }
@@ -109,7 +109,8 @@ function dice(){
 }
 function preview(){
  const n=dice().reduce((a,b)=>a+b,0)
- $('preview').textContent=n+' dice · '+Math.floor(n/6)+' to '+n+' successes'
+ const a=$('action').value,mod=Polity.bonus(s,a)
+ $('preview').textContent=n+' dice · '+Math.floor(Math.max(0,n+mod)/6)+' to '+Math.floor(Math.max(0,6*n+mod)/6)+' successes'+Realm.rollNote(a)
 }
 function render(){
  known=new Set(s.known);frontier=new Set(s.known.flatMap(i=>w.cells[i].neighbors))
@@ -174,7 +175,7 @@ function render(){
    const keep=document.createElement('button');keep.textContent='Continue in sandbox'
    keep.onclick=()=>{s.end='';s.sandbox=true;render();save('auto')};$('goal').append(keep)
  }
- $('treeButton').textContent='Technology · '+s.knowledge.length
+ Realm.refresh()
  $('chronicle').innerHTML='<small>SEASON RECORD · EACH FULL SIX COUNTS AS ONE SUCCESS</small><br>'+s.log.map(escapeText).join('<br>')
  paint()
 }
@@ -223,6 +224,7 @@ const bloodMenu=$('create').elements.blood
 bloodMenu.innerHTML=Object.entries(Blood.peoples).map(([k,[name]])=>'<option value="'+k+'">'+name+'</option>').join('')
 bloodMenu.onchange=()=>$('bloodNote').textContent=Blood.effects(bloodMenu.value)
 bloodMenu.onchange()
+Realm.setup()
 Academy.setup()
 Territory.setup()
 load('auto')

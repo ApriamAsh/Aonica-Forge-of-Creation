@@ -5,9 +5,9 @@ small,#seed,footer,label,#goal{font-size:12px;color:#acc3c1}small{letter-spacing
 #season{margin:auto;font:21px Georgia}button,input,select{font:inherit;color:inherit;background:#203438;border:1px solid #486061;padding:6px 10px;border-radius:5px}
 button{cursor:pointer}button:hover{border-color:var(--gold);color:var(--gold)}button:disabled{opacity:.42;cursor:default}
 #pools{height:44px;justify-content:space-around}b,#notice{color:var(--gold)}
-main{display:grid;grid-template-columns:1fr clamp(335px,30vw,420px);height:calc(100vh - 112px)}
-section{position:relative;display:grid;grid-template-rows:1fr auto 124px;min-height:0;min-width:0}
-canvas{width:100%;height:100%;min-height:0;touch-action:none;cursor:grab}nav{position:absolute;top:10px;left:12px;background:#0b1c22ed;padding:6px;border-radius:8px;max-width:95%}#seed{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{display:grid;grid-template-columns:1fr clamp(335px,30vw,420px);min-height:0}
+section{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto clamp(58px,13vh,124px);min-height:0;min-width:0}
+canvas{display:block;min-width:0;width:100%;height:100%;min-height:0;touch-action:none;cursor:grab}nav{position:absolute;top:10px;left:12px;background:#0b1c22ed;padding:6px;border-radius:8px;max-width:95%}#seed{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 aside,#chronicle,dialog{background:#11242a;padding:15px 19px;border:1px solid var(--line);overflow:auto}
 #chronicle{padding:9px 16px;font-size:13px;color:#c3d6d3}footer,.row{justify-content:space-between;padding:6px 12px}.row{padding:4px 0}
 p{margin:8px 0}hr{border:none;border-top:1px solid var(--line);margin:13px 0}
@@ -17,7 +17,6 @@ label input,label select{display:block;width:100%;margin-top:4px;font-size:14px;
 dialog{color:inherit;width:510px;border-radius:12px;padding:26px}dialog::backdrop{background:#030d12bc;backdrop-filter:blur(4px)}
 form{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}form button{margin:0!important}dialog h2{font-size:35px}dialog p{margin:14px 0;color:#c3d6d3}
 #goal{padding:10px;background:#0a191e;border-radius:6px}#result{color:#efc37d}details{margin:7px 0}summary{cursor:pointer}#forecast{color:#9bc9ab}.risk{color:#ffac88}
-#treeButton{border-color:#b39461;color:var(--gold);background:#292c27}
 #setup{width:min(580px,94vw);max-height:93vh}
 #setup select{padding:5px;width:100%}#setup form{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
 #council{width:min(1470px,96vw);max-width:96vw;height:min(945px,94vh);max-height:94vh;padding:0;overflow:hidden;border-color:#53615b;box-shadow:0 20px 70px #0009}
@@ -133,3 +132,66 @@ progress{width:100%;height:8px;accent-color:#e1b870;display:block;margin:11px au
  #liquidBudget .flow{grid-template-columns:70px 1fr 60px 125px;gap:5px}#liquidBudget .flow small{font-size:10px}
  #lands h2{font-size:24px}.geo b{display:block;margin-left:0}
 }
+/* The command strip and season controls remain available while browsing the realm. */
+body{height:100dvh;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);overflow:hidden}
+header{padding:8px 18px;gap:10px}
+header h1{font-size:25px}
+header small{font-size:10px}
+#nation{margin-left:20px;color:#ecd4a4;font:18px Georgia;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nation small{display:block;margin-top:3px;text-transform:uppercase}
+#season{white-space:nowrap}
+#realmBar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));background:linear-gradient(#153337,#102328);border-bottom:1px solid #6b5d40;padding:0 8px}
+#realmBar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:none;border:none;border-radius:0;box-shadow:inset -1px 0 #c8e2d50e;padding:8px 1px;position:relative;color:#d4e1dd;font-size:13px;line-height:1.2;white-space:nowrap}
+#realmBar button:hover,#realmBar button[aria-pressed=true]{background:#274844;color:#ffdf9f;box-shadow:inset 0 -3px #edbf70}
+#realmBar svg{width:23px;height:23px;stroke:#e6bd77;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#realmBar button i{position:absolute;top:6px;left:calc(50% + 16px);font:600 11px 'Segoe UI';color:#bcdbd2}
+#realmBar button i.alert{color:#ffaf83}
+#pools{height:35px;font-size:13px;background:#09191d}
+aside{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:0}
+#localPane,#realmList{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#536e6e #0c2024;flex:1;min-height:0}
+#localPane{padding:14px 18px}
+#goal{margin:12px 0 0}
+#end{width:auto;margin:9px 15px;flex-shrink:0}
+main:has(#realmPanel:not([hidden])){grid-template-columns:minmax(0,1fr) clamp(392px,39vw,565px)}
+#realmPanel:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0}
+.realmHead,.realmItem,.realmLine,.realmFilters,#realmTools{display:flex;gap:8px;align-items:center}
+.realmHead{justify-content:space-between;background:linear-gradient(110deg,#1c3b3c,#10252b);padding:15px 16px 10px}
+.realmHead h2{margin:2px 0;font-size:26px;color:#f2d19a}
+.realmHead small,#realmList h3{font:600 10px 'Segoe UI';letter-spacing:1.8px;text-transform:uppercase;color:#95bdb3}
+#realmPanel button{font-size:13px;padding:6px 10px}
+#realmSummary{padding:10px 16px;font-size:13px;background:#0e1d22;color:#c0d6d0;border-block:1px solid #365051}
+.realmFilters{padding:10px 14px}
+.realmFilters input{width:0;flex:1;background:#0c1b21}
+.realmFilters select{max-width:51%;text-overflow:ellipsis}
+#realmTools{padding:0 14px 10px;flex-wrap:wrap}
+#realmTools:empty{display:none}
+#realmTools button{background:#26362e;border-color:#796744;color:#edd09b}
+#realmList{border-block:1px solid #365051;background:#102328}
+#realmList h3{padding:10px 16px;background:#192f33;position:sticky;top:0;border-bottom:1px solid #395156;z-index:1}
+#realmList p{font-size:13px;padding:10px 16px;color:#b3c8c4}
+.realmItem{padding:12px 14px;border-bottom:1px solid #30474a;justify-content:space-between;overflow-wrap:anywhere}
+.realmItem:hover{background:#183437}
+.realmItem.located{background:#1b3637;box-shadow:inset 3px 0 #d2ac65}
+.realmItem strong{display:block;font:18px Georgia;color:#f1ebd6;line-height:1.2}
+.realmItem small{display:block;font-size:12px;letter-spacing:.1px;color:#a7c4c0;margin-top:4px}
+.realmItem small.risk{color:#ffaf83}
+.realmItem .realmLine{justify-content:flex-end;flex-shrink:0;max-width:44%;flex-wrap:wrap;gap:5px}
+.realmItem button[data-locate]{background:transparent;border-color:#41605b;color:#b4dfd7}
+.realmItem b{font-weight:600;font-variant-numeric:tabular-nums}
+.realmItem button:hover{border-color:#e4be7e}
+#realmPanel button:focus-visible,#realmBar button:focus-visible{outline:2px solid #ffd28e;outline-offset:-2px}
+@media(max-width:1200px){
+ #realmBar button{font-size:12px}#realmBar button i{font-size:10px;left:calc(50% + 13px)}
+ #nation{font-size:16px;margin-left:6px;max-width:175px}
+}
+@media(max-width:1050px){#realmBar button{font-size:11px}#realmBar{padding:0}#realmBar button i{display:none}}
+@media(max-height:760px){
+ header{padding:5px 12px}header h1{font-size:21px}
+ #realmBar button{gap:3px;padding:5px 1px}#realmBar svg{width:20px;height:20px}
+ #pools{height:30px}.realmHead{padding:7px 14px}#realmSummary{padding:7px 14px}
+}
+@media(max-width:940px){
+ #realmBar{grid-template-columns:repeat(6,minmax(0,1fr))}#realmBar button{flex-direction:row;padding:6px 0}
+ #realmBar svg{width:17px;height:17px}#nation,header small{display:none}#pools{font-size:11px}
+}
+#realmList .riteDice{font-size:11px}#realmList .riteDice input{margin-top:2px;padding:4px 6px;width:55px}

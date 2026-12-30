@@ -4,7 +4,8 @@ const Z=typeof module==='undefined'?Zones:require('./zones')
 const L=typeof module==='undefined'?Liquids:require('./liquids')
 const B=Z.B
 const catalog=typeof module==='undefined'?Discoveries:require('./discoveries')
-const {ages,codes,patrons,rows}=catalog
+const P=typeof module==='undefined'?Polity:require('./polity')
+const {ages,codes,rows}=catalog,patrons=[...catalog.patrons,...P.additions]
 const tech={},projects={},natures=catalog.basic.map(s=>s.split(' ')[2])
 const slots='DMCRT'
 const spheres=s=>[...new Set([...s].map(c=>slots.indexOf(c)))]
@@ -77,7 +78,7 @@ function initialize(s,options={}){
  }
  s.patron=Number(options.patron??12)
  if(!patrons[s.patron])throw Error('Invalid patron')
- s.nature=natures[Math.floor(s.patron/4)]
+ s.nature=natures[P.natureIndex(s.patron)]
  s.mana=Object.fromEntries(natures.map(n=>[n,n===s.nature?5:0]))
  s.bound=[s.nature];s.spent={};s.nextCompany=1;s.prospects=[];s.inspiration={study:0,craft:0}
  for(const t of s.towns)settlement(t,t===s.towns[0],s.sandbox)
@@ -123,8 +124,8 @@ function working(s,t,id){
 }
 function manaInfo(s,n){
  const bound=s.bound.includes(n)
- const cap=bound?5+s.towns.reduce((v,t)=>v+pool(s,t,'capacity')+(working(s,t,'B_Shrine')?5:0)+(working(s,t,'B_Temple')?10:0),0):0
- const rate=bound?s.towns.reduce((v,t)=>v+pool(s,t,'mana'),0):0
+ const cap=bound?5+P.manaBonus(s.spirits?.[n])+s.towns.reduce((v,t)=>v+pool(s,t,'capacity')+(working(s,t,'B_Shrine')?5:0)+(working(s,t,'B_Temple')?10:0),0):0
+ const rate=bound?P.manaBonus(s.spirits?.[n])+s.towns.reduce((v,t)=>v+pool(s,t,'mana'),0):0
  const held=s.orders.reduce((v,o)=>{const a=projects[o.a];return v+(a?.kind==='X'&&a.nature===n?a.price:0)},0)
  return {cap,rate,held,stock:s.mana[n]-held}
 }
@@ -349,7 +350,10 @@ function finish(s,turn){
      if(ageOf(s)>prev)s.log.push('Entered the '+ages[ageOf(s)]+' age')
    }else if(s.towns.includes(t)){
      if(p.kind==='B'||p.kind==='Z')Z.complete(t,p,at)
-     else if(p.nature)s.bound.push(p.nature)
+     else if(p.nature&&!s.bound.includes(p.nature)){
+       s.bound.push(p.nature)
+       P.awaken(s,p.nature,s.candidates[p.nature],t.id)
+     }
    }
  }
  for(const [k,v] of Object.entries(s.spent))if(!s.towns.some(t=>t.id===v.town))cancel(s,k)
@@ -369,7 +373,7 @@ function validate(s){
    if(!p||key(p,v.town)!==k||!s.towns.some(t=>t.id===v.town))throw Error('Invalid reservation')
  }
 }
-return {Z,L,liquids,liquidReport,staffing,buildingRate,ages,patrons,natures,tech,projects,list,materials,effectNames,has,ageOf,picks,label,key,blocked,initialize,settlement,
+return {Z,L,P,liquids,liquidReport,staffing,buildingRate,ages,patrons,natures,tech,projects,list,materials,effectNames,has,ageOf,picks,label,key,blocked,initialize,settlement,
         inventory,freeSpace,stats,manaInfo,begin,bonus,complete,provision,finish,disband,dismantle,cancel,validate,threat}
 })()
 if(typeof module!=='undefined')module.exports=Knowledge

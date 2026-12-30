@@ -14,6 +14,31 @@ Drag to pan and scroll to zoom. Question marks can be scouted. Click the capital
 
 The desktop game resumes the latest autosave. **Save** and **Load** use a separate manual slot. Starting a new campaign replaces the autosave. The launcher supplies AONICA_SAVES. The default location is %LOCALAPPDATA%/Aonica/ForgeOfCreation/saves. Saves store generator version, seed, settings and campaign state. Keep a backup before changing versions.
 
+## Governing from the map
+
+Use the twelve buttons above the world map. Select the same button again, choose **Map ×** or press Escape to return to local orders. In a list, choose a coordinate to center the map or a zone to open the workplace. Search within a list and use the settlement filter to narrow the results.
+
+- **Settlements**, **Lands**, **Pops** and **Buildings** show homes, outlying claims, civilian work assignments, free slots and gathering sites. A pop working away from town is listed at the actual workplace under its home settlement.
+- **Resources** shows available stocks, forecasts through winter, named harvest goods and local liquid use. National totals do not move goods between towns.
+- **Soldiers** lists companies by location, training, health and supply. Recruit or disband here. **Orders** reviews dice commitments, lets you undo a queued order and locates unfinished projects.
+- **Technology**, **Spells** and **Workshops** open the existing research, casting and crafting screens. Choose a working settlement before you queue an order.
+
+### Factions
+
+Each nation has five council seats. Development, Military, Culture, Research and Commerce each have one faction. Leadership belongs to the ruler. The nation, world seed and sphere determine the initial faction names and traits. You can rename your own factions. Inspect rival councils with the list filter.
+
+A boon adds two to a matching dice roll and a drawback subtracts two before counting successes. Each applies once per matching order regardless of which dice you allocate. The displayed personality influences the yearly request. Meet it by winter to earn one extra die for that sphere next season. Requests count committed orders only. Rivals use simplified council activity that contributes to expansion.
+
+### Gods & spirits
+
+Choose one of 48 founding spirits. In **All spirits**, pick a candidate for an unbound nature, then bind it using Spirit Shrines and a working shrine. Each nature supports one patron. Each spirit has a home, a divine title, a preferred gift and separate growth and favor.
+
+- Give four units once per season for two growth. The button identifies which goods will be spent from the selected town. Where the exact offering is unavailable, the prototype accepts a common substitute. Staffed holy sites add one growth per season. Sites currently serve all bound patrons.
+- Worship costs two Culture successes per rite. A large roll can complete multiple rites. Gain one favor per rite and one growth for the first rite of the season. Unfinished orders carry over.
+- At eight growth, a spirit awakens. Spring requests alternate between goods and worship. Accept a request to make a promise. Fulfill it by winter for four growth and two favor. Defaulting costs two free favor and triggers two seasons of wrath. Ignore an unaccepted request without penalty.
+- At 24 growth, staff a home shrine and consecrate the spirit for ten successes and three favor. At 48 growth, two staffed holy hexes and two fulfilled promises unlock the greater spirit stage.
+- At 80 growth, meet three requests in total and staff a temple. Ascension costs 40 successes and ten favor. The spirit takes its divine title. Each stage adds 0, 1, 2, 3 or 5 to mana capacity and seasonal mana, suspended during wrath. Individual miracles and divine powers remain future work.
+
 ## Land and labour
 
 Click any hex for a survey, including physical features, deposits, the local liquid mix, workplaces, staffing and orders. On your own land the overview also shows military companies and town stores. Rival rosters are unknown. Use **Map orders** to return to the action panel or **Manage zones** to reopen the cell. Each hex has ten zones. Each deposit or landmark comes with one gathering spot and two building slots. A district built on open land creates three building slots. Buildings and gathering spots share the same limit. Use the hex selector to move between claims.
@@ -53,7 +78,7 @@ See [Extending the technology tree](TECHNOLOGIES.md) for the catalog format.
 
 ## Prototype boundaries
 
-The game uses the atlas generator directly. Atlas review shows hidden resources. Click a cell to inspect its deposits. Scouting determines where the tribe can act. Production bonuses, job changes, local supplies, order costs outside the core expansion sequence and rival expansion use provisional rules. Age bonuses, resource prices, garrison raids and spell effects are provisional. The game models an economy and local defense. Advanced technologies such as Terraforming act through settlement bonuses. Field armies, tactical battles, succession, custom factions and multiplayer remain future work. Start a fresh campaign to try the new zone rules. Compatibility with older saves is not guaranteed.
+The game uses the atlas generator directly. Atlas review shows hidden resources. Click a cell to inspect its deposits. Scouting determines where the tribe can act. Production bonuses, job changes, local supplies, order costs outside the core expansion sequence and rival expansion use provisional rules. Age bonuses, resource prices, garrison raids and spell effects are provisional. The game models an economy and local defense. Advanced technologies such as Terraforming act through settlement bonuses. Field armies, tactical battles, succession, a full faction trait editor and multiplayer remain future work. Start a fresh campaign to try the new zone rules. Compatibility with older saves is not guaranteed.
 
 ## Build and tests
 
@@ -65,7 +90,8 @@ node Game/test.js
 node Game/knowledge.test.js
 node Game/zones.test.js
 node Game/liquids.test.js
+node Game/polity.test.js
 ./Game/build.ps1 -Test
 ```
 
-Development builds write to a fresh temporary directory. Use the [release process](../Release/README.md) to create a numbered download. Test mode uses disposable saves and a local transport for the launcher's installation checks. With Playwright installed, run `node Game/ui.test.js <path-to-staged-Web/index.html>`. For the standalone atlas use `node Planet/review.js` and open Aonica-Atlas.html.
+Development builds write to a fresh temporary directory. Use the [release process](../Release/README.md) to create a numbered download. Test mode uses disposable saves and a local transport for the launcher's installation checks. With Playwright installed, run `node Game/ui.test.js <path-to-staged-Web/index.html>` and `node Game/realm.test.js <path-to-staged-Web/index.html>`. For the standalone atlas use `node Planet/review.js` and open Aonica-Atlas.html.

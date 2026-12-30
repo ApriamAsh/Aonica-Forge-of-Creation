@@ -33,13 +33,14 @@ const Territory=(()=>{
       if(at&&Z.plant(s,t,at,e.target.value)){render();draw('Planting changed. Check this field’s local liquid demand.')}
    }
  }
- function open(target){
+ function open(target,zone=-1){
    $('selectLand').innerHTML=[...new Set([target,...s.owned])].map(i=>{
       const home=Z.owner(s,i)
       if(!home)return '<option value="'+i+'">'+q(i)+' · Survey</option>'
       return '<option value="'+i+'">'+q(i)+' · '+escapeText(home.name)+(home.id===i?'':' lands')+'</option>'
    }).join('')
    select(target)
+   if(Number.isInteger(zone)&&zone>=0&&zone<t.land[target].length){z=zone;draw()}
    $('lands').showModal()
  }
  function select(target,reset=true){
@@ -176,6 +177,7 @@ const Territory=(()=>{
    if(why)html+='<span class="reason">'+why+'</span>'
    else{
      const boost=p.id==='Z_District'?Math.min(2,Math.ceil((K.stats(s,t).space||0)/10)):0
+     if(Realm.rollNote(p.id))html+='<p>Factions'+escapeText(Realm.rollNote(p.id))+'</p>'
      if(boost)html+='<p>District planning adds '+boost+' successes.</p>'
      html+='<div class="landDice">'+[0,4,5].map(i=>'<label>'+Rules.pools[i]+' · '+stock[i]+'<input type="number" data-zone-dice="'+i+'" min="0" max="'+stock[i]+'" value="'+(i===5?0:stock[i])+'"></label>').join('')+'</div><button class="gold" data-work="'+p.id+'">Queue '+(e.job?'upgrade':'district')+'</button>'
    }
@@ -205,7 +207,16 @@ const Territory=(()=>{
    else if(d.cancelWork){if(confirm('Cancel this project and return its materials?'))K.cancel(s,d.cancelWork)}
    else{
      const from=d.move?$('landDetail').querySelector('[data-from="'+d.move+'"]').value:d.minus
-     if(!Z.move(s,t,from,d.move||d.plus))note='Unable to move this pop. Check available pops and pending spells.'
+     const to=d.move||d.plus
+     if(!Z.move(s,t,from,to))note='Unable to move this pop. Check available pops and pending spells.'
+     else if(s.orders.some(o=>{
+       const rite=Rules.devotion[o.a]
+       return rite&&Polity.blocked(s,K,rite.n,rite.verb)
+     })){
+       if(to)Z.get(t,to).job.workers--
+       if(from)Z.get(t,from).job.workers++
+       note='This assignment is needed by a queued rite. Undo the rite first.'
+     }
      else note='Assignment changed. Production and winter projections updated.'
    }
    render();draw(note)
