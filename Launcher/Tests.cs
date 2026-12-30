@@ -98,6 +98,17 @@ class Tests : HttpMessageHandler {
                 Check(probe.WaitForExit(15000)&&probe.ExitCode==0,"Staged launcher starts and loads interface");
             }
             var id=st.Data.Launcher.Id;
+            var starter=Path.Combine(root,"AonicaLauncher.exe");
+            var managed=Path.Combine(root,"builds",id,"AonicaLauncher.exe");
+            Check(App.Startup(new Store(root),starter,false,false)==App.Route.Forward,"Reopening from Start hands off once");
+            Check(st.Exe(st.Data.Launcher)==managed && App.Startup(new Store(root),managed,false,false)==App.Route.Open,"Managed startup opens its window directly");
+            Check(App.Startup(st,managed.Replace('\\','/').ToUpperInvariant(),false,true)==App.Route.Open,"Mixed slash and case cannot relaunch the same copy");
+            Reject(()=>App.Startup(st,starter,false,true),"A second handoff is blocked");
+            var old=new Store(root);
+            old.Data.Launcher.Tag="launcher-v0.1.1";
+            old.Data.AutoLauncher=false;
+            Check(App.Startup(old,starter,false,false)==App.Route.Activate && !old.Data.AutoLauncher,"Installed fix supersedes paused looping version");
+            Check(App.Startup(st,starter,true,false)==App.Route.Activate,"Explicit recovery activates starter");
             st.Activate(stage());st.Rollback(false);
             Check(st.Data.Launcher.Id==id&&!st.Data.AutoLauncher,"Launcher rollback");
             Directory.Delete(root,true);

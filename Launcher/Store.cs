@@ -55,7 +55,7 @@ public sealed class Store {
     readonly HttpClient client;
     readonly JavaScriptSerializer json = new JavaScriptSerializer {MaxJsonLength=32000000};
     public string PathOf(string name) => Path.Combine(Root,name);
-    public string Folder(Slot s) => PathOf("builds/"+s.Id);
+    public string Folder(Slot s) => Path.Combine(Root,"builds",s.Id);
     public string Exe(Slot s) => Path.Combine(Folder(s),s.Tag.StartsWith("game-")?"Aonica.exe":"AonicaLauncher.exe");
     public Store(string root, HttpMessageHandler handler=null) {
         Root=root;

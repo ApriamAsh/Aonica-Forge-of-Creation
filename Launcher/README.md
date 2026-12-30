@@ -2,6 +2,10 @@
 
 A per-user Windows launcher built with WPF and .NET Framework 4.8. Use the Windows installer and launch from the Start menu. No .NET SDK is needed to play.
 
+## Repeated restarts or a blinking busy cursor
+
+Install [launcher 0.1.2 or newer](https://github.com/ApriamAsh/Aonica-Forge-of-Creation/releases/latest/download/AonicaLauncherSetup.msi) over the existing installation. Open Aonica Launcher from Start after setup. Older versions could repeatedly open the same copy before reaching the update check. This fix keeps your games, saves and preferences. The two affected launchers are excluded from the rollback button. If a game was already installed, you may see **Play Aonica** or a game update.
+
 ## First launch
 
 1. Close the launcher. Download the [Windows installer](https://github.com/ApriamAsh/Aonica-Forge-of-Creation/releases/latest/download/AonicaLauncherSetup.msi). This preview has no Authenticode signature. Check the [SHA-256 digests](../Downloads/stable.json) before use.
@@ -25,7 +29,7 @@ From a Windows x64 machine with .NET Framework 4.8 and the .NET 8 SDK, run the f
 
     .\Launcher\build.ps1 -Test
 
-Output defaults to `%TEMP%\AonicaBuild`. Use -OutDir to choose a dedicated build directory. Tests use an isolated temporary installation and a simulated release server. The game fixtures are small versioned test executables. The staged launcher probe loads the packaged interface. The rendered preview path is printed during testing.
+Output defaults to `%TEMP%\AonicaBuild`. Use -OutDir to choose a dedicated build directory. Tests use an isolated temporary installation and a simulated release server. The game fixtures are small versioned test executables. The staged launcher probe loads the packaged interface. Run `./Release/startup-test.ps1` after packaging to exercise the full window startup twice with a temporary profile, including a previous installation with paused updates. The rendered preview path is printed during testing.
 
 ## Update contract
 
@@ -33,8 +37,8 @@ Use the [release scripts](../Release/README.md) for all releases. The launcher c
 
 | Component | Example tag | Repository package | At ZIP root |
 | --- | --- | --- | --- |
-| Launcher | launcher-v0.1.1 | AonicaLauncher-win-x64.zip | AonicaLauncher.exe |
-| Game | game-v0.3.0 | Aonica-win-x64.zip | Aonica.exe and its dependencies |
+| Launcher | launcher-v0.1.2 | AonicaLauncher-win-x64.zip | AonicaLauncher.exe |
+| Game | game-v0.4.1 | Aonica-win-x64.zip | Aonica.exe and its dependencies |
 
 Both packages must include build.json alongside the executable. The component, version and build ID must match the executable’s metadata. The MSI installs the same launcher and build.json. Never package saves, personal settings or signing credentials.
 

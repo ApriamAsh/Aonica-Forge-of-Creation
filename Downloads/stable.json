@@ -7,11 +7,11 @@
     "digest": "sha256:ac357180d73e33421b4a14ed656f5620cc655bf7be5bcee7aa92034aae615d31"
   },
   "launcher": {
-    "version": "0.1.1",
-    "buildId": "launcher-v0.1.1+aafdcd872d5742ecbb9c42485b5b517c",
-    "notes": "Windows installer, independent stable feeds, executable and serial checks, plus an automatic update check after play.",
-    "size": 25999,
-    "digest": "sha256:1f75f5a167cfe090f3dc55ea6c73f0889e72158ff693fcffbb89cd85475074ef",
-    "installerDigest": "sha256:0599ac60821596ce4f641287683fe351c90204c279e295e5220001292732c55d"
+    "version": "0.1.2",
+    "buildId": "launcher-v0.1.2+048ecaba29be4b798e5b7e0c974a4dcf",
+    "notes": "Fixes the startup loop after reopening or reinstalling the launcher. Includes a new Aonica icon for Windows. If an earlier launcher will not open, run this installer once and open Aonica Launcher from Start.",
+    "size": 153981,
+    "digest": "sha256:eba5339b41295303783881720f43073e5299cc1af7d4121f747a3daedac63b60",
+    "installerDigest": "sha256:6fef143984ea9cbd46a669eee7beaadf6152bf7e3d4905a934ec3091e1a4bfd6"
   }
 }

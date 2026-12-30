@@ -66,7 +66,8 @@ class App {
         Btn("Repair").IsEnabled=!busy&&!running&&installed;
         Btn("Verify").IsEnabled=!busy&&!running&&installed;
         Btn("Undo").IsEnabled=!busy&&!running&&d.PreviousGame!=null;
-        Btn("UndoApp").IsEnabled=!busy&&!running&&d.PreviousLauncher!=null;
+        Btn("UndoApp").IsEnabled=!busy&&!running&&d.PreviousLauncher!=null&&!Legacy(d.PreviousLauncher);
+        Btn("UndoApp").ToolTip=Legacy(d.PreviousLauncher)?"This older version can loop at startup.":null;
         Btn("Cancel").Visibility=busy&&cancel!=null?Visibility.Visible:Visibility.Collapsed;
         loading=false;
     }
@@ -129,7 +130,7 @@ class App {
     }
     void Restart(){
         var s=store.Data.Launcher;
-        try {Process.Start(store.Exe(s));}
+        try {Process.Start(store.Exe(s),"--forwarded");}
         catch {store.Rollback(false);throw;}
         ui.Dispatcher.BeginInvoke(new Action(()=>ui.Close()));
     }
@@ -203,6 +204,22 @@ class App {
                 && (File.GetAttributes(dir)&FileAttributes.ReparsePoint)==0) Directory.Delete(dir,true);
         }
     }
+    // The starter may hand off once. A managed copy must never recursively start itself.
+    internal enum Route { Open, Activate, Forward }
+    internal static bool Legacy(Slot s)=>s!=null && (s.Tag=="launcher-v0.1.0"||s.Tag=="launcher-v0.1.1");
+    internal static Route Startup(Store db,string path,bool recover,bool forwarded){
+        var active=db.Data.Launcher;
+        if(active==null||recover)return Route.Activate;
+        path=Path.GetFullPath(path);
+        if(String.Equals(path,Path.GetFullPath(db.Exe(active)),StringComparison.OrdinalIgnoreCase))return Route.Open;
+        if(forwarded)throw new InvalidDataException("The selected launcher changed during startup. Reopen from Start.");
+        bool starter=!path.StartsWith(Path.GetFullPath(db.PathOf("builds"))+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);
+        // Installing the fixed MSI must repair even a paused legacy launcher. Leave its preference intact.
+        if(starter && (db.Data.AutoLauncher||Legacy(active)) &&
+           new Version(BuildStamp.Number)>new Version(active.Tag.Substring("launcher-v".Length)))return Route.Activate;
+        if(Legacy(active))throw new InvalidDataException("Open the updated Aonica Launcher from Start to repair this copy.");
+        return Route.Forward;
+    }
     [STAThread] static void Main(string[] args){
         if(args.Contains("--probe")){
             Environment.ExitCode=1;
@@ -215,20 +232,21 @@ class App {
             return;
         }
         using(var gate=new Mutex(false,@"Local\Aonica.Forge.Launcher")){
+            bool acquired=false;
             try {
                 try {if(!gate.WaitOne(4000)){MessageBox.Show("The launcher is already open.");return;}}catch(AbandonedMutexException){}
+                acquired=true;
                 System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.Tls12;
                 var root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Aonica","ForgeOfCreation");
                 var db=new Store(root);
                 var active=db.Data.Launcher;
                 bool recover=args.Contains("--recover");
-                bool upgrade=active!=null && db.Data.AutoLauncher && new Version(BuildStamp.Number)>new Version(active.Tag.Substring("launcher-v".Length))
-                    && !self.StartsWith(db.PathOf("builds")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);
-                if(active!=null && !String.Equals(self,db.Exe(active),StringComparison.OrdinalIgnoreCase)&&!recover&&!upgrade){
-                    if(db.Valid(active)){Process.Start(db.Exe(active));return;}
+                var route=Startup(db,self,recover,args.Contains("--forwarded"));
+                if(route==Route.Forward){
+                    if(db.Valid(active)){Process.Start(db.Exe(active),"--forwarded");return;}
                     recover=true;
                 }
-                if(active==null||recover||upgrade){
+                if(route==Route.Activate||recover){
                     var slot=new Slot{Id=Guid.NewGuid().ToString("N"),Tag="launcher-v"+Version.ToString(3),BuildId=BuildStamp.Id};
                     Directory.CreateDirectory(db.Folder(slot));File.Copy(self,db.Exe(slot));
                     slot.Files.Add("AonicaLauncher.exe",Store.Hash(self));
@@ -244,6 +262,7 @@ class App {
                 shell.ui.ContentRendered+=(s,e)=>{if(!shell.timer.IsEnabled){shell.timer.Start();shell.Auto();}};
                 app.Run(shell.ui);
             }catch(Exception ex){MessageBox.Show(ex.Message+"\nStart the original launcher with --recover to reset the active version.","Aonica");}
+            finally {if(acquired)gate.ReleaseMutex();}
         }
     }
 }

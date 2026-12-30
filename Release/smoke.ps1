@@ -1,8 +1,14 @@
-param([switch]$Live, [switch]$Upgrade, [switch]$PreviousGame)
+param([switch]$Live, [switch]$Upgrade, [switch]$PreviousGame, [switch]$PreviousLauncher)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $out=Join-Path $env:TEMP "AonicaSmoke-$([guid]::NewGuid())"
 New-Item -ItemType Directory -Path $out | Out-Null
+if($PreviousLauncher){
+    if($Upgrade -or $PreviousGame){throw 'Choose one upgrade baseline'}
+    git -C $root archive --format=zip "--output=$out/previous.zip" 9b2093a -- Downloads/AonicaLauncher-win-x64.zip Downloads/stable.json
+    if($LASTEXITCODE){throw 'Cannot read the last pre-fix launcher.'}
+    Expand-Archive "$out/previous.zip" "$out/baseline"
+}
 if($PreviousGame){
     if($Upgrade){throw 'Choose one upgrade baseline'}
     git -C $root archive --format=zip "--output=$out/previous.zip" 0cff850 -- Downloads/Aonica-win-x64.zip Downloads/stable.json

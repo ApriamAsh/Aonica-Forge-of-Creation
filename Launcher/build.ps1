@@ -12,7 +12,12 @@ $exe=Join-Path $OutDir 'AonicaLauncher.exe'
 $zip=Join-Path $OutDir 'AonicaLauncher-win-x64.zip'
 $tests=Join-Path $OutDir 'Tests.exe'
 $options=@('/nologo','/nostdlib','/platform:x64','/optimize+','/deterministic','/resource:Shell.xaml,Shell.xaml','Store.cs','App.cs','Sky.cs',"$OutDir/BuildStamp.cs")
-dotnet $compiler @refs @options /target:winexe "/out:$exe"
+$icon=Join-Path $OutDir 'Aonica.ico'
+dotnet $compiler @refs /nologo /nostdlib /target:exe "/out:$OutDir/Emblem.exe" Emblem.cs
+if($LASTEXITCODE){throw 'Icon builder compilation failed'}
+& "$OutDir/Emblem.exe" $OutDir
+if($LASTEXITCODE){throw 'Icon rendering failed'}
+dotnet $compiler @refs @options "/win32icon:$icon" /target:winexe "/out:$exe"
 if($LASTEXITCODE){throw 'Build failed'}
 Compress-Archive -LiteralPath $exe,"$OutDir/build.json" -DestinationPath $zip -Force
 Write-Output $zip

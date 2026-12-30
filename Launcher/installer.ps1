@@ -25,7 +25,8 @@ try {
         $package=$xml.Wix.Package
         if($package.Version -ne $stamp.version -or $package.Scope -ne 'perUser' -or
            !($xml.OuterXml.Contains($stamp.buildId)) -or
-           $xml.SelectNodes("//*[local-name()='Shortcut']").Count -ne 2){throw 'Wrong MSI version, scope or shortcuts'}
+           $xml.SelectNodes("//*[local-name()='Icon' and @Id='Aonica.ico']").Count -ne 1 -or
+           $xml.SelectNodes("//*[local-name()='Shortcut' and @Icon='Aonica.ico']").Count -ne 2){throw 'Wrong MSI version, scope or shortcuts'}
         $extracted=Join-Path $OutDir "inspect-$([guid]::NewGuid())"
         $result=Start-Process msiexec.exe -ArgumentList ('/a "{0}" /qn TARGETDIR="{1}"' -f $msi,$extracted) -WindowStyle Hidden -Wait -PassThru
         if($result.ExitCode -ne 0){throw "MSI administrative extraction failed: $($result.ExitCode)"}

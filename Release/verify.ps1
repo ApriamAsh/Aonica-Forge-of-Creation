@@ -67,14 +67,16 @@ foreach($kind in 'launcher','game'){
     }
     if($kind -eq 'game'){continue}
     $name='AonicaLauncherSetup.msi'
-    $release=gh api "repos/$repo/releases/tags/$tag" 2>$null | ConvertFrom-Json
-    if($LASTEXITCODE){
-        gh release create $tag "Downloads/$name" --verify-tag --title "Aonica Launcher $($current.version)" --notes $current.notes
+    $releases=gh api "repos/$repo/releases?per_page=100" | ConvertFrom-Json
+    if($LASTEXITCODE){throw 'Cannot inspect launcher releases'}
+    $release=$releases | Where-Object tag_name -CEQ $tag
+    if(!$release){
+        gh release create $tag "Downloads/$name" --verify-tag --latest --title "Aonica Launcher $($current.version)" --notes $current.notes
         if($LASTEXITCODE){throw "Failed to publish $tag"}
         $release=gh api "repos/$repo/releases/tags/$tag" | ConvertFrom-Json
     }
     $msi=@($release.assets | Where-Object name -CEQ $name)
-    if($LASTEXITCODE -or !$release -or $release.draft -or $release.prerelease -or $msi.Count -ne 1 -or $msi[0].digest -cne $current.installerDigest){
+    if($LASTEXITCODE -or !$release -or $release.draft -or $release.prerelease -or $release.assets.Count -ne 1 -or $msi.Count -ne 1 -or $msi[0].digest -cne $current.installerDigest){
         throw "Cannot verify published installer for $tag"
     }
 }
