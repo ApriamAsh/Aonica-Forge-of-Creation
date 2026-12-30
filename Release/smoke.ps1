@@ -5,8 +5,8 @@ $out=Join-Path $env:TEMP "AonicaSmoke-$([guid]::NewGuid())"
 New-Item -ItemType Directory -Path $out | Out-Null
 if($PreviousGame){
     if($Upgrade){throw 'Choose one upgrade baseline'}
-    git -C $root archive --format=zip "--output=$out/previous.zip" ae186ad -- Downloads/Aonica-win-x64.zip Downloads/stable.json
-    if($LASTEXITCODE){throw 'Cannot read the last pre-technology game.'}
+    git -C $root archive --format=zip "--output=$out/previous.zip" 0cff850 -- Downloads/Aonica-win-x64.zip Downloads/stable.json
+    if($LASTEXITCODE){throw 'Cannot read the last pre-zones game.'}
     Expand-Archive "$out/previous.zip" "$out/baseline"
 }
 if($Upgrade){

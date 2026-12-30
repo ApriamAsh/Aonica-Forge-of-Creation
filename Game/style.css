@@ -62,3 +62,74 @@ progress{width:100%;height:8px;accent-color:#e1b870;display:block;margin:11px au
 #commission p{overflow-wrap:anywhere}
 #treeButton:focus-visible,.branch:focus-visible,.leaf:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 @media(max-width:1100px){#season{font-size:16px}header{padding:10px}#commission,#focusNode{padding:12px}.academyTabs button{padding:9px}#shelf{padding:8px 5px 0}}
+.landButton{width:100%;margin:7px 0;display:flex;justify-content:space-between;align-items:center;color:#ffdb9a;border-color:#967951;background:linear-gradient(100deg,#343a2f,#1d3534);font:20px Georgia;padding:10px 12px}
+.landButton span{font:14px 'Segoe UI'}
+#lands{width:min(1260px,96vw);max-width:96vw;height:min(855px,94vh);max-height:94vh;padding:0;overflow:hidden;border-color:#607572;box-shadow:0 20px 70px #0009}
+#lands[open]{display:flex;flex-direction:column}
+#lands h2{margin:4px 0;font-size:28px}
+#zoneSummary{display:flex;align-items:center;justify-content:space-between;color:#c3dfda;background:#0d2025;border-block:1px solid #35494b;padding:12px 24px}
+#landBody{display:grid;grid-template-columns:49% 51%;min-height:0;flex:1}
+#landMap,#landDetail{overflow:auto;min-width:0;padding:16px 21px;scrollbar-width:thin;scrollbar-color:#506761 #14272b}
+#landMap{background:radial-gradient(ellipse at 50% 30%,#22423f,#0c2026 80%);display:flex;flex-direction:column}
+#landCount,.legend,#landNote{color:#abc8c0;font-size:13px}
+#landTiles{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(72px,1fr));gap:8px;margin:9px 0;min-height:392px}
+.landTile{text-align:left;display:flex;align-items:center;gap:12px;padding:8px 11px;background:#172e32;border-color:#3e5757;border-radius:8px}
+.landTile[aria-pressed=true]{background:linear-gradient(130deg,#364438,#253b36);border-color:#e2be78;box-shadow:inset 3px 0 #e2be78}
+.landTile.empty{border-style:dashed;background:#112329}
+.landTile strong{display:block;font:18px Georgia;overflow-wrap:anywhere;line-height:1.04;margin:2px 0}
+.landTile small{font-size:10px;display:block;letter-spacing:1.2px}
+.landTile .slotdots{color:#e4be7e;letter-spacing:2px;font:13px 'Segoe UI Symbol'}
+.landIcon{flex:none;width:36px;height:36px;stroke:currentColor;fill:none;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;color:#d4ae77}
+.landIcon.gem{color:#b4a1dd}.landIcon.water{color:#88d0ed}.landIcon.crop,.landIcon.tree{color:#acd18f}.landIcon.empty{color:#85a39f}.landIcon.landmark{color:#df9c76}
+#landMap .legend{margin:6px 0}.legend span:first-child{color:#e4be7e}
+#landDetail{border-left:1px solid #3a5254;background:linear-gradient(165deg,#193339,#102127)}
+#landNote{padding:10px 22px;background:#0c1c22;border-top:1px solid var(--line);color:#e8c990}
+.workslots{margin:14px 0;display:grid;gap:8px}
+.workplace{background:#102329;border:1px solid #385459;border-radius:8px;padding:12px;display:grid;align-items:center;grid-template-columns:27px 1fr auto;gap:9px}
+.workplace small{font-size:12px;letter-spacing:0}.workplace b{font:18px Georgia}
+.slotNumber{font:16px Georgia;border-radius:50%;border:1px solid #59756e;color:#b9d1c9;text-align:center;padding:3px}
+.stepper,.transfer,.landDice{display:flex;gap:8px;align-items:center}
+.stepper{font-variant-numeric:tabular-nums}
+.stepper button{padding:3px 8px}
+.transfer{grid-column:2/-1;min-width:0}.transfer select{flex:1;width:0;min-width:0;font-size:13px}
+.takeDown{grid-column:2/-1;justify-self:start;padding:0;color:#c8aaa0;background:transparent;border:none;font-size:12px}
+.workOrder{padding:12px 15px;border-radius:8px;border:1px solid #51736a;background:#1a3232}
+.workOrder p{margin:5px 0}.workOrder .gold{margin:10px 0 0;padding:8px}.workOrder button{margin-left:8px}
+.landDice{gap:14px;margin-top:8px}.landDice label{flex:1}.landDice input{width:100%;padding:4px 8px}
+#buildSpot{width:100%;text-overflow:ellipsis}
+@media(max-height:780px),(max-width:1100px){
+ #landMap,#landDetail{padding:8px 12px}.landTile{gap:6px;padding:5px 7px}.landTile strong{font-size:16px}.landIcon{width:26px;height:26px}
+ .workplace{padding:7px}.workOrder{padding:8px 12px}#lands .academyHead{padding:8px 15px}#zoneSummary{padding:8px 15px}
+}
+.reserve{display:flex;justify-content:space-between;align-items:center;color:#b9d1c9;font-size:13px;border-top:1px solid #385459;margin-top:8px;padding-top:8px}
+#lands .workslots{margin:10px 0}
+#lands .workplace{padding:9px}
+#lands .workOrder{padding:9px 13px}
+#lands .landDice input{padding:3px 8px}
+@media(max-height:820px){#landDetail{padding:10px 16px}#lands .workplace{padding:7px}#lands .workOrder{padding:7px 12px}}
+.waterline{color:#97dbe6;font-size:14px}.waterline.risk{color:#ffac88}
+#liquidBudget{color:#c6e5e6;border:1px solid #41626b;background:#10292f;border-radius:7px;padding:8px 12px;margin-bottom:8px;font-size:13px}
+#liquidBudget b{color:#a7e4ea;font-size:15px}
+#liquidBudget div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+
+#landTiles{min-height:373px;grid-template-rows:repeat(5,minmax(68px,1fr))}
+@media(max-height:820px){#landMap{padding:10px 14px}#landTiles{gap:6px;margin:6px 0}.landTile{padding:5px 9px}#liquidBudget{margin-bottom:4px}}
+
+#zoneSummary{gap:16px;flex-wrap:wrap;font-size:13px}
+#lands .academyHead{gap:14px}#lands .academyHead label{margin-left:0}#overview{margin-left:auto;color:var(--gold)}
+#liquidBudget .flow{display:grid;grid-template-columns:74px minmax(42px,1fr) 74px 170px;gap:8px;align-items:center;margin:3px 0}
+#liquidBudget .flow small{letter-spacing:0;font-size:11px;text-align:right}
+.flow progress{height:9px;accent-color:#77cecf;margin:0;width:100%}.flow.lava progress,.flow.acid progress{accent-color:#f59e62}.flow.arcana progress{accent-color:#be91e8}
+#liquidBudget .lava b{color:#f3a978}#liquidBudget .arcana b{color:#cca8f6}#liquidBudget .brine b{color:#91b6ea}
+#landDetail h3{margin-top:12px}
+#landDetail p{margin:7px 0}.worklist{display:grid;gap:3px;margin-top:8px}
+.worklist button{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:13px;padding:5px 9px;border-color:#354f51;text-align:left}
+.worklist small{margin-left:auto;letter-spacing:0}
+.geo{display:flex;justify-content:space-between;gap:7px;padding:10px 0;border-block:1px solid #406163}
+.geo span{font-size:12px;color:#b1ccce}.geo b{margin-left:8px}
+.upgrade,.cropPick{grid-column:2/-1}.cropPick select{font-size:13px}
+#bloodNote{font-size:12px;letter-spacing:0;align-self:center}
+@media(max-width:1100px){
+ #liquidBudget .flow{grid-template-columns:70px 1fr 60px 125px;gap:5px}#liquidBudget .flow small{font-size:10px}
+ #lands h2{font-size:24px}.geo b{display:block;margin-left:0}
+}

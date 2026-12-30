@@ -37,9 +37,46 @@ function deposits(id,terrain,random) {
   })
   const featureRoll=die(0,6)
   const feature=featureRoll>35?null:data.features[terrain][featureRoll<=20?0:1]
-  return {sites,featureRoll,feature,space:50-(feature?2:0)-sites.reduce((n,s)=>n+(s.category==='Anomaly'?4:1),0)}
+  const zones=Array.from({length:10},(_,i)=>i<sites.length?{kind:'deposit',name:sites[i].type}:
+    i===sites.length&&feature?{kind:'landmark',name:feature}:{kind:'empty',name:'Open land'})
+  return {sites,featureRoll,feature,space:zones.length,zones}
 }
 
+// Renewable capacity, measured in pop equivalents. Salt water does not count.
+function waterLevel(c){
+  if(c.biome==='Ocean')return 0
+  if(c.biome==='Lake')return 10
+  const springs=c.sites.some(site=>['Freshwater','Aquifers','Hot Springs'].includes(site.type))
+  const catchment=/Oasis|Watering Hole|Monsoon Basin/.test(c.feature||'')
+  const rain=Math.floor(c.moisture/12)
+  const terrain=c.volcanic?-3:c.biome==='Wetlands'?2:/Desert|Glacier/.test(c.biome)?-1:0
+  return Math.min(10,Math.max(0,rain+terrain+(c.fresh?4:0)+(springs?3:0)+(catchment?3:0)))
+}
+const liquidTypes=['water','lava','arcana','brine','oil','sap','acid']
+function source(site){
+ if(site.category==='Water')return site.type==='Saltwater'?'brine':'water'
+ if(site.category==='Liquids'){
+   if(site.type==='Lava Spring')return 'lava'
+   if(site.type==='Crude Oil')return 'oil'
+   if(site.type==='Sap Pool')return 'sap'
+   if(['Acid Pool','Deathwater','Noxus','Blackwater'].includes(site.type))return 'acid'
+   return 'arcana'
+ }
+ if(site.type==='Arcana Crystal'||site.category==='Anomaly')return 'arcana'
+}
+function supply(c,random){
+ const levels={water:waterLevel(c)}
+ if(c.volcanic)levels.lava=3+Math.floor(random(c.id,21,2)*4)
+ if(c.coast||c.biome==='Ocean')levels.brine=5
+ if(random(c.id,21,3)<.18)levels.arcana=1
+ for(const site of c.sites){
+   const kind=source(site)
+   if(!kind)continue
+   site.liquid=kind
+   if(kind!=='water')levels[kind]=(levels[kind]||0)+1+Math.floor(site.amount/4)
+ }
+ return levels
+}
 function generate({seed='Shanixheim',size='Small',sea=60,relief=15,climate=0,wetness=0}={}) {
   if(!Object.hasOwn(sizes,size)||![45,60,75].includes(sea)||![8,15,25].includes(relief)
     ||![-12,0,12].includes(climate)||![-15,0,15].includes(wetness)) throw Error('Invalid planet settings')
@@ -145,10 +182,17 @@ function generate({seed='Shanixheim',size='Small',sea=60,relief=15,climate=0,wet
     c.fresh=!!c.river||c.neighbors.some(n=>cells[n].biome==='Lake')
     c.biome??=biome(c.heat,c.moisture,c.elevation,c.mountain,c.fresh)
     Object.assign(c,deposits(c.id,c.biome,random))
+    // Overlays use a separate deterministic roll. No terrain or resource draws change.
+    const land=!['Ocean','Lake','Glacier','Mountains'].includes(c.biome)
+    c.coast=land&&c.neighbors.some(n=>cells[n].biome==='Ocean')
+    c.upland=land&&c.elevation>=35&&c.moisture<50
+    c.volcanic=land&&(c.sites.some(x=>x.type==='Lava Spring')||
+      c.neighbors.some(n=>cells[n].mountain)&&random(c.id,21,1)<.23)
+    c.liquids=supply(c,random)
     delete c.raw
   }
   return {version,settings:{seed,size,sea,relief,climate,wetness},width,height,cells,rivers}
 }
-return {generate,biome,deposits,sizes,pick}
+return {generate,liquidTypes,biome,deposits,sizes,pick}
 })()
 if(typeof module!=='undefined') module.exports=Aonica

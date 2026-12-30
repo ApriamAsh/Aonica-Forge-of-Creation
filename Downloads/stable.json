@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.3.0",
-    "buildId": "game-v0.3.0+bb921a9875d54c68a3bdc10ed851a199",
-    "notes": "Technology across eight ages. Research 268 discoveries, build structures, recruit companies and cast spells. Choose a patron, start in a later age or continue beyond winter ten. Existing campaigns can be loaded.",
-    "size": 287399,
-    "digest": "sha256:a78d10e8a979d51f35336008a633aa95ac2a82b6e56cf332f86bbf700c086ae6"
+    "version": "0.4.1",
+    "buildId": "game-v0.4.1+8e3ea97813d445a49fff792d9f16f5a8",
+    "notes": "Land and labour. Click a hex for its complete overview. Develop ten zones with three slots each, assign pops, choose a founding Blood and cultivate crops. Manage seven local liquids, upgrade works and convert supplies. Start a new world for this prototype.",
+    "size": 306503,
+    "digest": "sha256:ac357180d73e33421b4a14ed656f5620cc655bf7be5bcee7aa92034aae615d31"
   },
   "launcher": {
     "version": "0.1.1",

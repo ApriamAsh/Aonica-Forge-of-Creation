@@ -1,6 +1,10 @@
 'use strict'
 const assert=require('node:assert/strict')
 const R=require('./rules')
+const Z=require('./zones')
+function staff(t,counts){
+ for(const e of Z.entries(t))if(Z.core.includes(e.job?.id))e.job.workers=counts[Z.core.indexOf(e.job.id)]
+}
 const {world:w,state:s}=R.start({})
 const capital=s.owned[0],target=w.cells[capital].neighbors.find(i=>R.land(w.cells[i]))
 assert.equal(s.towns[0].pop,5)
@@ -20,14 +24,13 @@ function campaign(state){
    }
    if(state.towns[1]){
      const t=state.towns[1]
-     if(t.water<5)R.queue(w,state,target,'water',[0,0,0,0,2,0])
-     t.jobs=t.water<5?[0,1,0]:t.wood<2?[0,0,1]:[1,0,0]
+     staff(t,t.wood<2?[0,0,1]:[1,0,0])
    }
    R.settle(w,state)
    assert(state.turn<=40)
    for(const t of state.towns){
-     assert(t.jobs.reduce((a,b)=>a+b,0)<=t.pop)
-     assert(Math.min(t.food,t.water,t.wood,...t.jobs)>=0)
+     assert(Z.idle(t)>=0)
+     assert(Math.min(t.food,t.wood,...Z.crew(t).map(e=>e.job.workers))>=0)
    }
  }
  return state
@@ -37,7 +40,8 @@ assert.equal(s.turn,40)
 assert.match(s.end,/Victory/)
 assert.deepEqual(s,campaign(JSON.parse(saved)))
 const hungry=R.start({}).state
-hungry.towns[0].jobs=[0,0,0]
+staff(hungry.towns[0],[0,0,0])
+hungry.towns[0].wood=0
 while(!hungry.end)R.settle(w,hungry)
 assert.match(hungry.end,/last hearth/)
 const scout=R.start({}).state
@@ -56,7 +60,7 @@ reserve.owned.push(target)
 reserve.progress['found:'+target]=5
 const hearth=reserve.towns[0]
 hearth.food=20
-hearth.jobs=[0,0,0]
+staff(hearth,[0,0,0])
 assert(R.queue(w,reserve,target,'found',[2,0,0,0,0,3]))
 assert(R.queue(w,reserve,capital,'festival',[0,0,2,0,0,0]))
 assert.equal(R.forecast(w,reserve,hearth)[0].stock,10)
@@ -64,7 +68,7 @@ R.settle(w,reserve)
 assert.equal(reserve.towns.length,2)
 assert(reserve.support)
 assert.equal(hearth.food,R.yieldOf(w,reserve,hearth)[0])
-assert.deepEqual(hearth.jobs,[0,0,0])
+assert.equal(Z.idle(hearth),hearth.pop)
 assert.deepEqual(hungry.towns,[])
-console.log('Passed: legacy saves, incompatible saves, idle group departure, feast reservation')
+console.log('Passed: legacy saves, incompatible saves, idle pop departure, feast reservation')
 console.log('Passed: orders, dice limits, scouting, 40-season victory, deterministic reload, starvation defeat')

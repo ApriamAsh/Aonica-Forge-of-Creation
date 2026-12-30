@@ -2,6 +2,13 @@
 const assert=require('node:assert/strict')
 const K=require('./knowledge')
 const R=require('./rules')
+const Z=K.Z
+const at=(t,id)=>Z.entries(t).find(e=>e.job?.id===id).at
+function place(s,id,workers=0){
+ const t=s.towns[0]
+ Z.complete(t,K.projects[id],Z.freeSpots(s,t)[0].at)
+ if(workers)assert(Z.move(s,t,at(t,'forage'),at(t,id)))
+}
 const {world:w,state:initial}=R.start({})
 const home=initial.towns[0].id
 const clone=()=>structuredClone(initial)
@@ -65,11 +72,12 @@ assert.equal(town.wood,before-10+R.yieldOf(w,field,town)[2])
 assert(K.cancel(field,fk))
 assert.equal(town.wood,before+R.yieldOf(w,field,town)[2])
 finish(field,K.projects.B_Field)
-assert(town.buildings.includes('B_Field'))
+assert(Z.has(town,'B_Field'))
+assert(Z.move(field,town,at(town,'timber'),at(town,'B_Field')))
 assert(!field.spent[fk])
 assert.equal(R.yieldOf(w,field,town)[0],R.yieldOf(w,initial,initial.towns[0])[0]+6)
-assert(!K.dismantle(w,field,town,'B_Hut'))
-assert(K.dismantle(w,field,town,'B_Field'))
+assert(!K.dismantle(w,field,town,at(town,'B_Hut')))
+assert(K.dismantle(w,field,town,at(town,'B_Field')))
 assert.equal(R.yieldOf(w,field,town)[0],R.yieldOf(w,initial,initial.towns[0])[0])
 const levy=clone(),camp=levy.towns[0]
 finish(levy,K.projects.U_Militia)
@@ -88,6 +96,7 @@ assert.equal(cast.mana.Fire,5)
 order(cast,K.projects.X_Kindle)
 R.settle(w,cast);assert.equal(cast.mana.Fire,4)
 finish(cast,K.projects.B_Shrine)
+assert(Z.move(cast,cast.towns[0],at(cast.towns[0],'timber'),at(cast.towns[0],'B_Shrine')))
 assert.equal(cast.mana.Fire,4)
 R.settle(w,cast);assert.equal(cast.mana.Fire,5)
 const legacy=clone()
@@ -105,7 +114,7 @@ assert(rich.sandbox)
 const full=R.start({},'Full',{era:8}).state
 function outfitted(){
  const s=structuredClone(full),t=s.towns[0]
- t.mount=1;t.food=500;t.water=500;t.buildings=['B_Field','B_Shrine','B_Mana_Vessel']
+ t.mount=1;t.food=500;place(s,'B_Field',1);place(s,'B_Shrine',1);place(s,'B_Mana_Vessel')
  s.bound=K.natures.slice();for(const n of K.natures)s.mana[n]=20
  return s
 }
@@ -116,8 +125,8 @@ for(const p of K.list){
    s.knowledge=s.knowledge.filter(id=>id!==p.id)
    finish(s,p);assert(s.knowledge.includes(p.id),p.name)
  }else if(p.kind==='B'){
-   t.buildings=t.buildings.filter(b=>b!==p.id)
-   finish(s,p);assert(t.buildings.includes(p.id),p.name)
+   const before=Z.buildings(t).length
+   finish(s,p);assert(Z.has(t,p.id)&&Z.buildings(t).length===before+1,p.name)
  }else if(p.kind==='U'){
    finish(s,p);assert.equal(t.companies[0].type,p.id)
  }else if(p.kind==='X'){

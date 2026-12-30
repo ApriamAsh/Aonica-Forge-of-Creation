@@ -23,12 +23,14 @@ Keep existing IDs, unlock names, patron ordering and age codes stable. Saves ref
 
 ## Unlocks
 
-- `B Ferry_House trade 4 8 wood12 stone6` builds a structure for eight successes, twelve wood and six stone. It adds four food and water per season. Omitting the materials uses age-based prices for structures taking space. Omitting the price uses three successes plus three per age after Stone.
+- `B Ferry_House trade 4 8 wood12 stone6` builds a structure for eight successes, twelve wood and six stone. It adds four food per season when staffed and supplied. Omitting the materials uses age-based prices for structures taking space. Omitting the price uses three successes plus three per age after Stone.
 - `U River_Watch 5 9 4 spear` recruits a company with five power and nine health for four successes and one spear. Gear choices are `spear`, `mount`, `sling`, `bow` and `kit`. A mounted company needs both a spear and a riding herd.
-- `X Quiet_Current Water water 16 3` grants sixteen water on success. It needs a bound Water patron, three mana and three successes that season. The natures are Water, Earth, Life, Fire, Light, Dark, Arcana and Anarcana.
+- `X Quiet_Current Water water 16 3` grants sixteen water on success. The liquid bonus lasts four seasons. It needs a bound Water patron, three mana and three successes that season. The natures are Water, Earth, Life, Fire, Light, Dark, Arcana and Anarcana.
 - `P study 1` adds a passive point of research per settlement for the first research project each season.
 
 Common structure and passive effects include `food`, `water`, `wood`, `stone`, `fibre`, `rope`, `mount`, `trade`, `crop`, `hunt`, `space`, `housing`, `heat`, `study`, `craft`, `forge`, `mana`, `capacity`, `defense` and `heal`. Spell effects include gathering food, water, wood, stone or fibre, plus `study`, `craft`, `sight`, `reveal`, `heal`, `heat`, `defense`, `rain`, `crop`, `ward`, `veil` and `dispel`. Consult [knowledge.js](knowledge.js) for costs, targeting and resolution. A new mechanic needs rules and a test as well as a description in [academy.js](academy.js).
+
+The per-hex capacities and converter recipes are defined in [liquids.js](liquids.js). A building producing a liquid must be staffed. Configure a recipe if it consumes another liquid. Use [blood.js](blood.js) for crop variants and local needs. All buildings occupy one slot in a zone.
 
 ## Check the change
 

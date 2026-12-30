@@ -37,6 +37,13 @@ for(const size of ['Small','Standard','Large'])for(const i of [0,1,2]){
     assert.equal(c.neighbors.length,c.r===0||c.r===h-1?4:6)
     for(const n of c.neighbors)assert(cells[n].neighbors.includes(c.id))
     assert(c.sites.length>=1&&c.sites.length<=6)
+    assert(Number.isInteger(c.liquids.water)&&c.liquids.water>=0&&c.liquids.water<=10)
+    if(c.volcanic)assert(c.liquids.lava>=3)
+    for(const n of Object.values(c.liquids))assert(Number.isInteger(n)&&n>=0)
+    assert.equal(c.space,10);assert.equal(c.zones.length,10)
+    assert.equal(c.zones.filter(z=>z.kind==='empty').length,10-c.sites.length-Number(!!c.feature))
+    assert.deepEqual(c.zones.filter(z=>z.kind==='deposit').map(z=>z.name),c.sites.map(x=>x.type))
+    assert.equal(c.zones.find(z=>z.kind==='landmark')?.name||null,c.feature)
     let x=c,steps=0
     while(x.outlet!==null){
       assert(x.neighbors.includes(x.outlet))

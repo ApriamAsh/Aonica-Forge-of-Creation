@@ -1,12 +1,15 @@
 'use strict'
 const Knowledge=(()=>{
+const Z=typeof module==='undefined'?Zones:require('./zones')
+const L=typeof module==='undefined'?Liquids:require('./liquids')
+const B=Z.B
 const catalog=typeof module==='undefined'?Discoveries:require('./discoveries')
 const {ages,codes,patrons,rows}=catalog
 const tech={},projects={},natures=catalog.basic.map(s=>s.split(' ')[2])
 const slots='DMCRT'
 const spheres=s=>[...new Set([...s].map(c=>slots.indexOf(c)))]
 const materials={wood:'wood',rope:'rope',stone:'stone',fibre:'fibre',spear:'spear',mount:'riding herd'}
-const effectNames={food:'food',water:'water',study:'research successes',craft:'build successes',trade:'food and water from trade',crop:'field yield',defense:'garrison strength',hunt:'meat per hunt success',housing:'housing',space:'space',heat:'winter fuel',mana:'patron mana',capacity:'mana capacity',forge:'study and construction successes',heal:'company health',bind:'bind additional patrons',veteran:'train veterans',reveal:'hidden deposit',sight:'charted hexes',ward:'building protected from damage',veil:'company concealed',dispel:'active veil dispelled',rain:'field yield',...materials}
+const effectNames={food:'food',water:'water availability',study:'research successes',craft:'build successes',trade:'food from trade',crop:'field yield',defense:'garrison strength',hunt:'meat per hunt success',housing:'housing',space:'district planning',heat:'winter fuel',mana:'patron mana',capacity:'mana capacity',forge:'study and construction successes',heal:'company health',bind:'bind additional patrons',veteran:'train veterans',reveal:'hidden deposit',sight:'charted hexes',ward:'building protected from damage',veil:'company concealed',dispel:'active veil dispelled',rain:'field yield',...materials,...L.names}
 function add(p){
  if(projects[p.id])throw Error('Duplicate project '+p.id)
  projects[p.id]=p
@@ -20,8 +23,8 @@ function parse(code,line,age){
  if(kind==='B'){
    const [stat,n,price,...items]=fields
    p.stat=stat;p.n=+n;p.price=+price||3+age*3;p.dice=name==='Shrine'?[0,2]:name==='Palisade'?[0,1]:[0,4]
-   p.space=word==='Dirt_Road'?0:word==='Pasture'?6:word==='Hut'||word.endsWith('Racks')?1:3
-   if(!items.length&&p.space)p.inputs={wood:6+age*2,stone:2+age}
+   p.space=1
+   if(!items.length&&word!=='Dirt_Road')p.inputs={wood:6+age*2,stone:2+age}
    for(const item of items){const [,m,count]=item.match(/^([a-z]+)(\d+)$/);p.inputs[m]=+count}
  }else if(kind==='U'){
    const [power,hp,cost,gear]=fields
@@ -47,6 +50,9 @@ for(const [id,name,price,inputs] of [['rope','Twist rope',1,{fibre:5}],['spear',
 add({id:'veteran',kind:'O',name:'Train veteran',price:8,tech:'I07',dice:[1],inputs:{}})
 add({id:'repair',kind:'O',name:'Repair structure',price:3,tech:'S00',dice:[0,4],inputs:{}})
 for(const n of Object.values(tech))n.effects.push(...Object.values(projects).filter(p=>p.tech===n.id&&p.kind==='O'&&p.id!=='repair'&&!p.nature))
+for(const [id,name,price,inputs] of [['Z_Expand','Upgrade liquid works',4,{wood:5,stone:3}],['Z_District','Establish district',3,{wood:5,stone:2}],['Z_Upgrade','Improve gathering',4,{wood:4,stone:3}]]){
+ add({id,kind:'Z',name,price,inputs,dice:[0,4],tech:'S00'})
+}
 const list=Object.values(projects)
 tech.S00.effects.push(...list.filter(p=>p.kind==='X'&&p.tech==='S00'))
 tech.C06.effects.push(...list.filter(p=>p.kind==='O'&&p.nature))
@@ -82,28 +88,42 @@ function settlement(t,capital=false,sandbox=false){
    buildings:capital?['B_Hut','B_Hut','B_Hut','B_Hut','B_Hut','B_Storehouse']:['B_Hut'],
    companies:[],damage:null})
 }
+function staffing(p){
+ return p.id==='B_Storehouse'||['space','housing','capacity','heat','defense'].includes(p.stat)?'passive':'staffed'
+}
+function buildingRate(t,p,job){
+ if(p.id==='B_Field')return B.crops[job?.crop??'grain'].food
+ return p.id==='B_Crude_Library'?Math.floor(t.pop/5):p.n
+}
+const liquidReport=(s,t)=>L.report(s,t,projects)
+const liquids=(s,t,hex)=>L.cell(s,t,hex,projects)
 function stats(s,t){
  const values={}
  const inc=(k,n)=>values[k]=(values[k]||0)+n
- for(const code of s.knowledge)for(const e of tech[code].effects)if(e.kind==='P')inc(e.stat,e.n)
- for(const id of t.buildings){
-   if(t.damage===id)continue
-   const e=projects[id]
-   inc(e.stat,id==='B_Crude_Library'?Math.floor(t.pop/5):e.n)
+ for(const code of s.knowledge)for(const e of tech[code].effects)if(e.kind==='P'&&e.stat!=='water')inc(e.stat,e.n)
+ const {dry}=liquidReport(s,t)
+ for(const e of Z.buildings(t)){
+   if(t.damage===e.at||dry.has(e.at))continue
+   const p=projects[e.job.id],staff=e.job.workers
+   if(L.produces(p))continue
+   if(staffing(p)==='passive'){
+      inc(p.stat,p.n)
+      if(staff)inc(p.stat==='housing'||p.stat==='space'?'craft':p.stat,Math.max(1,Math.floor(p.n/2)))
+   }else if(staff)inc(p.stat,buildingRate(t,p,e.job))
  }
  if(values.forge){inc('study',values.forge);inc('craft',values.forge)}
  return values
 }
-function freeSpace(w,s,t){
- const held=Object.values(s.spent).filter(v=>v.town===t.id).map(v=>v.project)
- const queued=s.orders.filter(o=>o.id===t.id&&!s.spent[keyFor(o)]).map(o=>o.a)
- return w.cells[t.id].space-3+(stats(s,t).space||0)-[...t.buildings,...held,...queued].reduce((n,id)=>n+(projects[id]?.space||0),0)
-}
+function freeSpace(w,s,t){return Z.freeSpots(s,t).length}
 const keyFor=o=>projects[o.a]?key(projects[o.a],o.id):''
 function pool(s,t,stat){return stats(s,t)[stat]||0}
+function working(s,t,id){
+ const {dry}=liquidReport(s,t)
+ return Z.buildings(t).some(e=>e.job.id===id&&!dry.has(e.at)&&e.at!==t.damage)
+}
 function manaInfo(s,n){
  const bound=s.bound.includes(n)
- const cap=bound?5+s.towns.reduce((v,t)=>v+pool(s,t,'capacity')+(t.buildings.includes('B_Shrine')&&t.damage!=='B_Shrine'?5:0)+(t.buildings.includes('B_Temple')&&t.damage!=='B_Temple'?10:0),0):0
+ const cap=bound?5+s.towns.reduce((v,t)=>v+pool(s,t,'capacity')+(working(s,t,'B_Shrine')?5:0)+(working(s,t,'B_Temple')?10:0),0):0
  const rate=bound?s.towns.reduce((v,t)=>v+pool(s,t,'mana'),0):0
  const held=s.orders.reduce((v,o)=>{const a=projects[o.a];return v+(a?.kind==='X'&&a.nature===n?a.price:0)},0)
  return {cap,rate,held,stock:s.mana[n]-held}
@@ -133,7 +153,7 @@ function hidden(w,s,t){
     if(slot)return [i,slot]
  }
 }
-function blocked(w,s,t,p){
+function blocked(w,s,t,p,at){
  if(!t)return 'Select a settlement'
  if(s.end)return 'Campaign ended'
  if(p.kind==='R'){
@@ -143,20 +163,20 @@ function blocked(w,s,t,p){
  }else if(!has(s,p.tech))return 'Requires '+tech[p.tech].name
  const k=key(p,t.id)
  if(s.orders.some(o=>keyFor(o)===k))return 'Queued for this season'
- if(p.kind==='B'){
-   if(t.buildings.includes(p.id)&&!['B_Hut','B_Field'].includes(p.id))return 'Already built'
-   if(!s.spent[k]&&p.space>freeSpace(w,s,t))return 'Needs '+p.space+' free space'
-   if(p.id==='B_Field'&&t.buildings.filter(x=>x===p.id).length>=4)return 'Field limit reached'
+ if(p.kind==='B'||p.kind==='Z'){
+   if(p.id==='Z_Expand'&&!L.produces(projects[Z.get(t,at)?.job?.id]))return 'Choose a liquid producer'
+   const why=Z.blocked(s,t,p,Z.target(s,t,p,at))
+   if(why)return why
  }
  if(p.kind==='U'){
     const held=s.orders.filter(o=>o.id===t.id&&projects[o.a]?.kind==='U'||o.a==='found'&&s.towns[0]===t).length
-    if(t.pop-held<2)return 'Keep one civilian group at home'
+    if(t.pop-held<2)return 'Keep one civilian pop at home'
  }
  if(p.kind==='X'){
     if(!s.bound.includes(p.nature))return 'Bind a '+p.nature+' patron'
     if(manaInfo(s,p.nature).stock<p.price)return 'Needs '+p.price+' '+p.nature+' mana'
     if(p.stat==='heal'&&!t.companies.some(c=>c.hp<c.max))return 'Needs a wounded company'
-    if(p.stat==='rain'&&(!t.buildings.includes('B_Field')||!t.jobs[0]))return 'Needs a tended Field'
+    if(p.stat==='rain'&&!Z.has(t,'B_Field',true))return 'Needs a tended Field'
     if(p.stat==='sight'&&!frontier(w,s,t).length)return 'No frontier left'
     if(p.stat==='reveal'&&!hidden(w,s,t))return 'No hidden deposit nearby'
     if(p.stat==='veil'&&!t.companies.length)return 'Needs a garrison'
@@ -164,7 +184,7 @@ function blocked(w,s,t,p){
  }
  if(p.kind==='O'&&p.nature){
     if(s.bound.includes(p.nature))return 'Already bound'
-    if(!t.buildings.includes('B_Shrine')||t.damage==='B_Shrine')return 'Build a working shrine here'
+    if(!working(s,t,'B_Shrine'))return 'Build a working shrine here'
     if(s.orders.some(o=>o.a===p.id))return 'Binding already queued'
  }
  if(p.id==='veteran'&&!t.companies.some(c=>!c.veteran&&!c.returning&&!c.training))return 'Needs a trained non-veteran company'
@@ -176,13 +196,15 @@ function blocked(w,s,t,p){
  }
  return ''
 }
-function begin(s){
+function begin(s,w){
  const turn={study:s.inspiration.study,craft:{},towns:{},complete:[]}
  for(const t of s.towns){
    const b=stats(s,t)
+   const work=Z.yields(w,s,t)
+   for(const stat of ['craft','study','stone','fibre'])b[stat]=(b[stat]||0)+(work[stat]||0)
    turn.study+=b.study||0
    turn.craft[t.id]=b.craft||0
-   turn.towns[t.id]={b,defense:0,heat:0,ward:false}
+   turn.towns[t.id]={b,gatherMana:work.mana||0,defense:0,heat:0,ward:false}
  }
  turn.craft[s.towns[0].id]+=s.inspiration.craft
  s.inspiration={study:0,craft:0}
@@ -191,7 +213,7 @@ function begin(s){
    if(!p||s.spent[k]||p.kind==='X'||p.kind==='R')continue
    const t=s.towns.find(x=>x.id===o.id)
    for(const [item,n] of Object.entries(p.inputs))t[item]-=n
-   s.spent[k]={town:t.id,project:p.id}
+   s.spent[k]={town:t.id,project:p.id,...(o.at?{at:o.at}:{})}
  }
  return turn
 }
@@ -208,14 +230,16 @@ function cancel(s,k){
 }
 function bonus(turn,t,p){
  if(!p)return 0
+ if(p.kind==='Z'&&p.id==='Z_District')return Math.min(2,Math.ceil((turn.towns[t.id].b.space||0)/10))
  if(p.kind==='R'){const n=turn.study;turn.study=0;return n}
  if(p.kind==='B'||p.goods){const n=turn.craft[t.id];turn.craft[t.id]=0;return n}
  return 0
 }
 function complete(w,s,t,p,turn,lose){
+ const at=s.spent[key(p,t.id)]?.at
  delete s.spent[key(p,t.id)]
  const local=turn.towns[t.id]
- if(p.kind==='R'||p.kind==='B'||p.kind==='O'&&p.nature){turn.complete.push({t,p});return}
+ if(p.kind==='R'||p.kind==='B'||p.kind==='Z'||p.kind==='O'&&p.nature){turn.complete.push({t,p,at});return}
  if(p.kind==='U'){
    lose(t)
    t.companies.push({id:s.nextCompany++,type:p.id,hp:p.hp,max:p.hp,power:p.power,training:p.id==='U_Militia'?0:p.gear==='mount'?2:1,missed:0,returning:0})
@@ -244,6 +268,7 @@ function complete(w,s,t,p,turn,lose){
      case 'ward':local.ward=true;break
      case 'veil':local.veil=true;break
      case 'dispel':if(!local.veil){s.log.push('No veil to dispel · mana returned');return}local.veil=false;break
+     case 'water':t.rainfall.push({until:s.turn+4,n});break
      case 'heat':local.heat+=n;break
      case 'defense':local.defense+=n;break
      case 'study':case 'craft':s.inspiration[p.stat]+=n;break
@@ -253,12 +278,12 @@ function complete(w,s,t,p,turn,lose){
    s.mana[p.nature]-=p.price
  }
 }
-function dismantle(w,s,t,id){
- const i=t.buildings.indexOf(id)
- if(s.end||s.orders.length||i<0||id===t.damage)return false
- t.buildings.splice(i,1)
- if((projects[id].stat==='housing'&&pool(s,t,'housing')<t.pop+t.companies.length)||freeSpace(w,s,t)<0){
-   t.buildings.splice(i,0,id);return false
+function dismantle(w,s,t,at){
+ const e=Z.get(t,at)
+ if(Z.taken(s,at)||!s.towns.includes(t)||s.end||s.orders.length||!e?.job?.id.startsWith('B_')||at===t.damage)return false
+ e.zone.slots[e.i]=null
+ if(projects[e.job.id].stat==='housing'&&pool(s,t,'housing')<t.pop+t.companies.length){
+   e.zone.slots[e.i]=e.job;return false
  }
  for(const n of s.bound)s.mana[n]=Math.min(s.mana[n],manaInfo(s,n).cap)
  return true
@@ -271,11 +296,13 @@ function provision(s,t,turn,winter){
  const local=turn.towns[t.id],b=local.b
  t.stone+=1+(b.stone||0);t.fibre+=2+(b.fibre||0);t.rope+=b.rope||0
  t.mount=Math.min(4,t.mount+(b.mount||0))
+ const {home}=liquidReport(s,t)
+ let supported=home.fed
  let power=(b.defense||0)+local.defense
  for(const c of t.companies){
-   const fed=t.food>=6&&t.water>=2
+   const fed=t.food>=6&&supported>0
    if(fed){
-     t.food-=6;t.water-=2;c.missed=0
+     t.food-=6;supported--;c.missed=0
      c.hp=Math.min(c.max,c.hp+2+(b.heal||0))
    }else if(++c.missed>=2)c.hp=Math.max(0,c.hp-2)
    if(c.hp>0&&!c.returning&&!c.training)power+=fed?c.power:Math.ceil(c.power/2)
@@ -293,14 +320,15 @@ function provision(s,t,turn,winter){
    else{
      const target=t.companies.find(c=>!c.closed&&c.hp>0&&(!local.veil||c!==t.companies[0]))
      if(target)target.hp=Math.max(0,target.hp-(threat-power))
-     if(!local.ward&&!t.damage)t.damage=t.buildings.find(b=>b!=='B_Hut')||null
+     if(!local.ward&&!t.damage)t.damage=Z.buildings(t).find(e=>e.job.id!=='B_Hut')?.at||null
      t.food=Math.max(0,t.food-5)
      s.log.push(t.name+' · raid breached defenses, lost up to 5 food')
    }
  }
  t.companies=t.companies.filter(c=>c.hp>0&&!c.closed)
- if(winter&&t.pop+t.companies.length<(b.housing||0)&&t.food>=30*(t.pop+1)&&t.water>=5*(t.pop+1)&&t.wood>=2*(t.pop+1)){
-   t.food-=10;t.pop++;s.log.push(t.name+' · a new civilian group needs work')
+ const supply=liquidReport(s,t)
+ if(winter&&t.pop+t.companies.length<(b.housing||0)&&t.food>=30*(t.pop+1)&&!supply.short&&supply.home.canGrow&&t.wood>=B.fuel(s,{...t,pop:t.pop+1})){
+   t.food-=10;t.pop++;s.log.push(t.name+' · a new civilian pop needs work')
  }
  return local.heat+(b.heat||0)
 }
@@ -311,28 +339,28 @@ function threat(w,s,t){
 function finish(s,turn){
  for(const n of s.bound){
    const {rate,cap}=manaInfo(s,n)
-   s.mana[n]=Math.min(cap,s.mana[n]+rate)
+   s.mana[n]=Math.min(cap,s.mana[n]+rate+s.towns.reduce((v,t)=>v+(turn.towns[t.id].gatherMana||0),0))
  }
- for(const {t,p} of turn.complete){
+ for(const {t,p,at} of turn.complete){
    if(p.kind==='R'){
      const prev=ageOf(s)
      s.knowledge.push(p.id)
      if(p.id==='C02')s.irrigation=true
      if(ageOf(s)>prev)s.log.push('Entered the '+ages[ageOf(s)]+' age')
    }else if(s.towns.includes(t)){
-     if(p.kind==='B')t.buildings.push(p.id)
+     if(p.kind==='B'||p.kind==='Z')Z.complete(t,p,at)
      else if(p.nature)s.bound.push(p.nature)
    }
  }
  for(const [k,v] of Object.entries(s.spent))if(!s.towns.some(t=>t.id===v.town))cancel(s,k)
 }
 function validate(s){
- if(!Array.isArray(s.knowledge)||!s.knowledge.includes('S00')||new Set(s.knowledge).size!==s.knowledge.length||
+ if(!Object.hasOwn(B.peoples,s.blood)||!Array.isArray(s.knowledge)||!s.knowledge.includes('S00')||new Set(s.knowledge).size!==s.knowledge.length||
    s.knowledge.some(code=>!tech[code]||!tech[code].parents.every(id=>has(s,id)))||
    !s.bound.includes(s.nature)||s.bound.some(n=>!natures.includes(n))||
    natures.some(n=>!Number.isInteger(s.mana[n])||s.mana[n]<0))throw Error('Invalid discoveries or mana')
  for(const t of s.towns){
-   if(!t.buildings.every(id=>projects[id]?.kind==='B')||
+   if(
       !t.companies.every(c=>projects[c.type]?.kind==='U'&&c.hp>0&&c.hp<=c.max)||
       Object.keys(materials).some(k=>!Number.isInteger(t[k])||t[k]<0))throw Error('Invalid town projects')
  }
@@ -341,7 +369,7 @@ function validate(s){
    if(!p||key(p,v.town)!==k||!s.towns.some(t=>t.id===v.town))throw Error('Invalid reservation')
  }
 }
-return {ages,patrons,natures,tech,projects,list,materials,effectNames,has,ageOf,picks,label,key,blocked,initialize,settlement,
+return {Z,L,liquids,liquidReport,staffing,buildingRate,ages,patrons,natures,tech,projects,list,materials,effectNames,has,ageOf,picks,label,key,blocked,initialize,settlement,
         inventory,freeSpace,stats,manaInfo,begin,bonus,complete,provision,finish,disband,dismantle,cancel,validate,threat}
 })()
 if(typeof module!=='undefined')module.exports=Knowledge

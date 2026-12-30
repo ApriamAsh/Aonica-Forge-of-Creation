@@ -57,8 +57,8 @@ function inspect(c){
   selected=c
   $('highlight').innerHTML=polygon(c,'')
   $('info').innerHTML='<small>HEX '+c.q+' / '+c.r+' &nbsp; · &nbsp; ID '+c.id+'</small><h2>'+c.biome+
-    '</h2><p>Elevation '+Math.round(c.elevation)+' · Heat '+c.heat+'<br>Moisture '+c.moisture+' · Space '+c.space+
-    '<br>Catchment '+c.flow+(c.river?' · River':'')+'<br>Feature · '+(c.feature||'None')+'</p><small>DISCOVERIES · '+c.sites.length+'</small>'+
+    '</h2><p>Elevation '+Math.round(c.elevation)+' · Heat '+c.heat+'<br>Moisture '+c.moisture+' · Open zones '+c.zones.filter(z=>z.kind==='empty').length+' / '+c.space+
+    (c.volcanic?' · Volcanic':'')+'<br>Liquids · '+Object.entries(c.liquids).map(([k,n])=>n+' '+k).join(' · ')+'<br>Catchment '+c.flow+(c.river?' · River':'')+'<br>Feature · '+(c.feature||'None')+'</p><small>DISCOVERIES · '+c.sites.length+'</small>'+
     c.sites.map(s=>'<article>'+s.type+'<br><small>'+s.category+' · '+s.roll+' / '+s.draws.join(' → ')+
       '<br>Quality '+s.quality+' · Amount '+s.amount+'</small></article>').join('')
 }

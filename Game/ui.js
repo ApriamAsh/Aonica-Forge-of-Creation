@@ -80,6 +80,7 @@ canvas.onpointerup=e=>{
      if(d<best){best=d;id=v.id}
    }
    render()
+   if(best<zoom)Territory.open(id)
  }
  drag=null
 }
@@ -90,9 +91,9 @@ $('home').onclick=()=>focus(s.towns[0]?.id??s.owned[0])
 $('fit').onclick=()=>{cy=(w.height-1)/2;zoom=Math.min(canvas.width/(1.74*w.width),canvas.height/(1.55*w.height));paint()}
 window.onresize=paint
 function escapeText(v){return String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-const effects={food:'10 preserved food per success',hunt:'8 preserved meat per success',wood:'10 wood per success',water:'12 water per success',
- scout:'Reveal terrain and deposits',border:'Then claim this hex',claim:'Then found a settlement here',found:'Move one group and starter supplies from the capital',
- festival:'Spend 10 food to add a Development die next season',farm:'Add 2 food per field worker each season',study:'All water workers collect 12 per season'}
+const effects={food:'10 preserved food per success',hunt:'8 preserved meat per success',wood:'10 wood per success',
+ scout:'Reveal terrain and deposits',border:'Then claim this hex',claim:'Then found a settlement here',found:'Move one pop and starter supplies from the capital',
+ festival:'Spend 10 food to add a Development die next season',farm:'Add 2 food per pop at the foragers’ lodge',study:'Add 1 local water availability'}
 function allocation(){
  const a=$('action').value,left=Rules.available(s),[label,price,allowed]=Rules.actions[a]
  $('allocation').innerHTML=[...allowed,5].map(i=>'<label>'+Rules.pools[i]+'<input type="number" min="0" max="'+left[i]+'" value="'+(i===5?0:left[i])+'" data-pool="'+i+'"></label>').join('')
@@ -119,40 +120,43 @@ function render(){
  let html='<small>HEX '+c.q+' / '+c.r+'　'+(known.has(id)?escapeText(t?.name||rival?.name||(s.owned.includes(id)?'Claimed':s.border.includes(id)?'Inside border':'')):'')+'</small>'
  html+='<h2>'+(known.has(id)?c.biome:frontier.has(id)?'Unexplored':'Beyond reach')+'</h2>'
  if(known.has(id)){
+   const supply=Zones.owner(s,id)
+   const level=supply?Knowledge.liquids(s,supply,id):null
+   html+='<div class="waterline'+(level?.short?' risk':'')+'">'+(level?'Liquids · '+level.rows.map(l=>Knowledge.L.names[l.kind]+' '+l.demand+'/'+l.level).join(' · '):'Natural liquids · '+Knowledge.L.fmt(c.liquids))+'</div>'
    html+='<details><summary>'+c.sites.length+' sites · '+(c.feature||'No feature')+(c.river?' · River':'')+'</summary>'+c.sites.map(x=>s.owned.includes(id)||s.prospects.includes(id+'/'+x.slot)?x.type+' · quality '+x.quality+' × '+x.amount:x.category+' · unexamined').join('<br>')+'</details>'
  }else if(!frontier.has(id))html+='<p>Scout a ? next to known land first.</p>'
+ const steward=Zones.owner(s,id)
+ if(steward){
+   const zones=steward.land[id]
+   html+='<button id="manageZones" class="landButton">Manage zones <span>'+zones.filter(x=>x.kind!=='empty').length+' / 10　›</span></button>'
+   html+='<small>'+escapeText(steward.name)+' · '+Zones.idle(steward)+' of '+steward.pop+(steward.pop===1?' pop idle':' pops idle')+'</small>'
+   if(!t&&!Zones.roomToFound(s,id))html+='<p>Finish local projects and leave four slots open to found a settlement.</p>'
+ }else if(known.has(id))html+='<p>'+c.zones.filter(z=>z.kind==='empty').length+' of 10 zones open · '+(s.border.includes(id)?'Claim to manage':'Outside your lands')+'</p>'
  if(t){
    html+=Academy.townSummary(w,s,t)
+   const reserves=Object.entries(t.harvest).sort(([a],[b])=>a.localeCompare(b))
+   if(reserves.length)html+='<details><summary>Harvest stores · '+reserves.length+' types</summary>'+reserves.map(([name,n])=>escapeText(name)+' × '+n).join('<br>')+'</details>'
    const out=Rules.forecast(w,s,t)
-   html+='<small>'+t.pop+' GROUPS · AVAILABLE / WINTER NEED (+SEASON)</small>'
-   for(const [j,{key,need,stock,income,balance}] of out.entries()){
-     html+='<div class="row"><span class="'+(balance<0?'risk':'')+'">'+key+' '+stock+' / '+need+' (+'+income+')</span><span><button data-job="'+j+'" data-shift="-1">−</button> '+t.jobs[j]+' <button data-job="'+j+'" data-shift="1">+</button></span></div>'
+   html+='<small>'+t.pop+(t.pop===1?' POP':' POPS')+' · AVAILABLE / WINTER NEED (+SEASON)</small>'
+   for(const {key,need,stock,income,balance} of out){
+     if(key==='liquids')continue
+     html+='<div class="row"><span class="'+(balance<0?'risk':'')+'">'+key+' '+stock+' / '+need+'</span><span>+'+income+' per season</span></div>'
    }
-   html+='<small>Idle '+(t.pop-t.jobs.reduce((a,b)=>a+b,0))+' · Fields '+t.farms+'/3 · Reassign with − then +</small>'
-   const gaps=out.filter(x=>x.balance<0).map(x=>-x.balance+' '+x.key)
+   html+='<small>Field improvements '+t.farms+'/3</small>'
+   for(const issue of out[1].report.cells.filter(c=>c.short)){
+     const loc=w.cells[issue.hex]
+     html+='<p class="risk">Hex '+loc.q+', '+loc.r+' · short '+issue.rows.filter(l=>l.short).map(l=>l.short+' '+l.kind).join(', ')+'. '+(issue.thirsty?'Pops at risk in winter.':'Check your garrison and dry buildings.')+'</p>'
+   }
+   const gaps=out.filter(x=>x.key!=='liquids'&&x.balance<0).map(x=>-x.balance+' '+x.key)
    if(gaps.length&&!s.end)html+='<p class="risk">Winter shortfall at current jobs · '+gaps.join(', ')+'</p>'
  }
  const legal=Rules.legal(w,s,id)
  if(legal.length)html+='<hr><small>COUNCIL ORDER</small><select id="action">'+legal.map(a=>'<option value="'+a+'">'+Rules.actions[a][0]+'</option>').join('')+'</select><p id="effect"></p><div id="allocation"></div><div class="row"><small id="preview"></small><button id="queue">Queue</button></div><div id="result"></div>'
  $('inspect').innerHTML=html
  for(const el of $('inspect').querySelectorAll('[data-tab]'))el.onclick=()=>Academy.open(el.dataset.tab)
- for(const el of $('inspect').querySelectorAll('[data-remove-building]'))el.onclick=()=>{
-   const ref=el.dataset.removeBuilding
-   if(s.orders.length){$('notice').textContent='Dismantle before queuing orders.';return}
-   if(confirm('Dismantle one '+Knowledge.projects[ref].name+'? Materials and any excess mana will be lost.')){
-     if(Knowledge.dismantle(w,s,t,ref))render()
-     else $('notice').textContent='Keep enough housing and building space.'
-   }
- }
+ if($('manageZones'))$('manageZones').onclick=()=>Territory.open(id)
  for(const el of $('inspect').querySelectorAll('[data-return]'))el.onclick=()=>{
    Knowledge.disband(s,t,t.companies.find(c=>c.id===Number(el.dataset.return)));render()
- }
- for(const el of document.querySelectorAll('[data-job]'))el.onclick=()=>{
-   const n=+el.dataset.shift,j=+el.dataset.job
-   if(j===0&&t.jobs[0]+n===0&&s.orders.some(o=>o.id===t.id&&Knowledge.projects[o.a]?.stat==='rain')){
-     $('notice').textContent='Undo Rain before removing the last field worker.';return
-   }
-   if(!s.end&&t.jobs[j]+n>=0&&t.jobs.reduce((a,b)=>a+b,0)+n<=t.pop){t.jobs[j]+=n;render()}
  }
  if(legal.length){
    $('action').onchange=allocation;allocation()
@@ -161,10 +165,10 @@ function render(){
      else $('result').textContent='Use available dice and queue each order only once.'
    }
  }
- $('orders').innerHTML='<hr><small>ORDERS · '+s.orders.length+'</small>'+s.orders.map((o,i)=>'<div class="row">'+Rules.actions[o.a][0]+' · '+o.dice.reduce((a,b)=>a+b,0)+' dice <button data-remove="'+i+'">Undo</button></div>').join('')
+ $('orders').innerHTML='<hr><small>ORDERS · '+s.orders.length+'</small>'+s.orders.map((o,i)=>'<div class="row">'+Rules.actions[o.a][0]+(o.at?' · Z'+(1+Number(o.at.split(':')[1])):'')+' · '+o.dice.reduce((a,b)=>a+b,0)+' dice <button data-remove="'+i+'">Undo</button></div>').join('')
  for(const el of document.querySelectorAll('[data-remove]'))el.onclick=()=>{Rules.undo(s,+el.dataset.remove);render()}
  $('end').disabled=!!s.end
- $('goal').innerHTML='<b>'+escapeText(s.end||(s.sandbox?'Sandbox · '+s.towns.length+' settlements':'Ten winters · '+s.towns.length+'/2 settlements'))+'</b><p>Extend a border onto adjacent land, claim it, then found a settlement. Keep every town fed, watered and warm each winter.</p>'+s.towns.map(t=>'<button data-home="'+t.id+'">'+escapeText(t.name)+'</button>').join(' ')
+ $('goal').innerHTML='<b>'+escapeText(s.end||(s.sandbox?'Sandbox · '+s.towns.length+' settlements':'Ten winters · '+s.towns.length+'/2 settlements'))+'</b><p>Extend a border onto adjacent land, claim it, then found a settlement. Keep every town supplied with food, local liquids and fuel through winter.</p>'+s.towns.map(t=>'<button data-home="'+t.id+'">'+escapeText(t.name)+'</button>').join(' ')
  for(const el of document.querySelectorAll('[data-home]'))el.onclick=()=>focus(+el.dataset.home)
  if(s.end&&s.towns.length&&s.turn===40){
    const keep=document.createElement('button');keep.textContent='Continue in sandbox'
@@ -176,7 +180,7 @@ function render(){
 }
 function save(slot){
  try{
-   const json=JSON.stringify({...s,schema:2})
+   const json=JSON.stringify({...s,schema:3})
    if(bridge)bridge.postMessage(slot+'|'+json)
    else {localStorage.setItem('aonica.'+slot,json);$('notice').textContent='Saved · '+slot}
  }catch{$('notice').textContent='Could not save'}
@@ -215,5 +219,10 @@ $('create').onsubmit=e=>{
    $('setup').close();init(p.world,p.state);save('auto')
  }catch(err){$('warning').textContent=err.message}
 }
+const bloodMenu=$('create').elements.blood
+bloodMenu.innerHTML=Object.entries(Blood.peoples).map(([k,[name]])=>'<option value="'+k+'">'+name+'</option>').join('')
+bloodMenu.onchange=()=>$('bloodNote').textContent=Blood.effects(bloodMenu.value)
+bloodMenu.onchange()
 Academy.setup()
+Territory.setup()
 load('auto')

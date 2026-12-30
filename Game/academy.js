@@ -5,7 +5,7 @@ const Academy=(()=>{
  const tabs={R:'Research',B:'Buildings',U:'Soldiers',X:'Spells',O:'Workshops & rites'}
  const marks={R:'✦',B:'▥',U:'⚑',X:'✧',O:'⚒'}
  const verbs={R:'Research',B:'Build',U:'Recruit',X:'Cast',O:'Order'}
- let tab='R',town,selected
+ let tab='R',town,selected,placement
  const option=(value,label)=>'<option value="'+value+'">'+escapeText(label)+'</option>'
  function setup(){
    const f=$('create').elements
@@ -26,29 +26,28 @@ const Academy=(()=>{
    $('leaveTree').onclick=()=>$('council').close()
    $('treeButton').onclick=()=>open('R')
    $('findNode').oninput=$('filterAge').onchange=$('readyOnly').onchange=()=>draw(true)
-   $('targetTown').onchange=()=>{town=s.towns.find(t=>t.id===Number($('targetTown').value));draw()}
+   $('targetTown').onchange=()=>{placement=null;town=s.towns.find(t=>t.id===Number($('targetTown').value));draw()}
  }
  function townSummary(w,s,t){
     const threat=K.threat(w,s,t)
     let line='<div class="row"><button data-tab="B">▥ Build</button><button data-tab="U">⚑ Recruit</button><button data-tab="X">✧ Cast</button></div>'
-    line+='<details><summary>'+t.buildings.length+' structures · '+K.freeSpace(w,s,t)+' space free</summary>'+[...new Set(t.buildings)].map(b=>'<div class="row">'+projects[b].name+' × '+t.buildings.filter(x=>x===b).length+
-     (b===t.damage?' (damaged)':s.end?'':'<button data-remove-building="'+b+'">Dismantle</button>')+'</div>').join('')+'</details>'
     if(t.damage)line+='<button data-tab="O">Repairs needed</button>'
     if(threat)line+='<p class="risk">Frontier raid this autumn · strength '+threat+'</p>'
     if(t.companies.length){
-      line+='<details open><summary>'+100*t.companies.length+' soldiers · '+6*t.companies.length+' food / '+2*t.companies.length+' water each season</summary>'
+      line+='<details open><summary>'+100*t.companies.length+' soldiers · '+6*t.companies.length+' food · liquids by Blood</summary>'
       for(const c of t.companies)line+='<div class="row"><span>'+projects[c.type].name+(c.veteran?' ★':'')+' · '+c.hp+'/'+c.max+' HP'+(c.missed?' · hungry':'')+'</span>'+
        (c.returning?'Returning · '+c.returning:c.training?'Training · '+c.training:'<button data-return="'+c.id+'">Disband</button>')+'</div>'
       line+='</details>'
     }
     return line
  }
- function open(kind){
+ function open(kind,spot,project){
    if(!s?.towns.length)return
-   town=s.towns.find(t=>t.id===id)||s.towns[0]
+   town=Zones.owner(s,id)||s.towns[0]
+   placement=spot||null
    $('targetTown').innerHTML=s.towns.map(t=>option(t.id,t.name)).join('')
    $('targetTown').value=town.id
-   selectTab(kind)
+   selectTab(kind,projects[project])
    $('council').showModal()
  }
  function selectTab(kind,focus){
@@ -56,13 +55,16 @@ const Academy=(()=>{
    $('findNode').value='';$('readyOnly').checked=false;$('filterAge').value='all'
    draw(true)
  }
- function reason(p){return K.blocked(w,s,town,p)}
+ function address(p){
+   if(p.kind!=='B')return
+   return s.spent[K.key(p,town.id)]?.at||s.orders.find(o=>o.id===town.id&&o.a===p.id)?.at||placement||Zones.freeSpots(s,town).find(e=>e.hex===id)?.at
+ }
+ function reason(p){return K.blocked(w,s,town,p,address(p))}
  function status(p){
    if(p.kind==='R'&&K.has(s,p.id))return 'Known'
    if(s.orders.some(o=>o.a===p.id&&(p.kind==='R'||o.id===town.id)))return 'Queued'
    const progress=s.progress[K.key(p,town.id)]
    if(progress)return progress+' / '+p.price
-   if(p.kind==='B'&&town.buildings.includes(p.id))return 'Built'
    return reason(p)?'Locked':'Ready'
  }
  function jump(p,label=p.name){
@@ -100,11 +102,16 @@ const Academy=(()=>{
    if(reset)requestAnimationFrame(()=>box.querySelector('.current')?.scrollIntoView({block:'nearest'}))
  }
  function effect(p){
-   if(p.kind==='U')return p.power+' power · '+p.hp+' health<br>Moves one civilian group into a 100-soldier garrison. Supplies per season: 6 food and 2 water. Disband in two seasons.'
+   if(p.kind==='U')return p.power+' power · '+p.hp+' health<br>Moves one civilian pop into a 100-soldier garrison. Uses 6 food per season and the local liquids of one pop. Disband in two seasons.'
    if(p.kind==='O')return p.nature?'Attune a shrine to '+p.nature+' and gain its spells.':p.goods?'Makes one '+p.goods+'.':p.id==='repair'?'Restore one damaged structure.':'Upgrade one trained company with +2 power and +2 health.'
    if(p.kind==='R')return 'Research once for the whole tribe. Each parent must be known. Unlocks open next season.'
-   const desc={study:'research successes for the first project',craft:'successes for the first construction or craft here',trade:'food and water per season',crop:'food with an active field worker',heat:'fuel this winter',heal:'health for a wounded company',mana:'mana per season for each bound nature',sight:'frontier hexes revealed',reveal:'nearby deposit revealed',ward:'building protected from a raid',veil:'company concealed this season',dispel:'active veil dispelled',rain:'food from a tended field'}
-   if(p.id==='B_Crude_Library')return '+1 research success per five civilian groups.'
+   const desc={study:'research successes for the first project',craft:'successes for the first construction or craft here',trade:'food per season',crop:'food with a pop tending the field',heat:'fuel this winter',heal:'health for a wounded company',mana:'mana per season for each bound nature',sight:'frontier hexes revealed',reveal:'nearby deposit revealed',ward:'building protected from a raid',veil:'company concealed this season',dispel:'active veil dispelled',rain:'food from a tended field'}
+   if(K.L.produces(p)){
+     const recipe=K.L.recipes[p.id]
+     return (recipe?'Converts '+K.L.fmt(recipe)+' into ':'Adds ')+p.n+' '+p.stat+' on this hex while staffed by one pop.'
+   }
+   if(p.stat==='water')return '+'+p.n+' water availability '+(p.kind==='B'?'on this hex while staffed by one pop.':'on the settlement hex for four seasons.')
+   if(p.id==='B_Crude_Library')return '+1 research success per five civilian pops.'
    if(p.stat==='mana'&&['B_Shrine','B_Temple'].includes(p.id))return '+'+p.n+' mana each season and +'+(p.id==='B_Shrine'?5:10)+' capacity per bound nature.'
    return '+'+p.n+' '+(desc[p.stat]||K.effectNames[p.stat])+'. '+(p.kind==='X'?(p.stat==='study'||p.stat==='craft'?'Applies next season. ':'')+'A failed cast releases its mana.':'Opens next season.')
  }
@@ -132,17 +139,35 @@ const Academy=(()=>{
    const inv=K.inventory(s,town),stock=Rules.available(s),why=reason(p)
    const info=$('commission')
    const costs=Object.entries(p.inputs).map(([item,n])=>n+' '+K.materials[item]).join(' · ')
-   let html='<small>LOCAL STOCK　/　'+K.freeSpace(w,s,town)+' SPACE</small><p>'+Object.entries(inv).map(([m,n])=>n+' '+K.materials[m]).join(' · ')+'</p>'
+   let html='<small>LOCAL STOCK　/　'+K.freeSpace(w,s,town)+' FREE SLOTS</small><p>'+Object.entries(inv).map(([m,n])=>n+' '+K.materials[m]).join(' · ')+'</p>'
    if(tab==='X'||tab==='O'||p.id==='C06'){
      html+='<hr><small>'+K.patrons[s.patron].toUpperCase()+'</small>'
+     const fromGathering=s.towns.reduce((v,t)=>v+(Zones.yields(w,s,t).mana||0),0)
      for(const n of s.bound){
        const m=K.manaInfo(s,n)
-       html+='<div class="row"><span>'+n+'</span><span>'+m.stock+' / '+m.cap+'　+'+m.rate+'</span></div>'
+       html+='<div class="row"><span>'+n+'</span><span>'+m.stock+' / '+m.cap+'　+'+(m.rate+fromGathering)+'</span></div>'
      }
    }
    html+='<hr><h3>'+verbs[p.kind]+' · '+p.price+'</h3>'
    if(costs)html+='<p>'+(s.spent[k]?'Reserved · ':'')+costs+'</p>'
-   if(p.space)html+='<p>'+p.space+' space</p>'
+   if(p.kind==='B'){
+     const fixed=s.spent[k]?.at||s.orders.find(o=>o.a===p.id&&o.id===town.id)?.at
+     if(fixed&&placement&&placement!==fixed)html+='<p class="reason">Already started elsewhere. Continue at the reserved location below.</p>'
+     const choices=fixed?[Zones.get(town,fixed)]:Zones.freeSpots(s,town)
+     if(choices.length){
+       html+='<label>Destination · zone / slot<select id="buildSpot" '+(fixed?'disabled':'')+'>'+choices.map(e=>{
+         const c=w.cells[e.hex]
+         return option(e.at,c.q+','+c.r+' · '+(e.z+1)+' / '+(e.i+1)+' · '+Zones.name(w,e))
+       }).join('')+'</select></label>'
+     }
+     if(choices.length){
+       const dest=Zones.get(town,address(p)||choices[0].at)
+       const local=K.liquids(s,town,dest.hex),cost=K.L.cost(p)
+       html+='<p>Liquid needs · '+K.L.fmt(cost)+'</p>'
+       if(Object.entries(cost).some(([kind,n])=>n>local.lines[kind].left))html+='<p class="reason">Insufficient local supply. Add or upgrade liquid works on this hex.</p>'
+     }
+     html+='<p>'+(K.staffing(p)==='passive'?'Passive · staffing adds a bonus':'Assign one pop after construction')+'</p>'
+   }
    if(p.kind==='X')html+='<p>'+p.price+' '+p.nature+' mana · expires this season</p>'
    if(why)html+='<p class="reason">'+why+'</p>'
    else{
@@ -152,6 +177,11 @@ const Academy=(()=>{
    if((progress||s.spent[k])&&status(p)!=='Queued'&&!s.end)html+='<button id="abandon">Cancel project and refund inputs</button>'
    html+='<hr><small>Each full six is one success. Research and construction carry over. Undo queued orders before committing the season.</small>'
    info.innerHTML=html;info.scrollTop=0
+   if($('buildSpot')){
+      const el=$('buildSpot')
+      if(address(p))el.value=address(p)
+      el.onchange=()=>{placement=el.value;draw()}
+   }
    if($('abandon'))$('abandon').onclick=()=>{if(confirm('Erase progress and return the reserved materials?')){K.cancel(s,k);render();draw()}}
    if(why)return
    const dice=()=>{
@@ -164,15 +194,16 @@ const Academy=(()=>{
      const valid=n>0&&d.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=stock[i])
      const impossible=p.kind==='X'&&n<p.price
      $('submitOrder').disabled=!valid||impossible
-     const stats=K.stats(s,town)
-     const bonus=p.kind==='R'&&!s.orders.some(o=>tech[o.a])?s.towns.reduce((a,t)=>a+(K.stats(s,t).study||0),s.inspiration.study):
-       (p.kind==='B'||p.goods)&&!s.orders.some(o=>o.id===town.id&&(projects[o.a]?.kind==='B'||projects[o.a]?.goods))?(stats.craft||0)+(town===s.towns[0]?s.inspiration.craft:0):0
+     const stats=K.stats(s,town),work=Zones.yields(w,s,town)
+     const bonus=p.kind==='R'&&!s.orders.some(o=>tech[o.a])?s.towns.reduce((a,t)=>a+(K.stats(s,t).study||0)+(Zones.yields(w,s,t).study||0),s.inspiration.study):
+       (p.kind==='B'||p.goods)&&!s.orders.some(o=>o.id===town.id&&(projects[o.a]?.kind==='B'||projects[o.a]?.goods))?(stats.craft||0)+(work.craft||0)+(town===s.towns[0]?s.inspiration.craft:0):0
      $('chances').textContent=impossible?'Allocate at least '+p.price+' dice to have a chance.':valid?n+' dice · '+(Math.floor(n/6)+bonus)+'–'+(n+bonus)+' successes · '+(p.price-progress)+' needed':'Choose available dice.'
    }
    $('councilDice').oninput=preview;preview()
    $('submitOrder').onclick=()=>{
-     if(Rules.queue(w,s,town.id,p.id,dice())){
-       $('council').close();focus(town.id);$('notice').textContent=p.name+' queued'
+     if(Rules.queue(w,s,town.id,p.id,dice(),address(p))){
+       const spot=Zones.get(town,s.orders.at(-1).at)
+       $('council').close();focus(spot?.hex??town.id);$('notice').textContent=p.name+' queued'
      }else draw()
    }
  }

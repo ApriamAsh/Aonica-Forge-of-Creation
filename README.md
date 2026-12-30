@@ -20,12 +20,12 @@ You can promise all three. Can your heir afford to keep those promises?
 
 - **Rule through a council.** Name five factions representing Development, Military, Culture, Research, and Commerce. Their support determines how many dice you can commit to orders. Your ruler’s Leadership dice can support any of them.
 - **Commit before you roll.** Every order has a fixed success cost. Each full six in the adjusted dice total earns one success. Concentrate your dice on a critical project or spread them across several risks.
-- **Settle a living map.** Each hex has a biome, resources generated from percentile tables, and separate rosters for civilians and soldiers. Recruiting a company takes workers out of the economy. Marching it away leaves a real gap in local defenses.
+- **Settle a living map.** Each hex has a biome, resources generated from percentile tables, and separate rosters for civilians and soldiers. Recruiting a company takes pops out of the economy. Marching it away leaves a real gap in local defenses.
 - **Build a dynasty.** Choose an heir and prepare for regencies. A new ruler inherits the settlements, laws, and unfinished obligations of the last reign.
 - **Raise gods and change your people.** Worship and offerings can turn a local spirit into a god. Divine intervention can change the inherited traits of an entire people, even those living beyond your borders.
 
 ## First playable milestone
 
-**The First Tribe** lets you found a tribe, assign workers, commit dice and expand across a seeded hex planet. Survive ten winters with two supplied settlements. Continue after winter ten or start a sandbox in a later age. The [technology tree](Game/README.md#technology-and-magic) includes 268 discoveries across eight ages, 122 structures, 46 soldier types and 68 spells. Garrison raids and production use prototype rules. Dynasties, field battles and divine intervention remain in design.
+**The First Tribe** lets you found a tribe, assign pops, commit dice and expand across a seeded hex planet. Survive ten winters with two supplied settlements. Each claimed hex has [ten zones](Game/README.md#land-and-labour). Develop districts, improve gathering spots and staff individual buildings. Choose a founding Blood and match crops and workshops to seven local liquid supplies. Continue after winter ten or start a sandbox in a later age. The [technology tree](Game/README.md#technology-and-magic) includes 268 discoveries across eight ages, 136 structures, 46 soldier types and 68 spells. Garrison raids and production use prototype rules. Dynasties, field battles and divine intervention remain in design.
 
 Aonica grew out of a tabletop campaign. The digital design keeps its dice-driven decisions and gives every order a defined outcome so the game can run without a game master.

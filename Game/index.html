@@ -24,8 +24,18 @@
 <label>Second discovery<select name="second"></select></label>
 <label>Founding patron<select name="patron"></select></label>
 <label>Starting age<select name="era"></select></label>
+<label class="heritage">Founding Blood<select name="blood"></select></label><small id="bloodNote"></small>
 <button id="shuffle" type="button">Random seed</button><button class="gold">Found tribe</button><button id="cancel" type="button">Back</button></form>
 <p id="warning">Starting a new world replaces the autosave. Manual saves are separate.</p></dialog>
+<dialog id="lands" aria-labelledby="zoneTitle">
+<div class="academyHead"><div><small id="zoneMeta"></small><h2 id="zoneTitle">Land &amp; labour</h2></div>
+<button id="overview">Overview</button><label>Hex<select id="selectLand"></select></label><button id="leaveLand">Close ×</button></div>
+<div id="zoneSummary"></div>
+<div id="landBody"><div id="landMap"><div id="liquidBudget"></div><div class="row"><small>TEN ZONES</small><span id="landCount"></span></div><div id="landTiles"></div>
+<p class="legend"><span>● Staffed</span>　<span>○ Vacant</span>　<span>◇ Open slot</span>　<span>◷ Reserved</span></p></div>
+<div id="landDetail"></div></div>
+<div id="landNote" role="status"></div>
+</dialog>
 <dialog id="council" aria-labelledby="codexTitle">
 <div class="academyHead"><div><small id="ageBadge"></small><h2 id="codexTitle">Technology tree</h2></div>
 <label>Working settlement<select id="targetTown"></select></label>
@@ -39,4 +49,4 @@
 <div id="focusNode"></div>
 <div id="commission"></div>
 </div></dialog>
-<script src="tables.js"></script><script src="planet.js"></script><script src="discoveries.js"></script><script src="knowledge.js"></script><script src="rules.js"></script><script src="academy.js"></script><script src="ui.js"></script></body></html>
+<script src="tables.js"></script><script src="planet.js"></script><script src="discoveries.js"></script><script src="blood.js"></script><script src="zones.js"></script><script src="liquids.js"></script><script src="knowledge.js"></script><script src="rules.js"></script><script src="academy.js"></script><script src="territory.js"></script><script src="ui.js"></script></body></html>
