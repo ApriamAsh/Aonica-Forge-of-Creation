@@ -79,7 +79,7 @@ const Realm=(()=>{
    $('nation').innerHTML=esc(s.towns[0]?.name||'Fallen nation')+'<small>'+esc(age)+' age</small>'
    const tally={factions:s.factions.length,tech:s.knowledge.length,faith:s.bound.length,
      spells:K.list.filter(p=>p.kind==='X'&&s.bound.includes(p.nature)&&K.has(s,p.tech)).length,
-     towns:s.towns.length,pops:sum(s.towns,t=>t.pop),army:sum(s.towns,t=>t.companies.length)*100,
+     towns:s.towns.length,pops:sum(s.towns,t=>t.pop),army:sum([...s.towns,...s.armies],t=>t.companies.length)*100,
      land:s.owned.length,works:sum(s.towns,t=>Z.entries(t).filter(e=>e.job&&e.job.id!=='gather').length),orders:s.orders.length}
    for(const b of $('realmBar').children){
      const key=b.dataset.realm
@@ -143,17 +143,49 @@ const Realm=(()=>{
  }
  function soldiers(){
    const ts=towns(),cs=ts.flatMap(t=>t.companies),ready=cs.filter(c=>!c.training&&!c.returning)
-   summary('<b>'+cs.length*100+'</b> soldiers · '+ready.length+' ready companies · '+cs.length*6+' food per season')
+   const forces=s.armies.filter(a=>!selected()||a.companies.some(c=>ts.some(t=>t.id===c.home)))
+   const mobilized=sum(forces,a=>a.companies.length)
+   summary('<b>'+(cs.length+mobilized)*100+'</b> soldiers · '+ready.length+' ready in garrisons · '+forces.length+(forces.length===1?' field army · ':' field armies · ')+(cs.length+mobilized)*6+' food per season<br>Recruit a company, then form an army at its settlement. Select Move / attack to choose an adjacent hex.')
    const target=(selected()?ts[0]:home())?.id
    tools(project('U',target,'Recruit')+project('O',target,'Train veteran','veteran'))
+   if(forces.length)group('Field armies')
+   for(const a of forces){
+     const queued=War.pending(s,a),r=War.enemy(s,a.hex)
+     item('⚑ '+esc(a.name)+' · '+100*a.companies.length+' soldiers',
+       esc(Campaign.units(a.companies))+' · '+Battle.strength(a.companies)+' power<br>'+Campaign.supplies(a)+
+       (r?'<br>Occupying '+esc(r.name):'')+(a.prep?'<br>Approach '+a.prep.march+'/1 · Assault '+a.prep.assault+'/3 at '+coords(a.prep.target):'')+
+       (queued?'<br>'+Rules.actions[queued.a][0]+' queued at '+coords(queued.id):''),
+       locate(a.hex)+link('command',a.id,'Details')+(queued?link('drop',s.orders.indexOf(queued),'Undo'):link('aim',a.id,'Move / attack',!!s.end)),a.hex)
+   }
    for(const t of ts){
      const danger=K.threat(w,s,t)
      group(t.name+' · '+t.companies.length*100+' soldiers')
      if(!t.companies.length||danger)item(esc(t.name),danger?'Incoming raid · strength '+danger:'No garrison',locate(t.id)+project('U',t.id,'Recruit'),t.id,!!danger)
+     const deploying=s.orders.find(o=>o.a==='deploy'&&o.id===t.id)
+     const training=s.orders.some(o=>o.a==='veteran'&&o.id===t.id)
+     if(War.stationed(s,t).length){
+       const desc=deploying?esc(deploying.plan.name)+' · queued':t.muster?esc(t.muster.name)+' · '+t.muster.done+' / '+t.muster.units.length+' successes':'One success per company · Military or Leadership dice'
+       item('Muster at '+esc(t.name),desc,deploying?link('drop',s.orders.indexOf(deploying),'Undo'):
+         link('muster',t.id,t.muster?'Continue muster':'Form army',!!s.end||training)+(t.muster?link('release',t.id,'Cancel muster',!!s.end):''),t.id)
+     }
      for(const c of t.companies){
        const status=c.returning?'Returning · '+c.returning:c.training?'Training · '+c.training:'Stationed'
-       item(K.projects[c.type].name+(c.veteran?' ★':'')+' · '+c.id,status+' · 100 soldiers<br>'+c.hp+' / '+c.max+' HP · Power '+c.power+(c.missed?' · Hungry':''),locate(t.id)+link('disband',t.id+':'+c.id,'Disband',!!(s.end||c.training||c.returning||s.orders.some(o=>o.id===t.id&&o.a==='veteran'))),t.id,!!c.missed)
+       item(K.projects[c.type].name+(c.veteran?' ★':'')+' · '+c.id,status+' · 100 soldiers<br>'+c.hp+' / '+c.max+' HP · Power '+c.power+(c.missed?' · Hungry':''),locate(t.id)+link('disband',t.id+':'+c.id,'Disband',!!(s.end||c.training||c.returning||training||deploying?.plan.units.includes(c.id)||t.muster?.units.includes(c.id))),t.id,!!c.missed)
      }
+   }
+   group('Foreign borders')
+   for(const [i,r] of s.rivals.entries()){
+     const seen=r.lands.filter(h=>known.has(h)),peace=s.orders.find(o=>o.a==='peace'&&o.id===r.lands[0])
+     const status=r.war?'At war':r.truce>s.turn?'Truce · '+(r.truce-s.turn)+' seasons':'Neutral'
+     const note=r.war?'<br>'+War.held(s,r).length+' occupied · '+r.captives+' captives · '+r.prisoners+' soldiers held by enemy'+
+       (r.routed?'<br>Peace talks · '+r.peace+'/8':'<br>Rout the enemy to negotiate peace.'):''
+     item(esc(r.name)+' · '+status,seen.length+(seen.length===1?' known hex':' known hexes')+note,(seen.length?locate(seen[0]):'')+
+       (peace?link('drop',s.orders.indexOf(peace),'Undo'):r.war&&r.routed?link('peace',i,'Peace talks',!!s.end):''))
+   }
+   if(s.reports.length){
+     group('Battle reports · '+s.losses.dead+' fallen · '+s.losses.wounded+' recovering')
+     for(const x of s.reports)item(esc(x.name)+' · '+esc(x.verdict),Rules.seasons[x.turn%4]+' '+(1+Math.floor(x.turn/4))+' · '+esc(x.enemy)+
+       ' · '+x.dealt+' damage dealt, '+x.taken+' taken<br>Companies lost · '+x.ours+' friendly / '+x.theirs+' enemy',locate(x.hex),x.hex)
    }
  }
  function lands(){
@@ -221,7 +253,8 @@ const Realm=(()=>{
      group('This season')
      s.orders.forEach((o,i)=>{
        const h=o.at?+o.at.split(':')[0]:o.id
-       item(esc(Rules.actions[o.a][0]),place(h)+(o.at?' · Zone '+(+o.at.split(':')[1]+1):'')+'<br>'+o.dice.map((d,j)=>d?Rules.pools[j]+' '+d:'').filter(Boolean).join(' · ')+esc(rollNote(o.a)),locate(h)+link('drop',i,'Undo',!!s.end),h)
+       const leader=o.plan?.name||War.unit(s,o.plan?.army)?.name
+       item(esc(Rules.actions[o.a][0]+(leader?' · '+leader:'')),place(h)+(o.at?' · Zone '+(+o.at.split(':')[1]+1):'')+'<br>'+o.dice.map((d,j)=>d?Rules.pools[j]+' '+d:'').filter(Boolean).join(' · ')+esc(rollNote(o.a)),locate(h)+link('drop',i,'Undo',!!s.end),h)
      })
    }
    if(selected()==='queue')return
@@ -327,6 +360,7 @@ const Realm=(()=>{
    const button=event.target.closest('button')
    if(!button||button.disabled)return
    const d=button.dataset
+   if(Campaign.act(d))return
    if(d.view){show(d.view);return}
    if(d.roster){$('realmFilter').value=d.roster;$('realmSearch').value='';draw();$('realmList').scrollTop=0;return}
    if(d.locate!==undefined){show('');focus(+d.locate);return}
@@ -367,5 +401,5 @@ const Realm=(()=>{
    else return
    render()
  }
- return {setup,reset,refresh,rollNote,patronName,openLocal}
+ return {setup,reset,refresh,rollNote,patronName,openLocal,show}
 })()

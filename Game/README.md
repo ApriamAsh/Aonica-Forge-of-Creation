@@ -24,7 +24,7 @@ Open **Sound** for the effects volume, mute and a preview. The four local effect
 
 - **Settlements**, **Lands**, **Pops** and **Buildings** show homes, outlying claims, civilian work assignments, free slots and gathering sites. A pop working away from town is listed at the actual workplace under its home settlement.
 - **Resources** shows available stocks, forecasts through winter, named harvest goods and local liquid use. National totals do not move goods between towns.
-- **Soldiers** lists companies by location, training, health and supply. Recruit or disband here. **Orders** reviews dice commitments, lets you undo a queued order and locates unfinished projects.
+- **Soldiers** lists garrisons, field armies, war status, prisoners and the last twelve battle reports. Recruit, form armies and negotiate peace here. **Orders** reviews dice commitments, lets you undo a queued order and locates unfinished projects.
 - **Technology**, **Spells** and **Workshops** open the existing research, casting and crafting screens. Choose a working settlement before you queue an order.
 
 ### Factions
@@ -61,11 +61,32 @@ Vara Ashbloom turns heat and fuel use into food. Her miracle **Cinder grain** fe
 
 A duration includes the season in which the project completes. Unmarked defense and heating effects last that season, so time them for autumn raids or winter costs. Dice and research or crafting bonuses from active powers apply next season. National projects grant national dice and mana only once per season. Local effects apply to each eligible town. Winter forecasts count earned effects at current staffing, assuming no further orders.
 
-Some gifts use the current settlement, exploration and garrison rules while fleets, field armies and diplomacy are in development. The complete playable roster is in [gifts.js](gifts.js).
+Some gifts use the current settlement, exploration and garrison rules while fleets and broader diplomacy are in development. The complete playable roster is in [gifts.js](gifts.js).
+
+## Armies on the march
+
+1. Open **Soldiers → Recruit**. Choose Militia for a quick start. Each company takes one civilian pop and its listed equipment. Commit the season and finish any remaining recruitment progress. A new garrison can defend the town.
+2. In **Soldiers**, choose **Form army** beside a settlement. Name the army and select the ready companies you want to send. Leave some behind for local defense. You can also start from the settlement’s hex overview.
+3. Queue a muster and commit the season. It takes one success per selected company. If the roll falls short, **Continue muster** keeps the progress. **Cancel muster** releases the companies. They stay in their garrison until the muster succeeds.
+4. Select **Move / attack** or use the army automatically selected after deployment. Click an adjacent green land hex, queue the march and commit. One success moves one hex and charts its neighbors. The **Scout trail** button suggests a step toward a reachable rival. Drag or zoom as usual. **Done** ends targeting.
+5. Click a red hex to inspect its defenders. Confirm the declaration of war before queuing the first attack. You can undo it in **Orders** until you commit. The declaration takes effect even if the first assault falls short.
+6. Reserve dice between approach, assault and the participating groups. The approach requires one success and the assault requires three. Each pool earns one success per full six. With no combat dice against a defended hex, you prepare without engaging. Resume at the same target next season. Moving away or starting a different attack resets the preparation.
+7. For reinforcement, move two armies onto the same hex. Choose **Details → Merge**. To return to a garrison, march onto any friendly settlement, open **Details**, then choose **Garrison**. This returns the soldiers and their carried food. Disbanding a garrison company takes two seasons.
+
+### Battle and supply
+
+Select Military and Leadership dice for deployment and field orders. A company can belong to just one army or garrison. Each army gets one order per season. Only one assault can target a given hex per season.
+
+- **Counters.** Spears counter blades, blades counter ranged weapons, and ranged weapons counter spears. Each counter halves the target’s power once, rounded up. Mounted companies can counter two opponents. Higher-power targets take priority.
+- **Damage.** Each group multiplies its adjusted power by its successes. Both sides strike together. Defenders get two dice per group. Damage splits across enemy groups, then runs through companies in ID order. Losing at least half the side’s starting power forces a rout. Half of a fallen company dies and half is wounded. The winner takes enemy wounded and half of routing companies as prisoners. Trapped survivors surrender.
+- **Occupation.** Leave an army on the conquered hex to keep control. The original owner keeps legal title. Occupying a capital stops that nation’s expansion. After routing its forces, choose **Peace talks** in Soldiers. Eight Commerce, Culture or Leadership successes return occupied territory and prisoners and start a four-season truce.
+- **Supplies.** Each field company needs six food and two liquid levels each season, adjusted by Blood. The army draws local liquids first. Known passable land links the army to a town for food and spare matching liquids. Enemy land blocks the route unless occupied by your troops. A company carries up to two reserve rations, each costing six extra food to pack. Missing a ration halves power. A second consecutive shortage costs two HP each season. Supplied companies recover two HP per season at a friendly town. Wounded survivors recover over two supplied seasons and rejoin the civilian workforce in groups of 100.
+
+The current military system uses land routes. Oceans, lakes, glaciers and mountains block movement. Rivals expand, defend their territory and can raid neighboring towns in autumn while at war. They do not yet send independent marching armies. New worlds favor an accessible rival roughly eight land moves away. Existing worlds keep their borders.
 
 ## Land and labour
 
-Click any hex for a survey, including physical features, deposits, the local liquid mix, workplaces, staffing and orders. On your own land the overview also shows military companies and town stores. Rival rosters are unknown. Use **Map orders** to open the local orders window or **Manage zones** to reopen the cell. Each hex has ten zones. Each deposit or landmark comes with one gathering spot and two building slots. A district built on open land creates three building slots. Buildings and gathering spots share the same limit. Use the hex selector to move between claims.
+Click any hex for a survey, including physical features, deposits, the local liquid mix, workplaces, staffing and orders. On your own land the overview also shows military companies and town stores. Known rival hexes show defenders and occupation. Use **Map orders** to open the local orders window or **Manage zones** to reopen the cell. Each hex has ten zones. Each deposit or landmark comes with one gathering spot and two building slots. A district built on open land creates three building slots. Buildings and gathering spots share the same limit. Use the hex selector to move between claims.
 
 - **Gather.** Select a deposit or landmark. Use **Transfer** to move a pop from an existing job, or **+** and **−** for idle pops. Each gathering spot supports two pops. Each deposit adds its named resource to **Harvest stores** and gives the displayed economic benefit. Landmarks give their displayed benefit. Stockpile recipes and depletion are outside this prototype.
 - **Improve.** Queue an upgrade at a natural spot and commit the season. Improvements raise output through level three. Continue the same order if you need more successes. The first payment reserves the materials. Cancel to recover them.
@@ -78,7 +99,7 @@ For a quick trial on the default map, select your capital, open **Manage zones**
 
 One pop represents about 100 people. Your founding Blood sets the traits of your people. The starting site favors their habitat when one is available. The settlement and all its colonies share that Blood. Individual pop histories and mixed populations remain future work.
 
-Every hex has its own renewable supply of **water, lava, arcana, brine, oil, sap and acid**. The meter shows demand divided by available supply. A pop counts once on the hex where it works. Idle pops and soldiers count at home. No pop must draw water for the natural supply to work. A staffed well adds three water. Upgrade a source or a staffed supply building for more capacity. Different liquids cannot substitute for one another.
+Every hex has its own renewable supply of **water, lava, arcana, brine, oil, sap and acid**. The meter shows demand divided by available supply. A pop counts once on the hex where it works. Idle pops and garrison companies count at home. Field armies use their own supply rules. No pop must draw water for the natural supply to work. A staffed well adds three water. Upgrade a source or a staffed supply building for more capacity. Different liquids cannot substitute for one another.
 
 - **Priority.** The hex supplies pops, then soldiers, then staffed conversion buildings, then other buildings in zone and slot order. Converters must have all inputs. Converted output can supply local demand but cannot feed another converter in that season. A shortage pauses affected buildings. A shortage affecting civilians in winter costs a pop.
 - **Conversion.** A staffed Desalination Plant uses two brine to provide four water. An Aether Still consumes one water and one lava to provide two arcana. An unstaffed converter consumes nothing.
@@ -93,7 +114,7 @@ Open **Technology** and choose a working settlement. Select a discovery to see i
 
 - The tribe starts with Fire and two legal discoveries. With Primitive Tools and Agriculture you can build a Field immediately, or research Primitive Excavation and then Canal Irrigation. Every full six rolled on the order adds one success. Research carries across seasons and applies to all towns.
 - Choose **Buildings** for local structures. Materials and space are reserved as you work. Cancel a project to return its materials. A completed building starts working next season. Dismantle older structures before placing orders to make room. Materials spent on finished buildings are gone.
-- Choose **Soldiers** to recruit a company of 100 from one civilian pop. Leave at least one pop to run the town. Each company needs six food per season and the liquid demand of one pop at its station. Raise riding herds with a Pen. Companies support the garrison against adjacent rivals in autumn. Disbanding takes two seasons.
+- Choose **Soldiers** to recruit a company of 100 from one civilian pop. Leave at least one pop to run the town. Each company needs six food per season and the liquid demand of one pop at its station. Raise riding herds with a Pen. Stationed companies defend against hostile neighbors in autumn. Disbanding takes two seasons.
 - Your founding patron gives five mana of one nature. **Spells** require mana and a successful roll in a single season. Failed casts release the mana. Build and staff a Shrine to restore mana. Research Spirit Shrines and use **Workshops & rites** to bind more natures. Mana Vessels increase storage for stronger spells.
 - Reach a new age by discovering its first technology. Each age beyond Stone adds two Research dice and one Culture die. Every second age adds one die each for Development, Military and Commerce. Study boosts apply to the first research project. Craft boosts apply to the first build or craft in the town.
 - After the tenth winter you can continue in sandbox if a town survives. To explore late discoveries sooner, start a new world in a later age. All earlier ages are learned. For example, start in Magitek and research Mana Engines to begin work on Construct Foundries.
@@ -102,7 +123,7 @@ See [Extending the technology tree](TECHNOLOGIES.md) for the catalog format.
 
 ## Prototype boundaries
 
-The game uses the atlas generator directly. Atlas review shows hidden resources. Click a cell to inspect its deposits. Scouting determines where the tribe can act. Production bonuses, job changes, local supplies, order costs outside the core expansion sequence and rival expansion use provisional rules. Age bonuses, resource prices, garrison raids and spell effects are provisional. The game models an economy and local defense. Advanced technologies such as Terraforming act through settlement bonuses. Field armies, tactical battles, succession, a full faction trait editor and multiplayer remain future work. Start a fresh campaign to try the new zone rules. Compatibility with older saves is not guaranteed.
+The game uses the atlas generator directly. Atlas review shows hidden resources. Click a cell to inspect its deposits. Scouting determines where the tribe can act. Production bonuses, job changes, local supplies, order costs outside the core expansion sequence and rival expansion use provisional rules. Age bonuses, resource prices, garrison raids and spell effects are provisional. The game models a settlement economy, land warfare and occupation. Advanced technologies such as Terraforming act through settlement bonuses. Naval warfare, independent enemy field armies, succession, a full faction trait editor and multiplayer remain future work. Start a fresh campaign to try the new zone rules. Compatibility with older saves is not guaranteed.
 
 ## Build and tests
 
@@ -116,7 +137,8 @@ node Game/zones.test.js
 node Game/liquids.test.js
 node Game/polity.test.js
 node Game/divinity.test.js
+node Game/war.test.js
 ./Game/build.ps1 -Test
 ```
 
-Development builds write to a fresh temporary directory. Use the [release process](../Release/README.md) to create a numbered download. Test mode uses disposable saves and a local transport for the launcher's installation checks. With Playwright installed, run `node Game/ui.test.js <path-to-staged-Web/index.html>` and `node Game/realm.test.js <path-to-staged-Web/index.html>`. For the standalone atlas use `node Planet/review.js` and open Aonica-Atlas.html.
+Development builds write to a fresh temporary directory. Use the [release process](../Release/README.md) to create a numbered download. Test mode uses disposable saves and a local transport for the launcher's installation checks. With Playwright installed, run `node Game/ui.test.js <path-to-staged-Web/index.html>` and `node Game/realm.test.js <path-to-staged-Web/index.html>`. Check the military interface with `node Game/campaign.test.js <path-to-staged-Web/index.html>`. For the standalone atlas use `node Planet/review.js` and open Aonica-Atlas.html.

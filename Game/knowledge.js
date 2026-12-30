@@ -188,6 +188,7 @@ function blocked(w,s,t,p,at){
     if(!working(s,t,'B_Shrine'))return 'Build a working shrine here'
     if(s.orders.some(o=>o.a===p.id))return 'Binding already queued'
  }
+ if(p.id==='veteran'&&(t.muster||s.orders.some(o=>o.id===t.id&&o.a==='deploy')))return 'Finish the muster first'
  if(p.id==='veteran'&&!t.companies.some(c=>!c.veteran&&!c.returning&&!c.training))return 'Needs a trained non-veteran company'
  if(p.id==='repair'&&!t.damage)return 'No damaged building'
  if(!s.spent[k]&&Object.keys(p.inputs).length){
@@ -290,7 +291,7 @@ function dismantle(w,s,t,at){
  return true
 }
 function disband(s,t,c){
- if(s.end||c.returning||c.training||s.orders.some(o=>o.id===t.id&&o.a==='veteran'))return false
+ if(s.end||!t.companies.includes(c)||c.returning||c.training||t.muster?.units.includes(c.id)||s.orders.some(o=>o.id===t.id&&(o.a==='veteran'||o.a==='deploy'&&o.plan.units.includes(c.id))))return false
  c.returning=2;return true
 }
 function provision(s,t,turn,winter){
@@ -335,7 +336,7 @@ function provision(s,t,turn,winter){
 }
 function threat(w,s,t){
  if(s.turn%4!==2)return 0
- return s.rivals.some(r=>w.cells[t.id].neighbors.some(n=>r.lands.includes(n)))?4+Math.floor(s.turn/12):0
+ return s.rivals.some(r=>r.war&&!s.armies.some(a=>a.hex===r.lands[0])&&w.cells[t.id].neighbors.some(n=>r.lands.includes(n)&&!s.armies.some(a=>a.hex===n)))?4+Math.floor(s.turn/12):0
 }
 function finish(s,turn){
  for(const n of s.bound){

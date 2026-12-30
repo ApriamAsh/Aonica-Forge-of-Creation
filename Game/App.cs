@@ -73,6 +73,9 @@ static class Game {
                   document.querySelector('#nav-faith').click();
                   if(!document.querySelector('#realmPanel:modal [data-rite=miracle_Fire]'))return;
                   document.querySelector('#exitRealm').click();
+                  document.querySelector('#nav-army').click();
+                  if(!document.querySelector('#realmPanel:modal #realmTools [data-catalog]'))return;
+                  document.querySelector('#exitRealm').click();
                   document.querySelector('#localButton').click();
                   document.querySelector('#localPane:modal #queue').click();
                   document.querySelector('#leaveLocal').click();

@@ -14,7 +14,7 @@ function focus(i){
  const c=w.cells[i];id=i;cx=c.q+c.r/2;cy=c.r;zoom=38;render()
 }
 function init(world,state){
- w=world;s=state;Realm.reset()
+ w=world;s=state;Realm.reset();Campaign.clear()
  edges=new Set(w.rivers.map(e=>e.join(',')))
  focus(s.towns[0]?.id??s.owned[0])
 }
@@ -22,6 +22,10 @@ function paint(){
  if(!w)return
  const W=canvas.width=canvas.clientWidth,H=canvas.height=canvas.clientHeight
  const step=Math.sqrt(3)*zoom
+ const active=Campaign.get(),command=active&&War.pending(s,active)
+ const choices=new Set(active&&!command?w.cells[active.hex].neighbors.filter(h=>War.land(w.cells[h])):[])
+ const positions=new Map()
+ for(const a of s.armies)positions.set(a.hex,(positions.get(a.hex)||0)+a.companies.length)
  ctx.fillStyle='#08171d';ctx.fillRect(0,0,W,H)
  visible=[]
  for(const c of w.cells){
@@ -32,7 +36,10 @@ function paint(){
    const show=known.has(c.id)
    const town=s.towns.find(t=>t.id===c.id)
    const rival=s.rivals.find(r=>r.lands.includes(c.id))
-   const marker=town?(town.companies.length?'⚑':'◆'):s.owned.includes(c.id)?'♦':s.border.includes(c.id)?'◇':rival?'●':''
+   const troops=positions.get(c.id)
+   const marker=troops?'⚑':town?'◆':s.owned.includes(c.id)?'♦':s.border.includes(c.id)?'◇':rival?(rival.war?'⚔':'●'):''
+   const lit=choices.has(c.id),hostile=lit&&War.next(s,active,c.id)==='assault'
+   const selected=c.id===active?.hex,planned=c.id===command?.id
    const first=Math.ceil(((-W/2-zoom)/step-mid)/w.width)
    for(let x=W/2+step*(mid+first*w.width);x<=W+zoom;x+=step*w.width){
      visible.push({x,y,id:c.id})
@@ -43,6 +50,11 @@ function paint(){
      ctx.closePath()
      ctx.fillStyle=show?palette[c.biome]:frontier.has(c.id)?'#29434a':'#152b33'
      ctx.fill();ctx.strokeStyle=c.id===id?'#fff5b4':'#0b2029';ctx.lineWidth=c.id===id?4:.8;ctx.stroke()
+     if(lit||planned||selected||troops||show&&rival){
+       ctx.fillStyle=planned?'#ffde8a77':troops?'#123e58ad':hostile?'#a43331ac':lit?'#4ee5c03d':'#81272d77'
+       ctx.fill();ctx.strokeStyle=planned||selected?'#fff1a3':hostile?'#ff7765':lit?'#90f4d0':troops?'#8cc6ff':'#eb9780'
+       ctx.lineWidth=lit||planned||selected?3:1.75;ctx.stroke()
+     }
      if(show){
        for(const n of c.neighbors){
          if(!edges.has([Math.min(n,c.id),Math.max(n,c.id)].join(',')))continue
@@ -52,12 +64,16 @@ function paint(){
        }
      }
      if(zoom>=14||marker&&show){
-       ctx.fillStyle=show?(rival?'#ff8a71':'#ffe6a1'):'#91acb3'
+       ctx.fillStyle=show?(troops?'#fff5b1':rival?'#ffb19b':'#ffe6a1'):'#91acb3'
        ctx.font='bold '+Math.max(9,zoom*.64)+'px Georgia';ctx.textAlign='center';ctx.textBaseline='middle'
        ctx.shadowColor='#081319';ctx.shadowBlur=4
        const icon=show?marker||({Mountains:'▲',Taiga:'♠',Glacier:'✧',Ocean:'≈',Lake:'≈'}[c.biome]||(/Forest|Jungle|Rainforest/.test(c.biome)?'♠':' ')):frontier.has(c.id)?'?':''
        ctx.fillText(icon,0,0)
-       if(town&&zoom>27){ctx.font='bold 12px Segoe UI';ctx.fillText(town.name,0,zoom*.52,zoom*1.52)}
+       if(zoom>27&&show&&(town||troops||rival)){
+         ctx.font='bold 12px Segoe UI'
+         ctx.fillText(troops?troops*100+' troops':town?.name||rival.name,0,zoom*.52,zoom*1.52)
+       }
+       if(planned&&zoom>=18){ctx.fillStyle='#ffeca8';ctx.fillText('➤',0,-zoom*.53)}
      }
      ctx.restore()
    }
@@ -80,7 +96,7 @@ canvas.onpointerup=e=>{
      if(d<best){best=d;id=v.id}
    }
    render()
-   if(best<zoom){Sound.play('token');Territory.open(id)}
+   if(best<zoom){Sound.play('token');if(!Campaign.target(id))Territory.open(id)}
  }
  drag=null
 }
@@ -209,7 +225,7 @@ function render(){
    const keep=document.createElement('button');keep.textContent='Continue in sandbox'
    keep.onclick=()=>{s.end='';s.sandbox=true;render();save('auto')};$('goal').append(keep)
  }
- Realm.refresh()
+ Realm.refresh();Campaign.refresh()
  $('chronicle').innerHTML='<small>SEASON RECORD · EACH FULL SIX COUNTS AS ONE SUCCESS</small><br>'+s.log.map(escapeText).join('<br>')
  paint()
 }
@@ -245,7 +261,8 @@ if(bridge)bridge.addEventListener('message',e=>{
 $('end').onclick=()=>{
  if(s.end){Realm.openLocal();return}
  const stages=s.bound.map(n=>s.spirits[n].stage)
- Rules.settle(w,s);render();save('auto')
+ const before=s.armies.map(a=>a.id)
+ Rules.settle(w,s);save('auto');Campaign.after(before)
  const divine=s.bound.find((n,i)=>s.spirits[n].stage>stages[i]||['miracle','divine'].some(k=>s.spirits[n][k]===s.turn-1))
  const alert=s.log.find(x=>/lost a pop|entered wrath|raid breached/.test(x))
  if(divine)Sound.play('grace')
@@ -273,4 +290,5 @@ bloodMenu.onchange()
 Realm.setup()
 Academy.setup()
 Territory.setup()
+Campaign.setup()
 load('auto')

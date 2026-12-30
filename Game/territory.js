@@ -57,7 +57,7 @@ const Territory=(()=>{
     return q(e.hex)+' · '+Z.name(w,e)+' · slot '+(1+e.i)
  }
  function overview(c,liquid){
-   const rival=s.rivals.find(r=>r.lands.includes(hex))
+   const rival=s.known.includes(hex)&&War.enemy(s,hex)
    const here=Z.entries(t,hex),troops=t.id===hex?t.companies:[]
    const work=here.filter(e=>e.job).sort((a,b)=>b.job.workers-a.job.workers),stored=Object.entries(t.harvest)
    let h='<div class="row"><small>HEX '+q(hex)+' / '+(owned?'YOUR LANDS':rival?escapeText(rival.name):s.border.includes(hex)?'BORDER':'SURVEY')+'</small><button data-orders>Map orders ›</button></div>'
@@ -70,7 +70,8 @@ const Territory=(()=>{
      h+=troops.map(a=>'<p>'+K.projects[a.type].name+(a.veteran?' ★':'')+' · '+a.hp+'/'+a.max+' HP · Power '+a.power+' · '+(a.training?'Training '+a.training:a.returning?'Returning '+a.returning:a.missed?'Hungry':'Stationed')+'</p>').join('')
      const threat=hex===t.id?K.threat(w,s,t):0
      if(threat)h+='<p class="risk">Incoming raid · strength '+threat+'</p>'
-   }else h+='<p>'+(rival?'Rival territory · troop and population counts unknown.':'No stationed soldiers or resident pops.')+'</p>'
+   }else h+='<p>'+(rival?'Rival territory · civilian numbers unknown.':'No stationed soldiers or resident pops.')+'</p>'
+   h+=Campaign.cell(hex)
    h+='<h3>Buildings & gathering</h3><div class="worklist">'
    h+=work.map(e=>{
       const p=K.projects[e.job.id],site=c.sites[e.z]
@@ -102,7 +103,7 @@ const Territory=(()=>{
    if(owned){
      const inv=K.inventory(s,t),income=Rules.yieldOf(w,s,t)
      $('zoneSummary').innerHTML+='<span><b>'+Z.idle(t)+' / '+t.pop+'</b> pops idle in town</span><span>Food <b>+'+income[0]+'</b> · Timber <b>+'+income[2]+'</b></span><span>Stock　<b>'+inv.wood+'</b> wood · <b>'+inv.stone+'</b> stone</span>'
-   }else $('zoneSummary').textContent=s.rivals.some(r=>r.lands.includes(hex))?'Rival claim · local rosters unavailable':'Survey only · Claim this hex to develop zones and assign pops.'
+   }else $('zoneSummary').textContent=War.enemy(s,hex)&&s.known.includes(hex)?'Rival claim · see the garrison in Overview':'Survey only · Claim this hex to develop zones and assign pops.'
    $('landCount').textContent=open+' open · '+(10-open)+' in use'
    $('landTiles').innerHTML=zones.map((zone,i)=>{
      const e=Z.get(t,hex+':'+i+':0')
@@ -190,6 +191,7 @@ const Territory=(()=>{
    if(!btn)return
    const d=btn.dataset
    if(d.detail!==undefined){z=Number(d.detail);upgrade=null;draw();$('landDetail').scrollTop=0;return}
+   if(Campaign.act(d))return
    if(d.orders!==undefined){$('lands').close();Realm.openLocal();return}
    if(!owned||s.end)return
    if(d.raise){upgrade=upgrade===d.raise?null:d.raise;draw();$('landDetail').querySelector('.workOrder')?.scrollIntoView({block:'nearest'});return}

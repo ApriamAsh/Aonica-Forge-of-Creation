@@ -3,6 +3,7 @@ const Rules=(()=>{
 const atlas=typeof module==='undefined'?Aonica:require('../Planet/planet')
 const K=typeof module==='undefined'?Knowledge:require('./knowledge')
 const Z=K.Z,P=K.P
+const W=typeof module==='undefined'?War:require('./war')
 const seasons=['Spring','Summer','Autumn','Winter']
 const pools=[...P.spheres,'Leadership']
 const actions={
@@ -12,7 +13,8 @@ const actions={
  study:['Research irrigation',12,[3]],wood:['Cut timber',1,[0,4]]
 }
 for(const p of K.list)actions[p.id]=[p.name,p.price,p.dice]
-const land=c=>!['Ocean','Lake','Glacier','Mountains'].includes(c.biome)
+Object.assign(actions,W.actions)
+const land=W.land
 const devotion={}
 for(const n of K.natures)for(const [verb,[name,cost]] of Object.entries(P.rites)){
  const a=verb+'_'+n
@@ -46,7 +48,7 @@ function reservedFood(s,id){
 function start(settings,name='Janas',options={}){
  const blood=options.blood||'plain'
  if(!Object.hasOwn(Z.B.peoples,blood))throw Error('Choose a founding Blood')
- const world=atlas.generate(settings),[id,...others]=starts(world,blood)
+ const world=atlas.generate(settings),[id,...others]=W.camps(world,starts(world,blood))
  let rng=127
  for(const c of world.settings.seed)rng=(Math.imul(rng,31)+c.codePointAt(0))>>>0
  const state={blood,settings:world.settings,version:world.version,rng,turn:0,known:radius(world,id,1),
@@ -55,6 +57,7 @@ function start(settings,name='Janas',options={}){
  K.initialize(state,options)
  Z.init(world,state)
  P.initialize(state,K)
+ W.initialize(state)
  return {world,state}
 }
 function available(s){
@@ -86,6 +89,7 @@ function legal(w,s,id){
 }
 function queue(w,s,id,a,dice,at){
  const left=available(s)
+ if(Object.hasOwn(W.actions,a))return W.queue(w,s,id,a,dice,at,left)
  const p=K.projects[a],rite=devotion[a]
  if(rite){
    if(at!==undefined||s.end||P.blocked(s,K,rite.n,rite.verb,id)||(!P.power(rite.verb)&&id!==s.spirits[rite.n].home)||s.orders.some(o=>o.a===a))return false
@@ -121,7 +125,7 @@ function forecast(w,s,t){
      const report=K.liquidReport(s,t)
      return {key,report}
    }
-   const need=Math.max(0,(i===2?Z.B.fuel(s,t):20*t.pop)-(i===2?(K.stats(s,t).heat||0)+grace.heat:0))+remaining*t.companies.length*[6,0,0][i]
+   const need=Math.max(0,(i===2?Z.B.fuel(s,t):20*t.pop)-(i===2?(K.stats(s,t).heat||0)+grace.heat:0))+remaining*(t.companies.length*6+W.upkeep(w,s,t))*Number(i===0)
    const stock=i===2?K.inventory(s,t).wood:t[key]-(i===0?reservedFood(s,t.id):0)
    return {key,need,stock,income:income[i]+grace.next[key],balance:stock+income[i]*remaining+grace[key]-need}
  })
@@ -143,6 +147,7 @@ function settle(w,s){
  for(const t of s.towns)if(feasts.has(t.id))t.food-=10
  P.D.begin(w,s,K,turn)
  for(const {a,id,dice} of s.orders){
+   if(Object.hasOwn(W.actions,a))continue
    const t=s.towns.find(t=>t.id===id),k=key(a,id)
    const rolls=Array.from({length:dice.reduce((a,b)=>a+b,0)},()=>roll(s))
    const p=K.projects[a],extra=K.bonus(turn,t,p)
@@ -184,14 +189,19 @@ function settle(w,s){
     case 'study':s.irrigation=true;break
    }
  }
+ W.resolve(w,s,roll)
  s.orders=[]
  for(const t of s.towns){
    if(feasts.has(t.id))t.food+=10
    Z.gather(w,t)
    const [f,,l]=yieldOf(w,s,t)
    t.food+=f;t.wood+=l
+   // A resting field army can join its town's defense. Companies that
+   // already fought an assault this season cannot fight in a second battle.
+   for(const a of W.here(s,t.id))if(a.lastBattle!==s.turn)turn.towns[t.id].defense+=W.B.strength(a.companies)
    turn.towns[t.id].threat=K.threat(w,s,t)
    const heating=K.provision(s,t,turn,winter)
+   if(t.muster&&!t.muster.units.every(id=>t.companies.some(c=>c.id===id&&W.ready(c))))delete t.muster
    const fuel=Math.max(0,Z.B.fuel(s,t)-heating)
    if(winter){
      const supply=K.liquidReport(s,t)
@@ -211,11 +221,13 @@ function settle(w,s){
  K.finish(s,turn)
  P.endSeason(s,K)
  for(const rival of s.rivals){
+   W.update(s,rival)
+   if(W.here(s,rival.lands[0]).length)continue
    P.rivalTurn(s,rival)
    rival.progress+=Math.floor((roll(s)+roll(s))/6)
    if(rival.progress<7)continue
-   const target=rival.lands.flatMap(i=>w.cells[i].neighbors).find(i=>land(w.cells[i])&&!s.owned.includes(i)&&!s.border.includes(i)&&!s.rivals.some(r=>r.lands.includes(i)))
-   if(target!==undefined){rival.lands.push(target);rival.progress-=7}
+   const target=rival.lands.flatMap(i=>w.cells[i].neighbors).find(i=>land(w.cells[i])&&!s.owned.includes(i)&&!s.border.includes(i)&&!W.here(s,i).length&&!s.rivals.some(r=>r.lands.includes(i)))
+   if(target!==undefined){rival.lands.push(target);W.defend(s,rival,target);rival.progress-=7}
  }
  s.turn++
  for(const t of s.towns)t.rainfall=t.rainfall.filter(r=>r.until>s.turn)
@@ -253,11 +265,13 @@ function resume(state){
  P.validate(state,K)
  P.D.validate(state)
  K.validate(state)
+ W.initialize(state)
+ W.validate(world,state)
  Z.validate(world,state,K.projects)
  const orders=state.orders
  state.orders=[]
  for(const o of orders){
-   if(queue(world,state,o.id,o.a,o.dice,o.at))continue
+   if(queue(world,state,o.id,o.a,o.dice,o.plan??o.at))continue
    // The player can unstaff a holy site after queuing a rite. Leave earned
    // progress in place and release this season's dice just as settlement does.
    const d=devotion[o.a]
@@ -269,6 +283,6 @@ function resume(state){
  }
  return {world,state}
 }
-return {start,resume,queue,undo,available,legal,settle,actions,pools,seasons,key,devotion,cost,yieldOf,land,forecast}
+return {W,start,resume,queue,undo,available,legal,settle,actions,pools,seasons,key,devotion,cost,yieldOf,land,forecast}
 })()
 if(typeof module!=='undefined')module.exports=Rules

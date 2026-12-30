@@ -256,3 +256,44 @@ dialog::backdrop{background:#0412179c;backdrop-filter:blur(3px)}
 .godPath span{font:13px Georgia;min-width:40px;text-align:center;padding:3px;border:1px solid #405456;color:#93aaa9;border-radius:4px}
 .godPath .lit,#screen[aria-pressed=true]{color:#ffdc95;border-color:#967e50;background:#394137}
 #screen{font:16px 'Segoe UI Symbol';padding:7px 10px}
+/* Field commands */
+#armyStrip:not([hidden]){position:fixed;left:50%;bottom:78px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 10px;color:#c5ded8;background:linear-gradient(125deg,#183a3e,#101f28);border:1px solid #86764f;border-radius:9px;box-shadow:0 10px 24px #0006;white-space:nowrap;max-width:96vw}
+#armyDetails{overflow:hidden;text-overflow:ellipsis;max-width:255px;font-weight:600;color:#ffdc94}
+#followTrail{color:#bcead4;border-color:#62978c}
+#armyStrip:not([hidden])~#notice:not(:empty){bottom:146px}
+.mapOnly #armyStrip:not([hidden]){display:none}
+#field{padding:0;width:min(760px,94vw);max-height:92dvh;border-color:#90774b;overflow:hidden;box-shadow:0 18px 70px #000b}
+#field[open]{display:flex;flex-direction:column}
+#field .realmHead,#fieldBody,.warFooter{padding:16px 22px}
+#fieldBody{overflow:auto;min-height:0}
+#fieldBody>p{margin:12px 0}
+#fieldBody label{font-size:13px}
+#armyName{padding:9px 12px;font:18px Georgia}
+.warUnit,.warFooter,.fieldRow,.warPools,.warSplit{display:flex;align-items:center;gap:12px}
+.fieldRow,.warFooter{justify-content:space-between}
+.fieldRow{margin:10px 0;padding:10px;background:#19353b;border-radius:7px}
+.fieldRow button,.warFooter button{flex-shrink:0}
+#warSubmit,#musterTotal,#splitNote{font-weight:600}
+#warSubmit{background:var(--gold);color:#18262a;border-color:#f5da99;padding:9px 16px}
+.warFooter{background:#102026;border-top:1px solid #425351}
+#warMessage{color:#ffc19d}
+.warUnit{padding:10px 0;border-bottom:1px solid #345053;flex-wrap:wrap}
+.warUnit span{margin-left:auto;color:#b1d3cb;font-size:13px}
+.warUnit strong{color:#f7ecd5;font-size:15px}
+.enlist{cursor:pointer;background:#182e33;padding:11px 16px}
+.enlist:has(input:checked){background:#214342}
+#field input[type=checkbox]{display:inline;width:18px;height:18px;margin:0;accent-color:#e4be7e;vertical-align:middle}
+.warPools,.warSplit{margin-top:14px;align-items:end}
+.warPools label,.warSplit label{flex:1}
+#field input[type=number]{width:100%;font-size:16px;padding:5px 10px}
+#field input:disabled{opacity:.42}
+#field .declare{display:block;color:#ffbe9b;background:#482d27;padding:10px 14px;border:1px solid #93533f;border-radius:5px;margin:10px 0;font-weight:600}
+#field .declare input{margin-right:7px}
+.opponents{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.force{border-top:2px solid #76b8a2;background:#0d2026;padding:10px 14px}
+.force:last-child:not(:first-child){border-color:#e38a71}
+.force small{text-transform:uppercase;letter-spacing:1.6px}
+.force h3{margin-top:6px}
+.force .warUnit{gap:4px;padding-block:6px}
+#musterTotal,#splitNote{padding:10px 0 2px;color:#edce90}
+@media(max-height:740px){#field .realmHead,#fieldBody,.warFooter{padding:10px 16px}#field .force{padding:7px 12px}.warPools,.warSplit{margin-top:9px}#field .warUnit{padding:5px}}

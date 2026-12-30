@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.4.3",
-    "buildId": "game-v0.4.3+7072831b3c50433993dffe1b5deaaca2",
-    "notes": "Gifts of the Forty-Eight. Each spirit has a blessing, an awakened miracle and a divine power at godhood. The map fills the window. Open commands in pop-ups, press M for map only or F11 for full screen. Sound effects include volume and mute controls.",
-    "size": 439625,
-    "digest": "sha256:f0e483ce6ff748a57a775e7661b6de95080423e973fc477fdb755ab2fa4b5f40"
+    "version": "0.4.4",
+    "buildId": "game-v0.4.4+995dc5034e634f7d9950b67259b3865a",
+    "notes": "Armies on the March. Form named armies from ready garrison companies, march on the world map, declare war and assault rival lands. Includes supply lines, battle reports, occupation, prisoners and peace talks. Open Soldiers to begin.",
+    "size": 455487,
+    "digest": "sha256:84e7d79754703aaaddb47e361190b7f82085a1ff7c11b91857b5747438db373f"
   },
   "launcher": {
     "version": "0.1.2",
