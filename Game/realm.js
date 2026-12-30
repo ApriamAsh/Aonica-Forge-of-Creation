@@ -32,7 +32,7 @@ const Realm=(()=>{
  const rollNote=a=>P.modifiers(s,a).map(x=>' · '+x.name+' '+(x.value>0?'+2':'−2')+' to roll').join('')
  const selected=()=>String($('realmFilter').value)
  const towns=()=>s.towns.filter(t=>!selected()||String(t.id)===selected())
- let panel='',records=[],heading=''
+ let panel='',records=[],heading='',origin=null
  const item=(title,detail,buttons='',hex=null,risk=false)=>records.push({heading,title,detail,buttons,hex,risk})
  const group=title=>{heading=title}
  const tools=html=>$('realmTools').innerHTML=html
@@ -50,27 +50,29 @@ const Realm=(()=>{
    $('realmSearch').oninput=()=>{list();$('realmList').scrollTop=0}
    $('exitRealm').onclick=()=>show('')
    $('realmPanel').onclick=act
-   document.addEventListener('keydown',e=>{
-     if(e.key==='Escape'&&panel&&!document.querySelector('dialog[open]')){
-       if(document.activeElement===$('realmSearch')&&$('realmSearch').value)return
-       show('')
-     }
-   })
+   $('realmPanel').oncancel=()=>{panel='';refresh()}
+   $('realmPanel').onchange=e=>{
+     if(e.target.id==='ritualOrigin'){origin=+e.target.value;draw()}
+   }
  }
  function reset(){
    panel=''
-   $('localPane').hidden=false;$('realmPanel').hidden=true
+   $('localPane').close();$('realmPanel').close()
+ }
+ function openLocal(){
+   reset();refresh()
+   $('localPane').showModal()
+   $('localPane').scrollTop=0
+   document.querySelector('.localBody').scrollTop=0
  }
  function show(key){
-   reset();panel=key
-   if(key){
-     $('localPane').hidden=true;$('realmPanel').hidden=false
-     $('realmTitle').textContent=menu[key][0]
-     $('realmSearch').value='';$('realmFilter').replaceChildren()
-   }
-   refresh();paint()
+   if(!key){reset();refresh();return}
+   panel=key;origin=home()?.id
+   $('realmTitle').textContent=menu[key][0]
+   $('realmSearch').value='';$('realmFilter').replaceChildren()
+   refresh()
+   if(!$('realmPanel').open)$('realmPanel').showModal()
    $('realmList').scrollTop=0
-   if(!key)$('localPane').scrollTop=0
  }
  function refresh(){
    const age=K.ages[K.ageOf(s)]
@@ -251,10 +253,30 @@ const Realm=(()=>{
      for(const h of nation.lands.filter(i=>known.has(i)))item(esc(w.cells[h].biome),'Known rival claim',locate(h),h)
    }
  }
+ function ritual(n,a,verb,town){
+   const code=verb+'_'+n,[label,cost,favor]=P.rites[verb]
+   const power=P.power(verb)?Gifts[a.patron][verb]:null
+   const target=power?P.pending(s,n,verb)??town.id:a.home
+   const why=P.blocked(s,K,n,verb,target)
+   const queued=s.orders.findIndex(o=>o.a===code),left=Rules.available(s)
+   const progress=s.progress[Rules.key(code,target)]||0
+   const count=(kind,i)=>'<label class="riteDice">'+kind+'<input aria-label="'+kind+' dice for '+label+' '+n+'" data-'+kind.toLowerCase()+'="'+code+'" type="number" min="0" max="'+left[i]+'" value="'+(i===2?left[i]:0)+'"></label>'
+   const dice=left[2]+left[5],can=dice&&!why&&!s.end
+   const title=power?'<i class="rank">'+(verb==='miracle'?'II　Miracle':'V　Divine power')+'</i>'+esc(power.name):label
+   const effect=power?Divinity.describe(power)+'<br>':''
+   const subject=power?(power.all?'Nation':place(target))+' · '+(verb==='miracle'?'Once per season':'Once per year')+'<br>':''
+   const price=progress+' / '+cost+' successes · '+(favor?favor+' favor':'+1 favor per rite, +1 growth per season')
+   const buttons=queued>=0?link('drop',queued,'Undo'):
+       (can?count('Culture',2)+count('Leadership',5):'')+
+       link('rite',code,why?'Locked':dice?'Queue':'No dice',!can)+
+       (progress&&!s.end?link('abandon',code,'Cancel project'):'')
+   item(title,effect+subject+price+esc(rollNote(code))+(why?'<br><b>'+why+'</b>':''),buttons)
+ }
  function faith(){
-   const filter=selected(),town=home(),bound=s.bound
-   summary('<b>'+bound.length+'</b> bound '+(bound.length===1?'nature':'natures')+' · <b>'+bound.filter(n=>s.spirits[n].stage===4).length+'</b> gods · '+K.patrons.length+' spirits<br>Offerings from '+esc(town?.name||'no settlement')+' · Culture rites use available dice.')
-   tools(project('X',town?.id,'Spells')+project('B',town?.id,'Shrine','B_Shrine')+project('B',town?.id,'Temple','B_Temple')+link('roster','all','All spirits'))
+   const filter=selected(),town=s.towns.find(t=>t.id===origin)||home(),bound=s.bound
+   summary('<b>'+bound.length+'</b> bound '+(bound.length===1?'nature':'natures')+' · <b>'+bound.filter(n=>s.spirits[n].stage===4).length+'</b>'+(bound.filter(n=>s.spirits[n].stage===4).length===1?' god':' gods')+' · '+K.patrons.length+' spirits<br>Offerings from '+esc(town?.name||'no settlement')+' · Use Culture or Leadership dice. Unfinished rites keep their progress and hold favor.')
+   const target=town?'<label>Settlement <select id="ritualOrigin">'+s.towns.map(t=>'<option value="'+t.id+'"'+(t===town?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>':''
+   tools(target+project('X',town?.id,'Spells')+project('B',town?.id,'Shrine','B_Shrine')+project('B',town?.id,'Temple','B_Temple')+link('roster','all','All spirits'))
    for(const n of K.natures){
      if(filter&&filter!=='all'&&n!==filter)continue
      const a=s.spirits[n]
@@ -264,9 +286,20 @@ const Realm=(()=>{
        const m=K.manaInfo(s,n),p=P.sites(s,K,a)
        const rate=m.rate+sum(s.towns,t=>Z.yields(w,s,t).mana||0)
        const title=a.stage===4?K.patrons[a.patron]:'Divine title · '+P.titles[a.patron]
+       const path='<span class="godPath">'+['I','II','III','IV','V'].map((v,i)=>'<span class="'+(a.stage>=i?'lit':'')+'" title="'+P.stages[i]+' · '+[0,8,24,48,80][i]+' growth">'+v+'</span>').join('')+'</span>'
        const next=['Reach 8 growth','Reach 24 growth, staff a home shrine and consecrate','48 growth, two holy sites on different hexes and two fulfilled requests','80 growth, three fulfilled requests and a staffed temple','Ascension complete'][a.stage]
-       item(esc(patronName(n)),esc(title)+'<br>'+P.stages[a.stage]+' · '+a.growth+' / 80 growth · '+a.favor+' / 20 favor<br>Mana '+m.stock+' / '+m.cap+' · +'+rate+' per season · '+m.held+' held<br>'+p.count+' holy sites · '+a.fulfilled+' requests met<br>'+next+(a.wrath?'<br>Wrath · '+a.wrath+' seasons':''),locate(a.home)+zones(a.home),a.home,!!a.wrath)
+       item(esc(patronName(n)),esc(title)+path+P.stages[a.stage]+' · '+a.growth+' / 80 growth · '+a.favor+' / 20 favor · '+P.held(s,n)+' held<br>Mana '+m.stock+' / '+m.cap+' · +'+rate+' per season · '+m.held+' held<br>'+p.count+' holy sites · '+a.fulfilled+' requests met<br>'+next+(a.wrath?'<br>Wrath · '+a.wrath+' seasons':''),locate(a.home)+zones(a.home),a.home,!!a.wrath)
        if(town){
+         const base=Divinity.activity(w,s,town,K)
+         const b=Divinity.blessing(s,K,a,town,base)
+         const status=a.wrath?'Wrath':a.idle>=2?'Dormant · worship or give an offering':!b.pct?'Outside blessing range':'Active'
+         const reach=a.stage===4?'Nationwide':a.stage>=2?'Home and staffed shrine towns':'Home settlement'
+         item('<i class="rank">I　Blessing · '+status+'</i>'+b.name,
+           (b.pct>0?'+':'')+b.pct+'% · '+Divinity.name(b)+' · '+reach+'<br>'+esc(town.name)+' · base '+base[b.basis]+' · '+(b.amount>0?'+':'')+b.amount+' this season · '+b.carry+' / 100 carried forward'+(a.idle===1&&!a.wrath?'<br><b>Give an offering or worship this season to keep this blessing active.</b>':''))
+         for(const v of ['miracle','divine'])ritual(n,a,v,town)
+         for(const x of s.boons||[])if(x.n===n&&x.until>s.turn)item(Gifts[a.patron][x.verb].name+' · ongoing',(x.until-s.turn)+' seasons remaining · '+(x.all?'Nation':place(x.id)))
+         group(n+' · Devotion')
+         for(const v of ['worship',...(a.stage===1?['consecrate']:a.stage===3?['ascend']:[])])ritual(n,a,v,town)
          const g=P.gift(s,K,n,town)
          item('Offering','Once per season · +2 growth<br>Favored gift · '+esc(P.offerings[a.patron]),link('offer',n,'Give 4 '+g.item,!g.ok))
          if(a.ask){
@@ -275,21 +308,18 @@ const Realm=(()=>{
            item('Annual request',req.paid+' / '+req.amount+' '+esc(why)+' by winter · +4 growth and +2 favor. A broken promise causes wrath.',
              !req.accepted?link('promise',n,'Accept',!!s.end):req.paid>=req.amount?'<b>Fulfilled</b>':req.prayers?'Accepted':link('pledge',n,'Deliver',!pledge.ok))
          }
-         for(const verb of ['worship',...(a.stage===1?['consecrate']:a.stage===3?['ascend']:[])]){
-           const code=verb+'_'+n,key=Rules.key(code,a.home),[label,cost,favor]=P.rites[verb]
-           const why=P.blocked(s,K,n,verb),queued=s.orders.findIndex(o=>o.a===code)
-           const dice=Rules.available(s)[2]
-           const picker='<label class="riteDice">Culture<input aria-label="Culture dice for '+label+' '+n+'" data-rite-count="'+code+'" type="number" min="1" max="'+dice+'" value="'+dice+'"></label>'
-           item(label,(s.progress[key]||0)+' / '+cost+' successes · '+(favor?favor+' favor':'+1 favor per rite, +1 growth per season')+esc(rollNote(code))+(why?'<br>'+why:''),
-             queued>=0?link('drop',queued,'Undo'):(dice&&!why&&!s.end?picker:'')+link('rite',code,dice?'Queue':'No dice',!!why||!!s.end||!dice))
-         }
        }
      }
+     if(filter)group(n+' · Other spirits')
      if(filter)K.patrons.forEach((name,i)=>{
        if(K.natures[P.natureIndex(i)]!==n||i===a?.patron)return
        const busy=s.orders.some(o=>o.a==='bind_'+n)||Object.values(s.spent).some(h=>h.project==='bind_'+n)
        const action=a?'':s.candidates[n]===i?project('O',town?.id,'Bind '+n,'bind_'+n):link('choose',i,'Choose',busy||!!s.end)
-       item(esc(name),esc(P.titles[i])+' · '+esc(P.offerings[i]),action)
+       const {blessing:b,miracle:m,divine:d}=Gifts[i]
+       item(esc(name),esc(P.titles[i])+' · '+esc(P.offerings[i])+
+         '<br><b>I · '+b.name+'</b>　'+Divinity.name(b)+
+         '<br><b>II · '+m.name+'</b>　'+Divinity.describe(m)+
+         '<br><b>V · '+d.name+'</b>　'+Divinity.describe(d),action)
      })
    }
  }
@@ -299,8 +329,8 @@ const Realm=(()=>{
    const d=button.dataset
    if(d.view){show(d.view);return}
    if(d.roster){$('realmFilter').value=d.roster;$('realmSearch').value='';draw();$('realmList').scrollTop=0;return}
-   if(d.locate!==undefined){focus(+d.locate);return}
-   if(d.map!==undefined){show('');focus(+d.map);return}
+   if(d.locate!==undefined){show('');focus(+d.locate);return}
+   if(d.map!==undefined){show('');focus(+d.map);openLocal();return}
    if(d.site){const [h,z]=d.site.split(':').map(Number);focus(h);Territory.open(h,z);return}
    if(d.catalog){
      const [kind,h,p]=d.catalog.split(':')
@@ -320,16 +350,22 @@ const Realm=(()=>{
      K.disband(s,t,t.companies.find(x=>x.id===c))
    }else if(d.choose!==undefined){
      s.candidates[K.natures[P.natureIndex(+d.choose)]]=+d.choose
+   }else if(d.abandon){
+     const {n,verb}=Rules.devotion[d.abandon]
+     if(confirm('Release the reserved favor and discard progress on this project?'))P.abandon(s,n,verb)
    }else if(d.rite){
-     const a=s.spirits[Rules.devotion[d.rite].n]
-     const input=$('realmList').querySelector('[data-rite-count="'+d.rite+'"]')
-     if(!input.reportValidity()||!Rules.queue(w,s,a.home,d.rite,[0,0,+input.value,0,0,0])){
-       $('notice').textContent='Choose available Culture dice.';return
+     const {n,verb}=Rules.devotion[d.rite],a=s.spirits[n]
+     const inputs=['culture','leadership'].map(key=>$('realmList').querySelector('[data-'+key+'="'+d.rite+'"]'))
+     const target=P.power(verb)?P.pending(s,n,verb)??origin:a.home
+     if(!inputs.every(x=>x.reportValidity()))return
+     if(!Rules.queue(w,s,target,d.rite,[0,0,+inputs[0].value,0,0,+inputs[1].value])){
+       inputs[0].setCustomValidity('Choose at least one available die.')
+       inputs[0].reportValidity();inputs[0].setCustomValidity('');return
      }
-   }else if(d.offer||d.pledge)P.offer(s,K,d.offer||d.pledge,home(),!!d.pledge)
+   }else if(d.offer||d.pledge)P.offer(s,K,d.offer||d.pledge,s.towns.find(t=>t.id===origin)||home(),!!d.pledge)
    else if(d.promise)s.spirits[d.promise].ask.accepted=true
    else return
    render()
  }
- return {setup,reset,refresh,rollNote,patronName}
+ return {setup,reset,refresh,rollNote,patronName,openLocal}
 })()

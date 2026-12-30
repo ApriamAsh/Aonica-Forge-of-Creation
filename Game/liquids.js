@@ -26,7 +26,7 @@ const Liquids=(()=>{
    const lines={},dry=new Set(),pending=[],converters=[],running=new Set()
    for(const kind of Object.keys(names)){
      const base=c.liquids[kind]||0,rate=rates[kind]||0
-     const bonus=kind==='water'?Number(s.irrigation)+(home?t.rainfall.reduce((v,r)=>v+(r.until>s.turn?r.n:0),0):0):0
+     const bonus=kind==='water'?Number(s.irrigation)+(home?(t.spring||0)+t.rainfall.reduce((v,r)=>v+(r.until>s.turn?r.n:0),0):0):0
      lines[kind]={kind,base,rate,bonus,staffed:0,converted:0,conversion:0,pops:round(people*rate),companies:round(companies*rate),buildings:0,level:base+bonus}
    }
    for(const e of local){

@@ -2,6 +2,7 @@
 // Stable founding IDs 0–31 follow the Spirits roster. Additional patrons are appended
 // in pairs for each of the same eight natures to preserve existing worlds.
 const Polity=(()=>{
+ const D=typeof module==='undefined'?Divinity:require('./divinity')
  const additions=["Eyla Rainweaver","Gann of the Tides","Ysra Deepstone","Toll of the Cairns","Mela Sunroot","Boro Mossback","Vara Ashbloom","Torren Emberwright","Ena Dawnwing","Osric of the Beacon","Sev of the Moths","Iri Duskweaver","Neris Spellglass","Fenn Runefinger","Rath of the Hush","Vale the Unbinder"]
  const titles=["Mother of the Delta","Keeper of the Last Crossing","Queen of Hidden Springs","Admiral of the Drowned","Lord of the Deep Veins","Mother of Citadels","Warden of the Long Road","Sovereign of the Black Soil","Lady of a Thousand Orchards","Father of the Horned Hosts","Mercy of the Living","Keeper of the Underforest","Master of the First Forge","Queen of Blades","Builder of the Sun Palace","Sovereign of Noon","Eye of the Horizon","Keeper of the Sun Archive","Witness of Treaties","Judge of the Golden Court","Sovereign of Secrets","Guardian of the Quiet Dead","Lord of the Long Night","Mistress of Echoes","Weaver of the Eight Currents","Maker of Doors","Mistress of Living Script","Navigator of Heaven","Breaker of Chains","Judge of False Shapes","Warden of the Sealed Gate","Keeper of Silence","Lady of the Monsoon","Judge of the Tidal Gates","Regent of the Mountain Halls","Keeper of the First Wall","Matron of the Thousand Seeds","Steward of the Green Roads","Dame of the Burning Fields","Lord of the Lava Forges","Herald of the Unsetting Sun","Guardian of the Daystar","Prince of the Starless Court","Keeper of Lost Names","Queen of the Glass Sea","Architect of Dreams","Sentinel of the Silent March","Breaker of False Oaths"]
  const offerings=["Fish","Wood","Clay","Salt","Stone","Clay","Wood","Grain","Fruit","Fodder","Medical herbs or mushrooms","Edible Mushrooms","Wood","Metal","Clay","Salt","Grain","Crude Oil","Dyes","Copper","Hides","Incense","Meat","Fish","Crystal","Fibres","Crude Tablets","Glass","Salt","Glass","Stone","Pottery","Grain","Fish","Stone","Clay","Fruit","Wood","Grain","Metal","Glass","Wood","Hides","Dyes","Crystal","Stone","Salt","Wood"]
@@ -106,7 +107,7 @@ const Polity=(()=>{
      const match=i=>Number.isInteger(i)&&!!K.patrons[i]&&K.natures[natureIndex(i)]===n
      if(!match(s.candidates[n])||!!a!==s.bound.includes(n))throw Error('Invalid attunement')
      if(a&&(!match(a.patron)||!s.owned.includes(a.home)||![a.stage,a.growth,a.favor,a.fulfilled,a.wrath].every(x=>Number.isInteger(x)&&x>=0)||
-        a.stage>4||a.growth>80||a.favor>20||a.wrath>2))throw Error('Invalid spirit')
+        a.stage>4||a.growth>80||a.favor>20||a.wrath>2||held(s,n)>a.favor))throw Error('Invalid spirit')
    }
  }
  function sites(s,K,a){
@@ -121,11 +122,40 @@ const Polity=(()=>{
    }
    return {home:active.includes(a.home),count:new Set(active).size,temple:temples.length>0}
  }
- const rites={worship:['Worship',2,0],consecrate:['Consecrate',10,3],ascend:['Ascend',40,10]}
- function blocked(s,K,n,verb){
+ const rites={worship:['Worship',2,0],consecrate:['Consecrate',10,3],ascend:['Ascend',40,10],miracle:['Miracle',4,2],divine:['Divine power',10,5]}
+ const power=verb=>verb==='miracle'||verb==='divine'
+ function pending(s,n,verb){
+   const code=verb+'_'+n
+   const queued=s.orders.find(o=>o.a===code)
+   if(queued)return queued.id
+   const k=Object.keys(s.progress).find(k=>s.progress[k]&&k.startsWith(code+':'))
+   return k===undefined?null:+k.split(':')[1]
+ }
+ function held(s,n,except){
+   return Object.keys(rites).reduce((v,k)=>v+(k!==except&&rites[k][2]&&pending(s,n,k)!==null?rites[k][2]:0),0)
+ }
+ function abandon(s,n,verb){
+   const id=pending(s,n,verb),code=verb+'_'+n
+   if(s.end||id===null||!Object.hasOwn(rites,verb)||s.orders.some(o=>o.a===code))return false
+   delete s.progress[code+':'+id]
+   return true
+ }
+ function blocked(s,K,n,verb,id){
    const a=s.spirits[n]
    if(!a)return 'Bind this nature first'
    if(verb==='worship')return ''
+   const need=rites[verb][2],free=a.favor-held(s,n,verb)
+   const cost=free<need?'Needs '+need+' available favor':''
+   if(power(verb)){
+     const active=pending(s,n,verb)
+     if(a.stage<(verb==='miracle'?1:4))return verb==='miracle'?'Awakens at 8 growth':'Requires godhood'
+     if(a.wrath)return 'Blocked by wrath'
+     if(verb==='divine'&&Math.floor(a.divine/4)===Math.floor(s.turn/4))return 'Returns next spring'
+     if(verb==='miracle'&&a.miracle===s.turn)return 'Returns next season'
+     if(active!==null&&active!==id)return 'Finish or cancel the existing project'
+     if(!D.covers(s,K,a,s.towns.find(t=>t.id===id),true))return 'Choose a covered settlement'
+     return cost
+   }
    const places=sites(s,K,a)
    if(verb==='consecrate'){
      if(a.stage!==1||a.growth<24)return 'Needs an awakened spirit with 24 growth'
@@ -134,7 +164,7 @@ const Polity=(()=>{
      if(a.stage!==3||a.growth<80||a.fulfilled<3)return 'Needs a greater spirit, 80 growth and three fulfilled requests'
      if(!places.temple)return 'Staff a temple'
    }
-   return a.favor<rites[verb][2]?'Needs '+rites[verb][2]+' favor':''
+   return cost
  }
  function complete(s,n,verb,repeats=1){
    const a=s.spirits[n]
@@ -143,7 +173,7 @@ const Polity=(()=>{
      if(a.lastPrayer!==s.turn)a.growth=Math.min(80,a.growth+1)
      a.lastPrayer=s.turn
      if(a.ask?.accepted&&a.ask.prayers)a.ask.paid=Math.min(a.ask.amount,a.ask.paid+repeats)
-   }else{a.favor-=rites[verb][2];a.stage++;a.advanced=s.turn}
+   }else{a.favor-=rites[verb][2];if(!power(verb)){a.stage++;a.advanced=s.turn}}
  }
  function gift(s,K,n,t,pledge=false){
    const a=s.spirits[n],item=offerings[a.patron],amount=pledge?a.ask?.amount:4
@@ -160,13 +190,14 @@ const Polity=(()=>{
    if(!g.ok)return false
    g.stock[g.item]-=g.amount
    if(pledge)a.ask.paid=g.amount
-   else{a.lastGift=s.turn;a.growth=Math.min(80,a.growth+2)}
+   else{a.lastGift=s.turn;a.idle=0;a.growth=Math.min(80,a.growth+2)}
    return true
  }
  function endSeason(s,K){
    initialize(s,K)
    for(const n of s.bound){
      const a=s.spirits[n],p=sites(s,K,a)
+     a.idle=a.lastGift===s.turn||a.lastPrayer===s.turn||a.advanced===s.turn?0:Math.min(2,(a.idle||0)+1)
      if(a.wrath)a.wrath--
      if(p.count)a.growth=Math.min(80,a.growth+1)
      if(s.turn%4===3&&a.ask?.accepted){
@@ -174,7 +205,7 @@ const Polity=(()=>{
          a.growth=Math.min(80,a.growth+4);a.favor=Math.min(20,a.favor+2);a.fulfilled++
          s.log.push(K.patrons[a.patron]+' rewarded a fulfilled promise.')
        }else{
-         const reserve=['consecrate','ascend'].reduce((v,k)=>s.progress[k+'_'+n+':'+a.home]?rites[k][2]:v,0)
+         const reserve=held(s,n)
          a.favor=Math.max(reserve,a.favor-2);a.wrath=2
          s.log.push(K.patrons[a.patron]+' entered wrath for two seasons.')
        }
@@ -188,7 +219,7 @@ const Polity=(()=>{
    }
  }
  const manaBonus=a=>a&&!a.wrath?[0,1,2,3,5][a.stage]:0
- return {spheres,traits,temperaments,request,mission,respond,rivalTurn,modifiers,bonus,initialize,validate,
+ return {D,power,held,pending,abandon,spheres,traits,temperaments,request,mission,respond,rivalTurn,modifiers,bonus,initialize,validate,
    additions,titles,offerings,natureIndex,stages,rites,blocked,complete,offer,gift,sites,endSeason,awaken,manaBonus}
 })()
 if(typeof module!=='undefined')module.exports=Polity

@@ -16,7 +16,11 @@ The desktop game resumes the latest autosave. **Save** and **Load** use a separa
 
 ## Governing from the map
 
-Use the twelve buttons above the world map. Select the same button again, choose **Map ×** or press Escape to return to local orders. In a list, choose a coordinate to center the map or a zone to open the workplace. Search within a list and use the settlement filter to narrow the results.
+The map fills the game window. Each of the twelve commands at the top opens a separate window over the map. Press **Esc** to return one level. Choose coordinates to close a list and center the map, or a zone to open the workplace. Search within a list and use the settlement filter to narrow the results.
+
+Press **F11** to toggle full screen. Press **M** or choose **Map only** to hide the controls. Press **M** again to restore them. The bottom strip shows the selected hex. **Map orders** opens its actions and the campaign objective. **Record** shows the last season’s rolls, gifts, raids and shortages. **Commit season** resolves all queued orders.
+
+Open **Sound** for the effects volume, mute and a preview. The four local effects cover selection, opening a window, rolling dice and divine events. The volume is stored on this device for the current game build.
 
 - **Settlements**, **Lands**, **Pops** and **Buildings** show homes, outlying claims, civilian work assignments, free slots and gathering sites. A pop working away from town is listed at the actual workplace under its home settlement.
 - **Resources** shows available stocks, forecasts through winter, named harvest goods and local liquid use. National totals do not move goods between towns.
@@ -37,11 +41,31 @@ Choose one of 48 founding spirits. In **All spirits**, pick a candidate for an u
 - Worship costs two Culture successes per rite. A large roll can complete multiple rites. Gain one favor per rite and one growth for the first rite of the season. Unfinished orders carry over.
 - At eight growth, a spirit awakens. Spring requests alternate between goods and worship. Accept a request to make a promise. Fulfill it by winter for four growth and two favor. Defaulting costs two free favor and triggers two seasons of wrath. Ignore an unaccepted request without penalty.
 - At 24 growth, staff a home shrine and consecrate the spirit for ten successes and three favor. At 48 growth, two staffed holy hexes and two fulfilled promises unlock the greater spirit stage.
-- At 80 growth, meet three requests in total and staff a temple. Ascension costs 40 successes and ten favor. The spirit takes its divine title. Each stage adds 0, 1, 2, 3 or 5 to mana capacity and seasonal mana, suspended during wrath. Individual miracles and divine powers remain future work.
+- At 80 growth, meet three requests in total and staff a temple. Ascension costs 40 successes and ten favor. The spirit takes its divine title. Each stage adds 0, 1, 2, 3 or 5 to mana capacity and seasonal mana, suspended during wrath.
+
+### Blessings, miracles and divine powers
+
+Every patron has three distinct gifts. Choose **Gods & spirits** and then **All spirits** to compare the 48 paths before binding another nature. Use the settlement selector to choose the source of offerings and the target of new local powers. An unfinished project keeps its original target.
+
+| Gift | Unlock | Cost | Reach |
+| --- | --- | --- | --- |
+| Blessing | I · founding or binding | Passive | Home, then settlements with staffed holy sites at III, then nationwide at V |
+| Miracle | II · 8 growth | 4 successes and 2 favor | Within blessing range through III, any settlement from IV. Once per season |
+| Divine power | V · godhood | 10 successes and 5 favor | One town or the whole nation, once per calendar year |
+
+Use Culture dice, Leadership dice or both. **Queue** reserves favor. **Undo** releases this season’s dice. Projects with progress hold their favor until completion or **Cancel project**. You can resume in a later season. Completing a power spends its favor and starts its cooldown. A new stage takes effect next season.
+
+The blessing rate rises from 2% to 4%, 6%, 10% and 20%. The spirit window shows the local activity that feeds it and the resulting benefit. Each town includes its outlying workplaces. Fractions carry forward. For instance, 50 fishing yield earns one extra food under Nara at stage I and ten at stage V. Two seasons without an offering or worship put the blessing to sleep. A new offering or completed worship wakes it. Wrath reverses the blessing and blocks active powers for two seasons.
+
+Vara Ashbloom turns heat and fuel use into food. Her miracle **Cinder grain** feeds one town and reduces fuel demand. When she becomes the Dame of the Burning Fields, **Orchard of Flame** feeds the nation for two seasons. Vessa’s **Deep Well** gives one settlement five permanent water. Orryx’s **Star Atlas** charts five rings of hexes and identifies deposits.
+
+A duration includes the season in which the project completes. Unmarked defense and heating effects last that season, so time them for autumn raids or winter costs. Dice and research or crafting bonuses from active powers apply next season. National projects grant national dice and mana only once per season. Local effects apply to each eligible town. Winter forecasts count earned effects at current staffing, assuming no further orders.
+
+Some gifts use the current settlement, exploration and garrison rules while fleets, field armies and diplomacy are in development. The complete playable roster is in [gifts.js](gifts.js).
 
 ## Land and labour
 
-Click any hex for a survey, including physical features, deposits, the local liquid mix, workplaces, staffing and orders. On your own land the overview also shows military companies and town stores. Rival rosters are unknown. Use **Map orders** to return to the action panel or **Manage zones** to reopen the cell. Each hex has ten zones. Each deposit or landmark comes with one gathering spot and two building slots. A district built on open land creates three building slots. Buildings and gathering spots share the same limit. Use the hex selector to move between claims.
+Click any hex for a survey, including physical features, deposits, the local liquid mix, workplaces, staffing and orders. On your own land the overview also shows military companies and town stores. Rival rosters are unknown. Use **Map orders** to open the local orders window or **Manage zones** to reopen the cell. Each hex has ten zones. Each deposit or landmark comes with one gathering spot and two building slots. A district built on open land creates three building slots. Buildings and gathering spots share the same limit. Use the hex selector to move between claims.
 
 - **Gather.** Select a deposit or landmark. Use **Transfer** to move a pop from an existing job, or **+** and **−** for idle pops. Each gathering spot supports two pops. Each deposit adds its named resource to **Harvest stores** and gives the displayed economic benefit. Landmarks give their displayed benefit. Stockpile recipes and depletion are outside this prototype.
 - **Improve.** Queue an upgrade at a natural spot and commit the season. Improvements raise output through level three. Continue the same order if you need more successes. The first payment reserves the materials. Cancel to recover them.
@@ -91,6 +115,7 @@ node Game/knowledge.test.js
 node Game/zones.test.js
 node Game/liquids.test.js
 node Game/polity.test.js
+node Game/divinity.test.js
 ./Game/build.ps1 -Test
 ```
 

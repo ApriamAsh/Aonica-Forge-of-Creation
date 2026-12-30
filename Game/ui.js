@@ -80,7 +80,7 @@ canvas.onpointerup=e=>{
      if(d<best){best=d;id=v.id}
    }
    render()
-   if(best<zoom)Territory.open(id)
+   if(best<zoom){Sound.play('token');Territory.open(id)}
  }
  drag=null
 }
@@ -88,7 +88,38 @@ function scale(k){zoom=Math.min(80,Math.max(2,zoom*k));paint()}
 canvas.onwheel=e=>{e.preventDefault();scale(e.deltaY<0?1.2:1/1.2)}
 $('plus').onclick=()=>scale(1.3);$('minus').onclick=()=>scale(1/1.3)
 $('home').onclick=()=>focus(s.towns[0]?.id??s.owned[0])
-$('fit').onclick=()=>{cy=(w.height-1)/2;zoom=Math.min(canvas.width/(1.74*w.width),canvas.height/(1.55*w.height));paint()}
+$('fit').onclick=()=>{
+ const full=document.body.classList.contains('mapOnly')
+ const top=full?0:$('pools').getBoundingClientRect().bottom
+ const bottom=full?0:document.querySelector('footer').offsetHeight
+ zoom=Math.min(canvas.width/(1.74*w.width),(canvas.height-top-bottom)/(1.55*w.height))
+ cy=(w.height-1)/2-(top-bottom)/(3*zoom);paint()
+}
+function toggleHUD(){
+ $('restoreHud').hidden=!document.body.classList.toggle('mapOnly')
+ paint()
+}
+$('restoreHud').onclick=$('unclutter').onclick=toggleHUD
+$('screen').onclick=()=>{
+ if(bridge)bridge.postMessage('fullscreen|')
+ else if(document.fullscreenElement)document.exitFullscreen()
+ else document.documentElement.requestFullscreen().catch(()=>$('notice').textContent='Use F11 for full screen')
+}
+document.addEventListener('fullscreenchange',()=>$('screen').setAttribute('aria-pressed',String(!!document.fullscreenElement)))
+document.addEventListener('keydown',e=>{
+ if(e.key==='F11'&&bridge){e.preventDefault();if(!e.repeat)$('screen').click();return}
+ if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||document.querySelector('dialog[open]'))return
+ if(e.key.toLowerCase()==='m'||e.key==='Escape'&&!$('restoreHud').hidden)toggleHUD()
+})
+$('localButton').onclick=()=>Realm.openLocal()
+$('leaveLocal').onclick=()=>$('localPane').close()
+$('history').onclick=()=>$('record').showModal()
+$('leaveRecord').onclick=()=>$('record').close()
+let noticeTimer
+new MutationObserver(()=>{
+ clearTimeout(noticeTimer)
+ if($('notice').textContent)noticeTimer=setTimeout(()=>$('notice').textContent='',3800)
+}).observe($('notice'),{childList:true})
 window.onresize=paint
 function escapeText(v){return String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 const effects={food:'10 preserved food per success',hunt:'8 preserved meat per success',wood:'10 wood per success',
@@ -116,6 +147,9 @@ function render(){
  known=new Set(s.known);frontier=new Set(s.known.flatMap(i=>w.cells[i].neighbors))
  const c=w.cells[id],t=s.towns.find(t=>t.id===id),rival=s.rivals.find(r=>r.lands.includes(id))
  $('season').textContent=s.end?'Campaign ended':Rules.seasons[s.turn%4]+' · Year '+(1+Math.floor(s.turn/4))
+ $('selection').textContent=(known.has(id)?t?.name||c.biome:'Unknown')+' · '+c.q+', '+c.r
+ $('history').textContent='Record · '+s.log.length
+ $('end').textContent=s.end?'Campaign result':'Commit season'+(s.orders.length?' · '+s.orders.length:'')
  $('seed').textContent=w.settings.seed+' · '+w.width+' × '+w.height
  $('pools').innerHTML=Rules.available(s).map((n,i)=>'<span>'+Rules.pools[i]+'　<b>'+n+' ⚄</b></span>').join('')
  let html='<small>HEX '+c.q+' / '+c.r+'　'+(known.has(id)?escapeText(t?.name||rival?.name||(s.owned.includes(id)?'Claimed':s.border.includes(id)?'Inside border':'')):'')+'</small>'
@@ -168,7 +202,7 @@ function render(){
  }
  $('orders').innerHTML='<hr><small>ORDERS · '+s.orders.length+'</small>'+s.orders.map((o,i)=>'<div class="row">'+Rules.actions[o.a][0]+(o.at?' · Z'+(1+Number(o.at.split(':')[1])):'')+' · '+o.dice.reduce((a,b)=>a+b,0)+' dice <button data-remove="'+i+'">Undo</button></div>').join('')
  for(const el of document.querySelectorAll('[data-remove]'))el.onclick=()=>{Rules.undo(s,+el.dataset.remove);render()}
- $('end').disabled=!!s.end
+ $('end').disabled=false
  $('goal').innerHTML='<b>'+escapeText(s.end||(s.sandbox?'Sandbox · '+s.towns.length+' settlements':'Ten winters · '+s.towns.length+'/2 settlements'))+'</b><p>Extend a border onto adjacent land, claim it, then found a settlement. Keep every town supplied with food, local liquids and fuel through winter.</p>'+s.towns.map(t=>'<button data-home="'+t.id+'">'+escapeText(t.name)+'</button>').join(' ')
  for(const el of document.querySelectorAll('[data-home]'))el.onclick=()=>focus(+el.dataset.home)
  if(s.end&&s.towns.length&&s.turn===40){
@@ -202,10 +236,22 @@ function load(slot){
 }
 if(bridge)bridge.addEventListener('message',e=>{
  const i=e.data.indexOf('|'),key=e.data.slice(0,i),msg=e.data.slice(i+1)
- if(key==='status')$('notice').textContent=msg
+ if(key==='screen')$('screen').setAttribute('aria-pressed',String(msg==='full'))
+ else if(key==='status'){
+   if(msg!=='Saved · auto'||!$('notice').textContent)$('notice').textContent=msg
+ }
  else restore(msg,key==='auto')
 })
-$('end').onclick=()=>{Rules.settle(w,s);render();save('auto')}
+$('end').onclick=()=>{
+ if(s.end){Realm.openLocal();return}
+ const stages=s.bound.map(n=>s.spirits[n].stage)
+ Rules.settle(w,s);render();save('auto')
+ const divine=s.bound.find((n,i)=>s.spirits[n].stage>stages[i]||['miracle','divine'].some(k=>s.spirits[n][k]===s.turn-1))
+ const alert=s.log.find(x=>/lost a pop|entered wrath|raid breached/.test(x))
+ if(divine)Sound.play('grace')
+ if(divine||alert)$('notice').textContent=alert||Realm.patronName(divine)+' · '+Polity.stages[s.spirits[divine].stage]+' · See season record'
+ if(s.end)Realm.openLocal()
+}
 $('save').onclick=()=>save('manual')
 $('load').onclick=()=>load('manual')
 $('open').onclick=()=>$('setup').showModal()

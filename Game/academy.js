@@ -17,6 +17,11 @@ const Academy=(()=>{
    f.first.onchange()
    f.patron.innerHTML=K.patrons.map((n,i)=>option(i,K.natures[Polity.natureIndex(i)]+' · '+n)).join('')
    f.patron.value='12'
+   f.patron.onchange=()=>{
+     const {blessing:b,miracle:m,divine:d}=Gifts[f.patron.value]
+     $('patronNote').innerHTML='<b>'+b.name+'</b> · '+Divinity.name(b)+'<br>Miracle · '+m.name+'　 /　 Godhood · '+d.name
+   }
+   f.patron.onchange()
    f.era.innerHTML=option(0,'Stone · ten winters')+ages.slice(1).map((a,i)=>option(i+1,a+' · sandbox')).join('')
    f.era.onchange=()=>{
       f.first.disabled=f.second.disabled=f.era.value!=='0'

@@ -1,26 +1,37 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; media-src 'self'">
 <title>Aonica • The First Tribe</title><link rel="stylesheet" href="style.css">
 <body>
 <header><div><h1>AONICA</h1><small>FORGE OF CREATION　 /　 THE FIRST TRIBE</small></div>
-<div id="nation"></div><div id="season"></div><button id="save">Save</button><button id="load">Load</button><button id="open">New world</button></header>
+<div id="nation"></div><div id="season"></div><button id="sound" aria-label="Sound settings">Sound</button><button id="save">Save</button><button id="load">Load</button><button id="open">New world</button></header>
 <div id="realmBar" role="navigation" aria-label="Civilization"></div>
 <div id="pools"></div>
-<main><section><nav><button id="home">Capital</button><button id="minus">−</button><button id="plus">+</button><button id="fit">World</button><span id="seed"></span></nav>
-<canvas id="map" aria-label="Drag to pan. Scroll to zoom. Click a hex to inspect it."></canvas>
-<footer><span>◆ Your lands　 ◇ Border　 ● Rival　 ≈ River</span><span id="notice"></span></footer>
-<div id="chronicle"></div></section>
-<aside>
-<div id="localPane"><div id="inspect"></div><div id="orders"></div><div id="goal"></div></div>
-<div id="realmPanel" hidden aria-labelledby="realmTitle">
+<main><canvas id="map" aria-label="Drag to pan. Scroll to zoom. Click a hex to inspect it."></canvas></main>
+<footer>
+<nav aria-label="Map controls"><button id="home">Capital</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">World</button><button id="screen" aria-pressed="false" aria-label="Full screen" title="Full screen (F11)">⛶</button><button id="unclutter" title="Toggle map only (M)">Map only</button></nav>
+<button id="localButton"><span id="selection"></span> <b>Map orders ›</b></button>
+<button id="history">Season record</button><button id="end">Commit season</button>
+</footer>
+<button id="restoreHud" hidden>Show controls · M</button>
+<div id="notice" role="status"></div>
+<dialog id="localPane" aria-label="Map orders">
+<div class="realmHead"><h2>Map orders</h2><button id="leaveLocal">Close ×</button></div>
+<div class="localBody"><div id="inspect"></div><div><div id="orders"></div><div id="goal"></div></div></div></dialog>
+<dialog id="record" aria-label="Season record">
+<div class="realmHead"><h2>Season record</h2><button id="leaveRecord">Close ×</button></div>
+<div id="chronicle"></div><div id="legend"><span id="seed"></span><br>◆ Your lands　 ◇ Border　 ● Rival　 ≈ River</div></dialog>
+<dialog id="audioPanel" aria-labelledby="audioTitle">
+<div class="realmHead"><h2 id="audioTitle">Sound effects</h2><button id="leaveSound">Close ×</button></div>
+<div class="soundBody"><label>Effects volume <output id="level" for="volume"></output><input id="volume" type="range" min="0" max="100"></label>
+<div class="row"><button id="mute">Mute</button><button id="listen">Test sound</button></div></div></dialog>
+<dialog id="realmPanel" aria-labelledby="realmTitle">
 <div class="realmHead"><div><small id="realmMeta"></small><h2 id="realmTitle"></h2></div>
-<button id="exitRealm" aria-label="Back to map orders" title="Back to map orders (Esc)">Map ×</button></div>
+<button id="exitRealm" aria-label="Back to map" title="Back to map (Esc)">Map ×</button></div>
 <div id="realmSummary"></div>
 <div class="realmFilters"><input type="search" id="realmSearch" aria-label="Search the current list" placeholder="Search"><select id="realmFilter" aria-label="Filter the current list"></select></div>
 <div id="realmTools"></div><div id="realmList"></div>
-</div>
-<button id="end">Commit season</button></aside></main>
+</dialog>
 <dialog id="setup"><small title="DEV_BUILD">AONICA　 /　 EARLY PLAYABLE　 DEV_VERSION</small><h2>The First Tribe</h2>
 <p>Keep two settlements supplied through the tenth winter. Two other tribes are expanding across the same planet.</p>
 <form id="create"><label>People<input name="name" value="Janas" maxlength="24" required></label>
@@ -33,7 +44,7 @@
 <label>First discovery<select name="first"></select></label>
 <label>Second discovery<select name="second"></select></label>
 <label>Founding patron<select name="patron"></select></label>
-<label>Starting age<select name="era"></select></label>
+<label>Starting age<select name="era"></select></label><div id="patronNote"></div>
 <label class="heritage">Founding Blood<select name="blood"></select></label><small id="bloodNote"></small>
 <button id="shuffle" type="button">Random seed</button><button class="gold">Found tribe</button><button id="cancel" type="button">Back</button></form>
 <p id="warning">Starting a new world replaces the autosave. Manual saves are separate.</p></dialog>
@@ -59,4 +70,4 @@
 <div id="focusNode"></div>
 <div id="commission"></div>
 </div></dialog>
-<script src="tables.js"></script><script src="planet.js"></script><script src="discoveries.js"></script><script src="blood.js"></script><script src="zones.js"></script><script src="liquids.js"></script><script src="polity.js"></script><script src="knowledge.js"></script><script src="rules.js"></script><script src="academy.js"></script><script src="territory.js"></script><script src="realm.js"></script><script src="ui.js"></script></body></html>
+<script src="tables.js"></script><script src="planet.js"></script><script src="discoveries.js"></script><script src="blood.js"></script><script src="zones.js"></script><script src="liquids.js"></script><script src="gifts.js"></script><script src="divinity.js"></script><script src="polity.js"></script><script src="knowledge.js"></script><script src="rules.js"></script><script src="academy.js"></script><script src="territory.js"></script><script src="realm.js"></script><script src="sound.js"></script><script src="ui.js"></script></body></html>

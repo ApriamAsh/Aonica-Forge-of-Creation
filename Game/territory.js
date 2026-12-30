@@ -190,7 +190,7 @@ const Territory=(()=>{
    if(!btn)return
    const d=btn.dataset
    if(d.detail!==undefined){z=Number(d.detail);upgrade=null;draw();$('landDetail').scrollTop=0;return}
-   if(d.orders!==undefined){$('lands').close();$('inspect').scrollIntoView({block:'start'});return}
+   if(d.orders!==undefined){$('lands').close();Realm.openLocal();return}
    if(!owned||s.end)return
    if(d.raise){upgrade=upgrade===d.raise?null:d.raise;draw();$('landDetail').querySelector('.workOrder')?.scrollIntoView({block:'nearest'});return}
    let note

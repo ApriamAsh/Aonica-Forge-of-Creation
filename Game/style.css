@@ -5,10 +5,9 @@ small,#seed,footer,label,#goal{font-size:12px;color:#acc3c1}small{letter-spacing
 #season{margin:auto;font:21px Georgia}button,input,select{font:inherit;color:inherit;background:#203438;border:1px solid #486061;padding:6px 10px;border-radius:5px}
 button{cursor:pointer}button:hover{border-color:var(--gold);color:var(--gold)}button:disabled{opacity:.42;cursor:default}
 #pools{height:44px;justify-content:space-around}b,#notice{color:var(--gold)}
-main{display:grid;grid-template-columns:1fr clamp(335px,30vw,420px);min-height:0}
-section{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto clamp(58px,13vh,124px);min-height:0;min-width:0}
-canvas{display:block;min-width:0;width:100%;height:100%;min-height:0;touch-action:none;cursor:grab}nav{position:absolute;top:10px;left:12px;background:#0b1c22ed;padding:6px;border-radius:8px;max-width:95%}#seed{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-aside,#chronicle,dialog{background:#11242a;padding:15px 19px;border:1px solid var(--line);overflow:auto}
+main{position:fixed;inset:0}
+canvas{display:block;min-width:0;width:100%;height:100%;min-height:0;touch-action:none;cursor:grab}nav{gap:5px}#seed{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chronicle,dialog{background:#11242a;padding:15px 19px;border:1px solid var(--line);overflow:auto}
 #chronicle{padding:9px 16px;font-size:13px;color:#c3d6d3}footer,.row{justify-content:space-between;padding:6px 12px}.row{padding:4px 0}
 p{margin:8px 0}hr{border:none;border-top:1px solid var(--line);margin:13px 0}
 #end,.gold{color:#172126;background:var(--gold);font-weight:bold;width:100%;margin:10px 0;padding:10px}#end:hover,.gold:hover{color:black;background:#f8d59c}
@@ -132,7 +131,7 @@ progress{width:100%;height:8px;accent-color:#e1b870;display:block;margin:11px au
  #liquidBudget .flow{grid-template-columns:70px 1fr 60px 125px;gap:5px}#liquidBudget .flow small{font-size:10px}
  #lands h2{font-size:24px}.geo b{display:block;margin-left:0}
 }
-/* The command strip and season controls remain available while browsing the realm. */
+/* The map owns the viewport. Only the command strip and bottom navigation float above it. */
 body{height:100dvh;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);overflow:hidden}
 header{padding:8px 18px;gap:10px}
 header h1{font-size:25px}
@@ -147,13 +146,13 @@ header small{font-size:10px}
 #realmBar button i{position:absolute;top:6px;left:calc(50% + 16px);font:600 11px 'Segoe UI';color:#bcdbd2}
 #realmBar button i.alert{color:#ffaf83}
 #pools{height:35px;font-size:13px;background:#09191d}
-aside{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:0}
-#localPane,#realmList{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#536e6e #0c2024;flex:1;min-height:0}
-#localPane{padding:14px 18px}
+
+#realmList,.localBody{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#536e6e #0c2024;flex:1;min-height:0}
+
 #goal{margin:12px 0 0}
 #end{width:auto;margin:9px 15px;flex-shrink:0}
-main:has(#realmPanel:not([hidden])){grid-template-columns:minmax(0,1fr) clamp(392px,39vw,565px)}
-#realmPanel:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0}
+
+#realmPanel[open],#localPane[open]{display:flex;flex-direction:column}
 .realmHead,.realmItem,.realmLine,.realmFilters,#realmTools{display:flex;gap:8px;align-items:center}
 .realmHead{justify-content:space-between;background:linear-gradient(110deg,#1c3b3c,#10252b);padding:15px 16px 10px}
 .realmHead h2{margin:2px 0;font-size:26px;color:#f2d19a}
@@ -195,3 +194,65 @@ main:has(#realmPanel:not([hidden])){grid-template-columns:minmax(0,1fr) clamp(39
  #realmBar svg{width:17px;height:17px}#nation,header small{display:none}#pools{font-size:11px}
 }
 #realmList .riteDice{font-size:11px}#realmList .riteDice input{margin-top:2px;padding:4px 6px;width:55px}
+header,#realmBar,#pools{position:relative;z-index:1}
+#pools{background:#0b1c21f5;border-bottom:1px solid #476461;box-shadow:0 6px 20px #0003}
+footer{position:fixed;inset:auto 0 0;padding:10px 16px;justify-content:center;gap:12px;background:linear-gradient(0deg,#07181cf7 65%,#0a1c20d9);border-top:1px solid #3d5857;box-shadow:0 -6px 28px #06141b66}
+footer button{font-size:14px;color:#dce7df;padding:8px 13px}
+#end{padding:11px 22px;margin:0;font-size:15px;min-width:170px}
+#localButton{display:flex;align-items:center;justify-content:space-between;gap:19px;min-width:0;width:min(34vw,440px);padding:10px 17px;border-color:#967e50;background:linear-gradient(90deg,#1d3536,#263a33);white-space:nowrap}
+#selection{font:18px Georgia;overflow:hidden;text-overflow:ellipsis}
+#notice:not(:empty),#restoreHud{position:fixed;z-index:2;bottom:80px;left:50%;transform:translateX(-50%);border-radius:8px;border:1px solid #806c48;background:#0b2025f5;padding:7px 16px;pointer-events:none}
+#restoreHud{bottom:12px;pointer-events:auto}
+.mapOnly header,.mapOnly #realmBar,.mapOnly #pools,.mapOnly footer,.mapOnly #notice{display:none}
+#realmPanel,#localPane,#record,#audioPanel{padding:0;border:1px solid #887449;border-radius:12px;box-shadow:0 25px 80px #000a;overflow:hidden}
+dialog::backdrop{background:#0412179c;backdrop-filter:blur(3px)}
+#realmPanel{width:min(1020px,93vw);height:min(850px,91vh);max-height:94vh}
+#localPane{width:min(960px,94vw);max-height:91vh}
+.localBody{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;padding:18px 24px 24px;background:linear-gradient(115deg,#11272c,#0d1f24)}
+#inspect h2{font-size:24px}
+#orders>hr:first-child{display:none}
+#record{width:min(740px,90vw);max-height:92vh}
+#chronicle{border:0;max-height:60vh;line-height:1.85;font-size:15px;overflow:auto;padding:16px 24px}
+#legend{background:#0c1e22;padding:12px 24px;color:#b9d1c9}
+.soundBody{padding:20px 24px}
+.soundBody input{accent-color:var(--gold);margin-block:14px 22px}
+.soundBody label{font-size:16px}
+#level{float:right;color:var(--gold)}
+#patronNote{grid-column:1/-1;background:#0c1e21;border-left:2px solid #bca066;padding:7px 10px;color:#c5d8d1;font-size:12px}
+#realmPanel .realmHead{padding:15px 24px 13px}
+#realmTitle{font-size:30px}
+#realmSummary,.realmFilters,#realmTools,#realmList h3,.realmItem{padding-inline:24px}
+#realmSummary,.realmItem small{font-size:14px;line-height:1.55}
+.realmItem{padding-block:15px}
+.realmItem strong{font-size:20px}
+.realmItem .realmLine{max-width:48%;gap:8px}
+#realmPanel .realmLine button{padding:7px 12px}
+#realmList h3{margin:0;color:#b3d5ca;letter-spacing:2px;font-size:11px}
+#realmTools label{display:flex;gap:8px;align-items:center;margin-right:auto}
+#ritualOrigin{margin:0;width:180px}
+#realmPanel [data-rite]:enabled{background:#ebc884;color:#182628;font-weight:600}
+#realmList .rank{display:block;color:#eabb6d;letter-spacing:1.5px;text-transform:uppercase;font:600 11px 'Segoe UI';margin:0 0 6px}
+@media(max-width:1120px){
+ footer{gap:7px;padding:8px}footer button{padding:7px 9px;font-size:13px}
+ #localButton{padding:8px 10px;gap:9px;min-width:160px}#selection{font-size:15px}
+ #end{min-width:137px;padding:10px;font-size:14px}
+ .realmItem .realmLine{max-width:45%}
+}
+@media(max-height:740px){
+ #realmPanel{height:94vh}
+ #realmPanel .realmHead{padding:8px 16px}
+ #realmTitle{font-size:24px}
+ #realmSummary,.realmItem small{font-size:13px}
+ .realmItem{padding-block:10px}
+ #realmSummary,.realmFilters,#realmTools,#realmList h3,.realmItem{padding-inline:16px}
+}
+@media(max-width:840px){
+ #selection,#unclutter{display:none}#localButton{min-width:0;width:auto}
+ .localBody{grid-template-columns:1fr}
+ .realmItem{flex-wrap:wrap}
+ .realmItem .realmLine{max-width:100%}
+}
+.godPath{display:flex;align-items:center;gap:6px;margin:8px 0}
+.godPath span{font:13px Georgia;min-width:40px;text-align:center;padding:3px;border:1px solid #405456;color:#93aaa9;border-radius:4px}
+.godPath .lit,#screen[aria-pressed=true]{color:#ffdc95;border-color:#967e50;background:#394137}
+#screen{font:16px 'Segoe UI Symbol';padding:7px 10px}

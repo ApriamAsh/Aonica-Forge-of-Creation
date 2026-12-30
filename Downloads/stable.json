@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.4.2",
-    "buildId": "game-v0.4.2+11a6d6fcaf534a6680ca17793c5a5408",
-    "notes": "Council of the Spheres. Twelve world-map commands, searchable civilian and military rosters, local resources and orders. Five distinct factions per nation, yearly requests and 48 spirits with five stages of divinity.",
-    "size": 322474,
-    "digest": "sha256:5b1be275bafbae962b48f2a4974c13f4b9a9639fd6abcfe5539aecf556f4ed9e"
+    "version": "0.4.3",
+    "buildId": "game-v0.4.3+7072831b3c50433993dffe1b5deaaca2",
+    "notes": "Gifts of the Forty-Eight. Each spirit has a blessing, an awakened miracle and a divine power at godhood. The map fills the window. Open commands in pop-ups, press M for map only or F11 for full screen. Sound effects include volume and mute controls.",
+    "size": 439625,
+    "digest": "sha256:f0e483ce6ff748a57a775e7661b6de95080423e973fc477fdb755ab2fa4b5f40"
   },
   "launcher": {
     "version": "0.1.2",

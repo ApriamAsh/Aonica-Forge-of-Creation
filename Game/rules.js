@@ -62,6 +62,7 @@ function available(s){
  const age=K.ageOf(s),extra=Math.floor(age/2)
  const left=[2+extra,2+extra,2+age,2+2*age,2+extra,3]
  if(s.support)left[0]++
+ if(s.giftDice)s.giftDice.forEach((v,i)=>left[i]+=v)
  for(const f of s.factions)left[f.sphere]+=f.bonus
  for(const order of s.orders)order.dice.forEach((v,i)=>left[i]-=v)
  return left
@@ -87,7 +88,7 @@ function queue(w,s,id,a,dice,at){
  const left=available(s)
  const p=K.projects[a],rite=devotion[a]
  if(rite){
-   if(at!==undefined||s.end||P.blocked(s,K,rite.n,rite.verb)||id!==s.spirits[rite.n].home||s.orders.some(o=>o.a===a))return false
+   if(at!==undefined||s.end||P.blocked(s,K,rite.n,rite.verb,id)||(!P.power(rite.verb)&&id!==s.spirits[rite.n].home)||s.orders.some(o=>o.a===a))return false
  }else if(p){
    const t=s.towns.find(t=>t.id===id)
    if(!t||!Object.hasOwn(K.projects,a))return false
@@ -111,34 +112,36 @@ function roll(s){
 function yieldOf(w,s,t){
  const work=Z.yields(w,s,t),b=K.stats(s,t),trade=b.trade||0
  const fields=work.food||Z.has(t,'B_Field',true)?b.crop||0:0
- return [(work.food||0)+fields+(b.food||0)+trade,0,(work.wood||0)+(b.wood||0)]
+ return [(work.food||0)+fields+(b.food||0)+trade+(t.garden||0),0,(work.wood||0)+(b.wood||0)]
 }
 function forecast(w,s,t){
- const income=yieldOf(w,s,t),remaining=4-s.turn%4
+ const income=yieldOf(w,s,t),remaining=4-s.turn%4,grace=P.D.outlook(w,s,K,t,remaining)
  return ['food','liquids','wood'].map((key,i)=>{
    if(key==='liquids'){
      const report=K.liquidReport(s,t)
      return {key,report}
    }
-   const need=Math.max(0,(i===2?Z.B.fuel(s,t):20*t.pop)-(i===2?K.stats(s,t).heat||0:0))+remaining*t.companies.length*[6,0,0][i]
+   const need=Math.max(0,(i===2?Z.B.fuel(s,t):20*t.pop)-(i===2?(K.stats(s,t).heat||0)+grace.heat:0))+remaining*t.companies.length*[6,0,0][i]
    const stock=i===2?K.inventory(s,t).wood:t[key]-(i===0?reservedFood(s,t.id):0)
-   return {key,need,stock,income:income[i],balance:stock+income[i]*remaining-need}
+   return {key,need,stock,income:income[i]+grace.next[key],balance:stock+income[i]*remaining+grace[key]-need}
  })
 }
 function settle(w,s){
  if(s.end)return
+ P.initialize(s,K)
  const winter=s.turn%4===3
  s.log=[];s.support=false
  // A later workforce transfer may have left a ritual without a staffed site.
  for(let i=s.orders.length-1;i>=0;i--){
    const d=devotion[s.orders[i].a]
-   if(d&&P.blocked(s,K,d.n,d.verb)){s.log.push('Ritual paused · restore the required holy site.');undo(s,i)}
+   if(d&&P.blocked(s,K,d.n,d.verb,s.orders[i].id)){s.log.push('Ritual paused · '+P.blocked(s,K,d.n,d.verb,s.orders[i].id));undo(s,i)}
  }
  const turn=K.begin(s,w)
  P.respond(s)
  // Reserve feast supplies before any settlement can transfer them.
  const feasts=new Set(s.orders.filter(o=>o.a==='festival').map(o=>o.id))
  for(const t of s.towns)if(feasts.has(t.id))t.food-=10
+ P.D.begin(w,s,K,turn)
  for(const {a,id,dice} of s.orders){
    const t=s.towns.find(t=>t.id===id),k=key(a,id)
    const rolls=Array.from({length:dice.reduce((a,b)=>a+b,0)},()=>roll(s))
@@ -152,7 +155,12 @@ function settle(w,s){
    s.progress[k]=done||!carry?0:(s.progress[k]||0)+hits
    s.log.push(actions[a][0]+' ['+rolls.join(' ')+']'+detail+' → '+hits+' successes · '+(done?'complete':carry?cost(s,a,id)+' left':'failed'))
    if(!done)continue
-   if(devotion[a]){const {n,verb}=devotion[a];P.complete(s,n,verb,1+Math.floor((hits-need)/actions[a][1]));continue}
+   if(devotion[a]){
+     const {n,verb}=devotion[a]
+     P.complete(s,n,verb,1+Math.floor((hits-need)/actions[a][1]))
+     if(P.power(verb))P.D.invoke(w,s,K,turn,n,verb,t)
+     continue
+   }
    if(p){K.complete(w,s,t,p,turn,loseGroup);continue}
    switch(a){
     case 'scout': s.known.push(id);break
@@ -243,11 +251,22 @@ function resume(state){
  }
  P.initialize(state,K)
  P.validate(state,K)
+ P.D.validate(state)
  K.validate(state)
  Z.validate(world,state,K.projects)
  const orders=state.orders
  state.orders=[]
- for(const o of orders)if(!queue(world,state,o.id,o.a,o.dice,o.at))throw Error('Invalid order')
+ for(const o of orders){
+   if(queue(world,state,o.id,o.a,o.dice,o.at))continue
+   // The player can unstaff a holy site after queuing a rite. Leave earned
+   // progress in place and release this season's dice just as settlement does.
+   const d=devotion[o.a]
+   if(d&&P.blocked(state,K,d.n,d.verb,o.id)){
+     state.log.push('Ritual paused · '+P.blocked(state,K,d.n,d.verb,o.id))
+     continue
+   }
+   throw Error('Invalid order')
+ }
  return {world,state}
 }
 return {start,resume,queue,undo,available,legal,settle,actions,pools,seasons,key,devotion,cost,yieldOf,land,forecast}

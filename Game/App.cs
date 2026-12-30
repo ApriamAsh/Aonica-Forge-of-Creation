@@ -17,6 +17,7 @@ static class Game {
         Application.EnableVisualStyles();
         var form=new Form {Text="Aonica • Forge of Creation   v"+BuildStamp.Number, MinimumSize=new Size(1000,720),Size=new Size(1440,940),StartPosition=FormStartPosition.CenterScreen,BackColor=Color.FromArgb(10,23,28)};
         if(probe){form.Opacity=0; form.ShowInTaskbar=false;}
+        var windowState=FormWindowState.Normal;
         var view=new WebView2 {Dock=DockStyle.Fill};
         form.Controls.Add(view);
         int result=1;
@@ -38,6 +39,15 @@ static class Game {
               if(e.Source!=Page)return;
               try {
                 var parts=e.TryGetWebMessageAsString().Split(new[]{'|'},2);
+                if(parts[0]=="fullscreen"){
+                  bool enter=form.FormBorderStyle!=FormBorderStyle.None;
+                  if(enter)windowState=form.WindowState;
+                  form.WindowState=FormWindowState.Normal;
+                  form.FormBorderStyle=enter?FormBorderStyle.None:FormBorderStyle.Sizable;
+                  form.WindowState=enter?FormWindowState.Maximized:windowState;
+                  core.PostWebMessageAsString(enter?"screen|full":"screen|window");
+                  return;
+                }
                 if(parts.Length!=2 || (parts[0]!="auto" && parts[0]!="manual"))return;
                 var file=Path.Combine(saves,(probe?"probe-":"first-tribe-")+parts[0]+".json");
                 if(parts[1]==""){
@@ -55,7 +65,20 @@ static class Game {
               }catch{core.PostWebMessageAsString("status|Save access failed");}
             };
             if(probe)core.NavigationCompleted+=async(o,e)=>{
-              await core.ExecuteScriptAsync("document.getElementById('setup').addEventListener('toggle',()=>{}, {once:true});const probeTimer=setInterval(()=>{if(document.querySelector('#setup[open]')){clearInterval(probeTimer);document.querySelector('.gold').click();document.querySelector('#queue').click();document.querySelector('#end').click();document.querySelector('#save').click()}},100)");
+              await core.ExecuteScriptAsync(@"
+                const probeTimer=setInterval(()=>{
+                  if(!document.querySelector('#setup[open]') || !Sound.ready())return;
+                  clearInterval(probeTimer);
+                  document.querySelector('#create .gold').click();
+                  document.querySelector('#nav-faith').click();
+                  if(!document.querySelector('#realmPanel:modal [data-rite=miracle_Fire]'))return;
+                  document.querySelector('#exitRealm').click();
+                  document.querySelector('#localButton').click();
+                  document.querySelector('#localPane:modal #queue').click();
+                  document.querySelector('#leaveLocal').click();
+                  document.querySelector('#end').click();
+                  document.querySelector('#save').click();
+                },100)");
             };
             else result=0;
             core.Navigate(Page);

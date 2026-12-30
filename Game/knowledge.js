@@ -304,7 +304,7 @@ function provision(s,t,turn,winter){
    const fed=t.food>=6&&supported>0
    if(fed){
      t.food-=6;supported--;c.missed=0
-     c.hp=Math.min(c.max,c.hp+2+(b.heal||0))
+     c.hp=Math.min(c.max,c.hp+Math.max(0,2+(b.heal||0)))
    }else if(++c.missed>=2)c.hp=Math.max(0,c.hp-2)
    if(c.hp>0&&!c.returning&&!c.training)power+=fed?c.power:Math.ceil(c.power/2)
    if(c.training)c.training--
@@ -340,7 +340,7 @@ function threat(w,s,t){
 function finish(s,turn){
  for(const n of s.bound){
    const {rate,cap}=manaInfo(s,n)
-   s.mana[n]=Math.min(cap,s.mana[n]+rate+s.towns.reduce((v,t)=>v+(turn.towns[t.id].gatherMana||0),0))
+   s.mana[n]=Math.max(0,Math.min(cap,s.mana[n]+rate+(turn.giftMana?.[n]||0)+s.towns.reduce((v,t)=>v+(turn.towns[t.id].gatherMana||0),0)))
  }
  for(const {t,p,at} of turn.complete){
    if(p.kind==='R'){
