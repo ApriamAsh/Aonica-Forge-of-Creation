@@ -4,6 +4,7 @@ const atlas=typeof module==='undefined'?Aonica:require('../Planet/planet')
 const K=typeof module==='undefined'?Knowledge:require('./knowledge')
 const Z=K.Z,P=K.P
 const W=typeof module==='undefined'?War:require('./war')
+const Labor=typeof module==='undefined'?Work:require('./work')
 const seasons=['Spring','Summer','Autumn','Winter']
 const pools=[...P.spheres,'Leadership']
 const actions={
@@ -87,7 +88,10 @@ function legal(w,s,id){
  if(s.border.includes(id))return ['claim']
  return near?['border']:[]
 }
-function queue(w,s,id,a,dice,at){
+function queue(w,s,id,a,dice,at,work=0,qty=1){
+ if(!Object.hasOwn(actions,a)||!Array.isArray(dice)||!Number.isSafeInteger(work)||work<0||
+    !Number.isSafeInteger(qty)||qty<1||qty>99)return false
+ if(work&&work>Labor.limit(w,s,id,a,qty)||qty>1&&!K.projects[a]?.goods)return false
  const left=available(s)
  if(Object.hasOwn(W.actions,a))return W.queue(w,s,id,a,dice,at,left)
  const p=K.projects[a],rite=devotion[a]
@@ -99,9 +103,13 @@ function queue(w,s,id,a,dice,at){
    if(p.kind==='B'||p.kind==='Z')at=Z.target(s,t,p,at)
    else if(at!==undefined)return false
    if(K.blocked(w,s,t,p,at))return false
+   if(p.goods){
+     const hold=s.spent[K.key(p,id)]
+     if(hold?qty!==(hold.qty||1):qty>K.maxBatch(s,t,p))return false
+   }
  }else if(at!==undefined||!legal(w,s,id).includes(a)||s.orders.some(o=>key(o.a,o.id)===key(a,id)))return false
- if(dice.length!==6||!dice.some(Boolean)||!dice.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=left[i]&&(!n||i===5||actions[a][2].includes(i))))return false
- s.orders.push({id,a,dice:[...dice],...(at?{at}:{})});return true
+ if(dice.length!==6||!work&&!dice.some(Boolean)||!dice.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=left[i]&&(!n||i===5||actions[a][2].includes(i))))return false
+ s.orders.push({id,a,dice:[...dice],...(work?{work}:{}),...(qty>1?{qty}:{}),...(at?{at}:{})});return true
 }
 function undo(s,index){
  const [removed]=s.orders.splice(index,1)
@@ -140,25 +148,44 @@ function settle(w,s){
    const d=devotion[s.orders[i].a]
    if(d&&P.blocked(s,K,d.n,d.verb,s.orders[i].id)){s.log.push('Ritual paused · '+P.blocked(s,K,d.n,d.verb,s.orders[i].id));undo(s,i)}
  }
+ // Never consume materials for a project whose workforce became unavailable.
+ if(!Labor.enough(w,s)){
+   const remaining=Labor.totals(w,s)
+   for(let i=0;i<s.orders.length;i++){
+     const o=s.orders[i]
+     if(!o.work)continue
+     const key=Labor.pool(s,o.id,o.a)
+     if(o.work>remaining[key]){
+       s.log.push(actions[o.a][0]+' paused · insufficient workplace successes')
+       undo(s,i--)
+     }else remaining[key]-=o.work
+   }
+ }
  const turn=K.begin(s,w)
  P.respond(s)
  // Reserve feast supplies before any settlement can transfer them.
  const feasts=new Set(s.orders.filter(o=>o.a==='festival').map(o=>o.id))
  for(const t of s.towns)if(feasts.has(t.id))t.food-=10
  P.D.begin(w,s,K,turn)
- for(const {a,id,dice} of s.orders){
+ for(const {a,id,dice,work=0} of s.orders){
    if(Object.hasOwn(W.actions,a))continue
    const t=s.towns.find(t=>t.id===id),k=key(a,id)
    const rolls=Array.from({length:dice.reduce((a,b)=>a+b,0)},()=>roll(s))
-   const p=K.projects[a],extra=K.bonus(turn,t,p)
-   const mods=P.modifiers(s,a)
+   const p=K.projects[a],extra=work+K.bonus(turn,t,p)
+   const mods=rolls.length?P.modifiers(s,a):[]
    const hits=Math.floor(Math.max(0,rolls.reduce((a,b)=>a+b,0)+mods.reduce((v,x)=>v+x.value,0))/6)+extra
    const detail=mods.map(m=>' · '+m.name+' '+(m.value>0?'+2':'−2')).join('')
+   const effort=(rolls.length?' ['+rolls.join(' ')+']'+detail:'')+(work?' · '+work+' assigned':'')
+   if(p?.goods){
+     const {made,left}=K.craft(s,t,p,hits)
+     s.log.push(p.name+effort+' → '+hits+' successes · '+made*(p.yield||1)+' made'+(left?' · '+left+' left':' · complete'))
+     continue
+   }
    const need=cost(s,a,id)
    const carry=devotion[a]?true:p?p.kind!=='X':['study','farm','found','claim','border'].includes(a)
    const done=hits>=need
    s.progress[k]=done||!carry?0:(s.progress[k]||0)+hits
-   s.log.push(actions[a][0]+' ['+rolls.join(' ')+']'+detail+' → '+hits+' successes · '+(done?'complete':carry?cost(s,a,id)+' left':'failed'))
+   s.log.push(actions[a][0]+effort+' → '+hits+' successes · '+(done?'complete':carry?cost(s,a,id)+' left':'failed'))
    if(!done)continue
    if(devotion[a]){
      const {n,verb}=devotion[a]
@@ -182,7 +209,7 @@ function settle(w,s){
       K.settlement(colony);Z.foundation(w,colony,Z.owner(s,id));turn.towns[id]={b:{},defense:0,heat:0};s.towns.push(colony);break
     }
     case 'food':t.food+=10*hits;break
-    case 'hunt':t.food+=(8+(K.stats(s,t).hunt||0))*hits;break
+    case 'hunt':t.hides+=2*hits;t.food+=(8+(K.stats(s,t).hunt||0))*hits;break
     case 'wood':t.wood+=10*hits;break
     case 'farm':t.farms++;break
     case 'festival':feasts.delete(id);s.support=true;break
@@ -215,7 +242,7 @@ function settle(w,s){
  s.towns=s.towns.filter(t=>t.pop)
  if(s.towns.length)for(const t of lost)for(const [hex,zones] of Object.entries(t.land)){
    const next=Z.nearest(w,s,+hex)
-   for(const e of Z.entries(t,+hex))if(e.job)e.job.workers=0
+   for(const e of Z.entries(t,+hex))if(e.job){e.job.workers=0;delete e.job.kits}
    next.land[hex]=zones;next.climate[hex]=t.climate[hex]
  }
  K.finish(s,turn)
@@ -271,7 +298,11 @@ function resume(state){
  const orders=state.orders
  state.orders=[]
  for(const o of orders){
-   if(queue(world,state,o.id,o.a,o.dice,o.plan??o.at))continue
+   // Before 0.4.5 field orders reserved dice. Release them on import.
+   if(W.free(o.a)&&o.plan){
+     o.dice=[0,0,0,0,0,0];delete o.plan.split
+   }
+   if(queue(world,state,o.id,o.a,o.dice,o.plan??o.at,o.work,o.qty))continue
    // The player can unstaff a holy site after queuing a rite. Leave earned
    // progress in place and release this season's dice just as settlement does.
    const d=devotion[o.a]
@@ -283,6 +314,6 @@ function resume(state){
  }
  return {world,state}
 }
-return {W,start,resume,queue,undo,available,legal,settle,actions,pools,seasons,key,devotion,cost,yieldOf,land,forecast}
+return {W,Work:Labor,start,resume,queue,undo,available,legal,settle,actions,pools,seasons,key,devotion,cost,yieldOf,land,forecast}
 })()
 if(typeof module!=='undefined')module.exports=Rules

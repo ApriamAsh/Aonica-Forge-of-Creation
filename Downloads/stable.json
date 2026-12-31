@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.4.4",
-    "buildId": "game-v0.4.4+995dc5034e634f7d9950b67259b3865a",
-    "notes": "Armies on the March. Form named armies from ready garrison companies, march on the world map, declare war and assault rival lands. Includes supply lines, battle reports, occupation, prisoners and peace talks. Open Soldiers to begin.",
-    "size": 455487,
-    "digest": "sha256:84e7d79754703aaaddb47e361190b7f82085a1ff7c11b91857b5747438db373f"
+    "version": "0.4.5",
+    "buildId": "game-v0.4.5+47347968abb54bba8aa2b45d8807c186",
+    "notes": "Tools of the Tribe. Open Items to equip pops and companies. Assign successes from staffed huts and workshops across buildings and recipes, use dice or mix both. Split research and craft batches. Armies now form, march and fight without council dice.",
+    "size": 463329,
+    "digest": "sha256:3d8755465e94c1bdb0261b17c2eebd88e7b3d17b0374426b56f1ad5c2f4f1ef6"
   },
   "launcher": {
     "version": "0.1.2",

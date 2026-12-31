@@ -14,6 +14,7 @@ const Realm=(()=>{
    land:['Lands','M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10M8 4l9 5'],
    works:['Buildings','M3 21h18M6 18V9m6 9V9m6 9V9M2 7l10-5 10 5ZM4 18h16'],
    stock:['Resources','M3 9h18v12H3ZM2 5h20v4H2Zm7 8h6v3H9ZM7 2h10'],
+   items:['Items','M4 8h16l2 5v8H2v-8Zm1 0V5h14v3M2 13h20m-12-2h4v5h-4zM8 5V2h8v3'],
    craft:['Workshops','M4 21l12-12m-4-4 3-3 7 7-3 3ZM3 4l2-2 4 4-2 2Zm4 4 3 3m3 3 6 7 2-2-6-6'],
    orders:['Orders','M7 3h13v15q0 3-3 3H5a3 3 0 0 1-3-3v-2h12v2a3 3 0 0 0 3 3M7 3v13m3-9h7m-7 4h5']
  }
@@ -52,6 +53,12 @@ const Realm=(()=>{
    $('realmPanel').onclick=act
    $('realmPanel').oncancel=()=>{panel='';refresh()}
    $('realmPanel').onchange=e=>{
+     if(e.target.matches('.kitSelect'))itemChange(e.target)
+     if(e.target.dataset.allocate!==undefined){
+       const o=s.orders[+e.target.dataset.allocate]
+       if(!Work.assign(w,s,o,e.target.valueAsNumber))e.target.value=o.work||0
+       else render()
+     }
      if(e.target.id==='ritualOrigin'){origin=+e.target.value;draw()}
    }
  }
@@ -103,7 +110,7 @@ const Realm=(()=>{
  }
  function draw(){
    options();records=[];heading='';tools('');summary('')
-   const fn={towns:settlements,pops:people,army:soldiers,works:buildings,land:lands,stock:resources,orders,factions,faith}
+   const fn={towns:settlements,pops:people,army:soldiers,works:buildings,land:lands,stock:resources,items,orders,factions,faith}
    fn[panel]();list()
  }
  function list(){
@@ -130,7 +137,7 @@ const Realm=(()=>{
  function people(){
    const ts=towns(),count=sum(ts,t=>t.pop),idle=sum(ts,Z.idle)
    summary('<b>'+count+'</b> civilian pops · <b>'+(count-idle)+'</b> working · <b>'+idle+'</b> idle<br>'+esc(Blood.peoples[s.blood][0])+' · '+esc(Blood.effects(s.blood)))
-   tools(link('view','works','Workplaces')+link('view','army','Soldiers'))
+   tools(link('view','works','Workplaces')+link('view','army','Soldiers')+link('gear','tool','Tools'))
    for(const t of ts){
      group(t.name+' · '+t.pop+' residents')
      if(Z.idle(t))item('Idle at home',Z.idle(t)+' available to assign',locate(t.id)+zones(t.id),t.id)
@@ -147,13 +154,13 @@ const Realm=(()=>{
    const mobilized=sum(forces,a=>a.companies.length)
    summary('<b>'+(cs.length+mobilized)*100+'</b> soldiers · '+ready.length+' ready in garrisons · '+forces.length+(forces.length===1?' field army · ':' field armies · ')+(cs.length+mobilized)*6+' food per season<br>Recruit a company, then form an army at its settlement. Select Move / attack to choose an adjacent hex.')
    const target=(selected()?ts[0]:home())?.id
-   tools(project('U',target,'Recruit')+project('O',target,'Train veteran','veteran'))
+   tools(project('U',target,'Recruit')+project('O',target,'Train veteran','veteran')+link('gear','weapon','Weapons')+link('gear','armor','Armor'))
    if(forces.length)group('Field armies')
    for(const a of forces){
      const queued=War.pending(s,a),r=War.enemy(s,a.hex)
      item('⚑ '+esc(a.name)+' · '+100*a.companies.length+' soldiers',
        esc(Campaign.units(a.companies))+' · '+Battle.strength(a.companies)+' power<br>'+Campaign.supplies(a)+
-       (r?'<br>Occupying '+esc(r.name):'')+(a.prep?'<br>Approach '+a.prep.march+'/1 · Assault '+a.prep.assault+'/3 at '+coords(a.prep.target):'')+
+       (r?'<br>Occupying '+esc(r.name):'')+
        (queued?'<br>'+Rules.actions[queued.a][0]+' queued at '+coords(queued.id):''),
        locate(a.hex)+link('command',a.id,'Details')+(queued?link('drop',s.orders.indexOf(queued),'Undo'):link('aim',a.id,'Move / attack',!!s.end)),a.hex)
    }
@@ -164,13 +171,13 @@ const Realm=(()=>{
      const deploying=s.orders.find(o=>o.a==='deploy'&&o.id===t.id)
      const training=s.orders.some(o=>o.a==='veteran'&&o.id===t.id)
      if(War.stationed(s,t).length){
-       const desc=deploying?esc(deploying.plan.name)+' · queued':t.muster?esc(t.muster.name)+' · '+t.muster.done+' / '+t.muster.units.length+' successes':'One success per company · Military or Leadership dice'
+       const desc=deploying?esc(deploying.plan.name)+' · queued':'Ready companies deploy on commitment · no dice needed'
        item('Muster at '+esc(t.name),desc,deploying?link('drop',s.orders.indexOf(deploying),'Undo'):
          link('muster',t.id,t.muster?'Continue muster':'Form army',!!s.end||training)+(t.muster?link('release',t.id,'Cancel muster',!!s.end):''),t.id)
      }
      for(const c of t.companies){
        const status=c.returning?'Returning · '+c.returning:c.training?'Training · '+c.training:'Stationed'
-       item(K.projects[c.type].name+(c.veteran?' ★':'')+' · '+c.id,status+' · 100 soldiers<br>'+c.hp+' / '+c.max+' HP · Power '+c.power+(c.missed?' · Hungry':''),locate(t.id)+link('disband',t.id+':'+c.id,'Disband',!!(s.end||c.training||c.returning||training||deploying?.plan.units.includes(c.id)||t.muster?.units.includes(c.id))),t.id,!!c.missed)
+       item(K.projects[c.type].name+(c.veteran?' ★':'')+' · '+c.id,status+' · 100 soldiers<br>'+c.hp+' / '+c.max+' HP · Power '+Battle.power(c)+(K.E.gear(c)?' · '+K.E.gear(c):'')+(c.missed?' · Hungry':''),locate(t.id)+link('disband',t.id+':'+c.id,'Disband',!!(s.end||c.training||c.returning||training||deploying?.plan.units.includes(c.id)||t.muster?.units.includes(c.id))),t.id,!!c.missed)
      }
    }
    group('Foreign borders')
@@ -223,7 +230,7 @@ const Realm=(()=>{
    const ts=towns(),rows=ts.map(t=>({t,inv:K.inventory(s,t),forecast:Rules.forecast(w,s,t)}))
    const cells=rows.flatMap(x=>x.forecast[1].report.cells)
    summary('<b>'+sum(rows,x=>x.forecast[0].stock)+'</b> food · <b>'+sum(rows,x=>x.inv.wood)+'</b> timber · <b>'+cells.filter(c=>c.short).length+'</b> hexes short of liquids<br>Stocks remain local. Available totals exclude reservations.')
-   tools(link('view','works','Production')+link('view','faith','Mana')+project('O',home()?.id,'Craft'))
+   tools(link('view','works','Production')+link('view','faith','Mana')+project('O',home()?.id,'Craft')+link('view','items','Items'))
    group('Available stores')
    for(const key of ['food',...Object.keys(K.materials)]){
      const stock=x=>key==='food'?x.forecast[0].stock:x.inv[key]
@@ -243,18 +250,111 @@ const Realm=(()=>{
    if(!goods.length)item('No harvest yet','Staff a gathering spot to stock its named resource.',link('view','works','Workplaces'))
    for(const name of goods)item(esc(name)+'　<b>'+sum(ts,t=>t.harvest[name]||0)+'</b>',ts.filter(t=>t.harvest[name]).map(t=>esc(t.name)+' '+t.harvest[name]).join(' · '))
  }
+ let slot='tool'
+ function equipment(kind,town,where){
+   slot=kind
+   show('items')
+   if(town!==undefined){$('realmFilter').value=String(town);draw()}
+   if(where)$('realmList').querySelector('[data-place="'+where+'"]')?.scrollIntoView({block:'center'})
+ }
+ function itemChange(el){
+   const t=s.towns.find(t=>t.id===+el.dataset.town)
+   let ok=false
+   if(el.dataset.company){
+     const c=[...t.companies,...s.armies.flatMap(a=>a.companies)].find(c=>c.id===+el.dataset.company)
+     ok=Work.outfit(s,t,c,slot,el.value)
+   }else ok=Work.tool(w,s,t,el.dataset.place,+el.dataset.pop,+el.dataset.index,el.value)
+   render()
+   if(!ok)$('realmSummary').textContent=slot==='tool'?'This change would take successes from a queued order. Reassign them in Orders first.':'Unable to change equipment. Check wounds, orders and local stores.'
+ }
+ function items(){
+   const E=K.E,ts=towns(),civil=slot==='tool'
+   const options=E.catalog.filter(k=>E.fits(k,slot))
+   const left=Work.balance(w,s)
+   const supply=ts.map(t=>esc(t.name)+' · <b>'+left[t.id]+'</b> build / craft').join('　 /　 ')
+   summary(supply+'　 /　 <b>'+left.study+'</b> national research free<br>'+
+     (civil?'Each pop carries up to three different tools. Move a pop to a matching job to activate a tool.':
+     'Each company can add one weapon and one armor set. Refit at any friendly settlement before marching.'))
+   tools(Object.entries(E.types).map(([k,label])=>'<button data-gear="'+k+'" aria-pressed="'+(k===slot)+'">'+label+'</button>').join('')+
+     project('O',ts[0]?.id,'All recipes')+link('view',civil?'pops':'army',civil?'Pops':'Soldiers'))
+   for(const t of ts){
+     const free=k=>Work.available(s,t,k)
+     const stocked=options.filter(k=>free(k)>0)
+     function picker(label,old,attrs,disabled=false,used=[]){
+       const choices=stocked.filter(k=>!used.includes(k)&&k!==old)
+       const choice=k=>'<option value="'+k+'" '+(k===old?'selected':'')+'>'+E.goods[k].name+(k===old?'':' × '+free(k))+'</option>'
+       return '<select aria-label="'+esc(label)+'" class="kitSelect" data-town="'+t.id+'" '+attrs+(disabled||s.end||!old&&!choices.length?' disabled':'')+'>'+
+         '<option value="">'+(old?'Unequip':civil?'Empty tool slot':'Standard issue')+'</option>'+(old?choice(old):'')+choices.map(choice).join('')+'</select>'
+     }
+     group(t.name+' · '+E.types[slot]+' in store')
+     const recipes=options.filter(k=>K.has(s,E.goods[k].tech)||free(k))
+     for(const k of recipes){
+       const g=E.goods[k],p=K.projects['make_'+k]
+       const cost=Object.entries(g.inputs).map(([m,n])=>n+' '+K.materials[m]).join(' · ')
+       const q=s.orders.find(o=>o.id===t.id&&o.a===p.id)
+       item(g.name+'　<b>× '+free(k)+'</b>',E.description(k)+'<br>'+g.price+' success'+(g.price===1?'':'es')+' · '+cost,
+         project('O',t.id,q?'Queued':s.spent[K.key(p,t.id)]?'Continue':'Craft',p.id))
+     }
+     if(!recipes.length)item('No recipes discovered','Research '+K.tech[E.goods[options[0]].tech].name+' to get started.',project('R',t.id,'Research',E.goods[options[0]].tech))
+     if(slot==='armor')item('Tannery supplies',t.hides+' hides · '+t.leather+' leather<br>Hunt or work an animal deposit for hides.',project('O',t.id,'Tan leather','make_leather'))
+     if(civil){
+       group(t.name+' · Pop assignments')
+       const dry=K.liquidReport(s,t).dry
+       for(const e of [...Z.crew(t),null]){
+         const job=e?.job||t,count=e?job.workers:Z.idle(t),label=e?Z.label(w,e,K.projects):'Idle at home'
+         for(let i=0;i<count;i++){
+           const ids=E.kits(job,i)
+           const detail=ids.map(k=>{
+             const active=e&&t.damage!==e.at&&!dry.has(e.at)&&E.applies(w,e,K.projects[job.id],Z.output(w,s,t,e),k)
+             const g=E.goods[k]
+             return g.name+' · '+(active?'+'+g.n+' '+({study:'research',craft:'build / craft'}[g.stat]||g.stat):'inactive')
+           })
+           const text=e?'Hex '+coords(e.hex)+' · Zone '+(e.z+1)+' · Slot '+(e.i+1):'Available to work'
+           if(e&&e.at!==t.damage&&!dry.has(e.at)){
+             const p=K.projects[job.id],pair=Z.output(w,s,t,e)
+             const stat=p?.stat||pair?.[0]
+             const base=pair?.[1]??(p?K.buildingRate(t,p,job):0)
+             const source={craft:base+' build / craft',study:base+' research',forge:base+' research and build / craft',
+               housing:Math.max(1,Math.floor(base/2))+' build / craft',space:Math.max(1,Math.floor(base/2))+' build / craft'}[stat]
+             if(source)detail.unshift('Workplace · +'+source)
+           }
+           const select=Array.from({length:3},(_,j)=>picker('Tool '+(j+1)+' for pop '+(i+1),ids[j],
+             'data-place="'+(e?.at||'')+'" data-pop="'+i+'" data-index="'+j+'"',j>ids.length,ids)).join('')
+           item(esc(label)+(count>1?' · Pop '+(i+1):''),text+(detail.length?'<br>'+detail.join(' · '):''),select,e?.hex??t.id)
+         }
+       }
+     }else{
+       group(t.name+' · Company assignments')
+       const roster=[...t.companies.map(c=>({c})),...s.armies.flatMap(a=>a.companies.filter(c=>a.hex===t.id||!s.towns.some(x=>x.id===a.hex)&&(c.home===t.id||!s.towns.some(x=>x.id===c.home)&&t===s.towns[0])).map(c=>({c,a})))]
+       if(!roster.length)item('No soldiers here','Recruit a company from a civilian pop.',project('U',t.id,'Recruit'))
+       for(const {a,c} of roster){
+         const note=c.returning?'Returning to civilian life':a&&a.hex!==t.id?'In the field · refit at a town':a&&War.pending(s,a)?'Undo the march or assault to refit':''
+         item(esc(K.projects[c.type].name)+' #'+c.id+' · '+esc(a?.name||'Garrison'),
+           Battle.weapon(c)+' · '+Battle.power(c)+' power · '+c.hp+' / '+c.max+' HP<br>'+ (E.gear(c)||'Standard issue')+(note?'<br>'+note:''),
+           picker(E.types[slot]+' for company '+c.id,c[slot],'data-company="'+c.id+'"',!!note)+locate(a?.hex??t.id),a?.hex??t.id)
+       }
+     }
+   }
+ }
  function orders(){
    const pending=new Set([...Object.keys(s.spent),...Object.keys(s.progress).filter(k=>s.progress[k]>0)])
    const tally=()=>s.orders.reduce((n,o)=>n+sum(o.dice,x=>x),0)
    for(const o of s.orders)pending.delete(Rules.key(o.a,o.id))
-   summary('<b>'+s.orders.length+'</b> queued · '+tally()+' dice committed · '+pending.size+' projects waiting')
-   tools(link('map',id,'Map orders')+link('view','factions','Council dice'))
+   const free=Work.balance(w,s)
+   summary('<b>'+s.orders.length+'</b> queued · '+tally()+' dice committed · '+pending.size+' projects waiting<br>Free successes　'+
+     s.towns.map(t=>esc(t.name)+' '+free[t.id]+' build / craft').join('　 /　 ')+'　 /　 '+free.study+' research')
+   tools(link('map',id,'Map orders')+project('B',home()?.id,'Build')+project('O',home()?.id,'Craft')+project('R',home()?.id,'Research')+link('view','factions','Council dice'))
    if(selected()!=='held'){
      group('This season')
      s.orders.forEach((o,i)=>{
        const h=o.at?+o.at.split(':')[0]:o.id
        const leader=o.plan?.name||War.unit(s,o.plan?.army)?.name
-       item(esc(Rules.actions[o.a][0]+(leader?' · '+leader:'')),place(h)+(o.at?' · Zone '+(+o.at.split(':')[1]+1):'')+'<br>'+o.dice.map((d,j)=>d?Rules.pools[j]+' '+d:'').filter(Boolean).join(' · ')+esc(rollNote(o.a)),locate(h)+link('drop',i,'Undo',!!s.end),h)
+       const allowed=Work.pool(s,o.id,o.a),cap=Work.limit(w,s,o.id,o.a,o.qty||1,o)
+       const allocate=allowed===undefined?'':'<label class="riteDice">'+(allowed==='study'?'Research':'Build / craft')+
+         '<input data-allocate="'+i+'" aria-label="Assigned successes for '+esc(Rules.actions[o.a][0])+'" type="number" min="'+(o.dice.some(Boolean)?0:1)+'" max="'+cap+'" value="'+(o.work||0)+'" '+(s.end||!cap?'disabled':'')+'></label>'
+       const dice=o.dice.map((d,j)=>d?Rules.pools[j]+' '+d:'').filter(Boolean).join(' · ')
+       const funding=War.free(o.a)?'Free order':(o.work?o.work+' assigned'+(dice?' · ':''):'')+dice+(dice?esc(rollNote(o.a)):'')
+       item(esc(Rules.actions[o.a][0]+(leader?' · '+leader:'')+(o.qty?' × '+o.qty:'')),place(h)+(o.at?' · Zone '+(+o.at.split(':')[1]+1):'')+'<br>'+funding,allocate+locate(h)+link('drop',i,'Undo',!!s.end),h)
      })
    }
    if(selected()==='queue')return
@@ -265,7 +365,7 @@ const Realm=(()=>{
      const h=hold?.at?+hold.at.split(':')[0]:where!==undefined?+where:cap()
      if(!w.cells[h])continue
      const go=Rules.devotion[a]?link('view','faith','Rites'):p?.kind==='Z'?zones(h,+hold.at.split(':')[1]):p?project(p.kind,h,'Resume',a):link('map',h,'Orders')
-     item(esc(Rules.actions[a][0]),(p?.kind==='R'?'National research':place(h))+' · '+(s.progress[k]||0)+' / '+Rules.actions[a][1]+(hold?' · Reserved':''),locate(h)+go,h)
+     item(esc(Rules.actions[a][0]),(p?.kind==='R'?'National research':place(h))+' · '+(s.progress[k]||0)+' / '+Rules.actions[a][1]+(hold?' · Reserved'+(hold.qty?' × '+hold.qty:''):''),locate(h)+go,h)
    }
  }
  function factions(){
@@ -361,6 +461,7 @@ const Realm=(()=>{
    if(!button||button.disabled)return
    const d=button.dataset
    if(Campaign.act(d))return
+   if(d.gear){equipment(d.gear,selected()&&panel==='items'?+selected():undefined);return}
    if(d.view){show(d.view);return}
    if(d.roster){$('realmFilter').value=d.roster;$('realmSearch').value='';draw();$('realmList').scrollTop=0;return}
    if(d.locate!==undefined){show('');focus(+d.locate);return}
@@ -401,5 +502,5 @@ const Realm=(()=>{
    else return
    render()
  }
- return {setup,reset,refresh,rollNote,patronName,openLocal,show}
+ return {setup,reset,refresh,rollNote,patronName,openLocal,show,equipment}
 })()

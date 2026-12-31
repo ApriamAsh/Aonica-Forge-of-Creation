@@ -8,7 +8,7 @@ const road=W.route(w,home,h=>h===rival)
 const water=w.cells[home].neighbors.find(h=>!R.land(w.cells[h]))
 const reload=s=>R.resume(copy({...s,schema:3})).state
 const armyDice=[0,2,0,0,0,3]
-const single=[0,1,0,0,0,0]
+const single=[0,0,0,0,0,0]
 const unit=(id,type='U_Infantry')=>{
  const p=K.projects[type]
  return {id,type,power:p.power,max:p.hp,hp:p.hp,training:0,returning:0,missed:0}
@@ -50,11 +50,10 @@ A(R.queue(w,s,home,'deploy',single,muster));A(!K.disband(s,t,t.companies[0]))
 A(!R.queue(w,s,home,'deploy',single,muster))
 A.deepEqual(reload(s).orders,s.orders)
 R.undo(s,0)
-A(R.queue(w,s,home,'deploy',single,muster));R.settle(w,s)
-A(t.muster);A.equal(s.armies.length,0);A.equal(t.companies.length,2)
-A(!R.queue(w,s,home,'deploy',single,{name:'swap',units:[1]}))
-A(W.cancelMuster(s,t))
-A(R.queue(w,s,home,'deploy',armyDice,muster))
+A(!R.queue(w,s,home,'deploy',armyDice,muster))
+const untouched=R.available(s)
+A(R.queue(w,s,home,'deploy',single,muster))
+A.deepEqual(R.available(s),untouched)
 s.rng=78
 R.settle(w,s)
 A.equal(s.armies.length,1);A.equal(t.companies.length,0)
@@ -68,6 +67,7 @@ A(!R.queue(w,s,road[1],'march',single,order))
 A(!W.garrison(s,a))
 const old=reload(s)
 R.settle(w,old);R.settle(w,s);A.deepEqual(old,reload(s))
+A.equal(a.hex,road[1])
 const split=copy(s),first=split.armies[0]
 split.armies.push({...copy(first),id:split.nextArmy++,companies:[first.companies.pop()]})
 A(W.combine(split,first,split.armies[1]));A.equal(first.companies.length,2)
@@ -97,26 +97,23 @@ for(const a of supply.armies)a.companies[0].packs=0
 W.resolve(w,supply,()=>6)
 A(!patrol.companies[0].missed)
 A.equal(patrol2.companies[0].missed,1)
-// Use a late-game company against an actual rival capital. Stage the attack
-// across two turns and preserve its reservation and target through reload.
+// Attacks no longer require approach or combat dice. Reload before battle.
 const x=copy(base),r=x.rivals[0],companyId=x.nextCompany++
 x.towns[0].food=800
 x.armies.push({name:'The Dawn',id:x.nextArmy++,hex:road.at(-2),prep:null,
   companies:[{...unit(companyId,'U_Walking_Citadel'),packs:2,home}]})
 x.known=[...new Set([...x.known,...road])]
-const assault={army:1,declare:true,split:[1,3,1,0,0]}
-A(!R.queue(w,x,rival,'march',armyDice,{army:1}))
-A(!R.queue(w,x,rival,'assault',armyDice,{...assault,declare:false}))
-A(!R.queue(w,x,rival,'assault',armyDice,{...assault,split:[1,3,0,1,0]}))
-A(!R.queue(w,x,rival,'assault',armyDice,{...assault,split:[1,3,5,0,0]}))
-A(R.queue(w,x,rival,'assault',armyDice,assault))
+const assault={army:1,declare:true}
+A(!R.queue(w,x,rival,'march',single,{army:1}))
+A(!R.queue(w,x,rival,'assault',single,{...assault,declare:false}))
+A(!R.queue(w,x,rival,'assault',armyDice,assault))
+A(R.queue(w,x,rival,'assault',single,assault))
 A(!r.war);R.undo(x,0);A(!r.war)
-A(R.queue(w,x,rival,'assault',armyDice,{...assault,split:[2,3,0,0,0]}))
-W.resolve(w,x,()=>6);x.orders=[]
-A(r.war);A.equal(x.armies[0].hex,road.at(-2))
-A.equal(x.armies[0].prep.assault,3)
-const y=reload(x),yr=y.rivals[0]
-A(R.queue(w,y,rival,'assault',armyDice,{army:1,split:[0,0,5,0,0]}))
+A(R.queue(w,x,rival,'assault',single,assault))
+const legacy=copy(x)
+legacy.orders[0].plan.split=[1,3,1,0,0];legacy.orders[0].dice=armyDice
+const y=reload(legacy),yr=y.rivals[0]
+A.deepEqual(y.orders,x.orders)
 const check=reload(y);R.settle(w,y);R.settle(w,check);A.deepEqual(y,check)
 A.equal(y.armies[0].hex,rival);A.equal(y.reports[0].verdict,'Victory · occupied')
 A(!y.owned.includes(rival));A(yr.lands.includes(rival));A(yr.routed)
@@ -130,6 +127,6 @@ for(let i=0;i<6&&yr.war;i++){
 A(!yr.war);A.equal(yr.truce-y.turn,4);A(!yr.captives)
 A.equal(y.armies[0].hex,home)
 y.armies[0].hex=road.at(-2)
-A(!R.queue(w,y,rival,'assault',armyDice,assault))
+A(!R.queue(w,y,rival,'assault',single,assault))
 A.deepEqual(reload(y),y)
 console.log('Passed recruitment, reservations, army movement, rations, battle counters, rout, occupation, peace, truce and deterministic replay')

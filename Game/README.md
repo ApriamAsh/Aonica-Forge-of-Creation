@@ -16,7 +16,7 @@ The desktop game resumes the latest autosave. **Save** and **Load** use a separa
 
 ## Governing from the map
 
-The map fills the game window. Each of the twelve commands at the top opens a separate window over the map. Press **Esc** to return one level. Choose coordinates to close a list and center the map, or a zone to open the workplace. Search within a list and use the settlement filter to narrow the results.
+The map fills the game window. Each of the thirteen commands at the top opens a separate window over the map. Press **Esc** to return one level. Choose coordinates to close a list and center the map, or a zone to open the workplace. Search within a list and use the settlement filter to narrow the results.
 
 Press **F11** to toggle full screen. Press **M** or choose **Map only** to hide the controls. Press **M** again to restore them. The bottom strip shows the selected hex. **Map orders** opens its actions and the campaign objective. **Record** shows the last season’s rolls, gifts, raids and shortages. **Commit season** resolves all queued orders.
 
@@ -63,22 +63,35 @@ A duration includes the season in which the project completes. Unmarked defense 
 
 Some gifts use the current settlement, exploration and garrison rules while fleets and broader diplomacy are in development. The complete playable roster is in [gifts.js](gifts.js).
 
+## Workplaces and items
+
+Open **Orders** to see how many successes each town has left for construction and crafting. Research successes are shared nationally. A staffed Hut adds one local success each season. A staffed Basic Workshop adds two. An empty, damaged or undersupplied workstation contributes no labour. One pop at a Crude Library provides one research success per five residents.
+
+1. Click your capital, choose a zone with a Hut, then **Transfer** a pop from another job. Check the food forecast after moving workers.
+2. Choose a building, district, upgrade, repair, recipe or discovery. Set the number of successes to assign. **Work only** clears dice and fills in as many matching successes as the order needs, up to what you have. Add dice to speed up the job, or set assigned successes to zero to use dice alone. Factions modify rolls only.
+3. Divide the pool between projects. In **Orders**, adjust the assigned amounts before committing. A work-only order needs at least one success. Undo the order to release everything. Unused successes expire each season. Completed work stays on the project.
+4. Choose **Workshops → Twist rope**, set quantity to two and use two workshop successes. Ten fibres make two ropes without spending dice. A partial batch keeps its remaining inputs reserved. Cancel it to refund those inputs.
+5. Under **Items → Tools**, craft a Hammer and equip it on the pop staffing the workshop to raise its output to three. Every pop has three distinct tool slots. Transferring a pop moves its kit too. On a shared job, the last listed pop moves first. A tool works only in the matching job. Turn in an item by selecting **Unequip**.
+6. In **Items → Weapons** and **Armor**, assign one extra weapon and one protective set per company. The weapon changes its counter and power. Armor adds health while preserving wounds. Refit a garrison or an army at a friendly settlement before issuing field orders. A disbanded company returns its gear. A fallen or captured company loses it.
+
+An Axe can go to a woodcutter or a company. Each copy can serve only one owner. The spare spears listed in Items are the same ones used for recruits. An order reserves its materials immediately. Hunt for two hides per success or work animal deposits for two hides per pop. Leatherworking lets you tan ten hides into ten leather. Early tools and weapons use the existing material stocks. Later recipes use provisional costs and gear has no expiry yet.
+
 ## Armies on the march
 
 1. Open **Soldiers → Recruit**. Choose Militia for a quick start. Each company takes one civilian pop and its listed equipment. Commit the season and finish any remaining recruitment progress. A new garrison can defend the town.
 2. In **Soldiers**, choose **Form army** beside a settlement. Name the army and select the ready companies you want to send. Leave some behind for local defense. You can also start from the settlement’s hex overview.
-3. Queue a muster and commit the season. It takes one success per selected company. If the roll falls short, **Continue muster** keeps the progress. **Cancel muster** releases the companies. They stay in their garrison until the muster succeeds.
-4. Select **Move / attack** or use the army automatically selected after deployment. Click an adjacent green land hex, queue the march and commit. One success moves one hex and charts its neighbors. The **Scout trail** button suggests a step toward a reachable rival. Drag or zoom as usual. **Done** ends targeting.
-5. Click a red hex to inspect its defenders. Confirm the declaration of war before queuing the first attack. You can undo it in **Orders** until you commit. The declaration takes effect even if the first assault falls short.
-6. Reserve dice between approach, assault and the participating groups. The approach requires one success and the assault requires three. Each pool earns one success per full six. With no combat dice against a defended hex, you prepare without engaging. Resume at the same target next season. Moving away or starting a different attack resets the preparation.
+3. Queue a muster and commit the season. All selected companies form the army together without spending dice or successes.
+4. Choose **Move / attack** or use the army selected after deployment. Click an adjacent green land hex, queue the march and commit. The army advances one hex and charts its neighbors. **Scout trail** suggests a step toward a reachable rival. **Done** ends targeting.
+5. Click a red hex to inspect both armies and see their power after counters. Confirm the declaration of war before queuing the first attack. You can undo it in **Orders** until you commit.
+6. On commitment, the army draws supplies and attacks immediately. Each side strikes once. Review casualties in the battle report. If the line holds, attack again next season or march elsewhere.
 7. For reinforcement, move two armies onto the same hex. Choose **Details → Merge**. To return to a garrison, march onto any friendly settlement, open **Details**, then choose **Garrison**. This returns the soldiers and their carried food. Disbanding a garrison company takes two seasons.
 
 ### Battle and supply
 
-Select Military and Leadership dice for deployment and field orders. A company can belong to just one army or garrison. Each army gets one order per season. Only one assault can target a given hex per season.
+Recruitment and veteran training still use Military or Leadership dice. Forming an army, marching and attacking cost no dice or successes. A company can belong to just one army or garrison. Each army gets one order per season. Only one assault can target a given hex per season.
 
 - **Counters.** Spears counter blades, blades counter ranged weapons, and ranged weapons counter spears. Each counter halves the target’s power once, rounded up. Mounted companies can counter two opponents. Higher-power targets take priority.
-- **Damage.** Each group multiplies its adjusted power by its successes. Both sides strike together. Defenders get two dice per group. Damage splits across enemy groups, then runs through companies in ID order. Losing at least half the side’s starting power forces a rout. Half of a fallen company dies and half is wounded. The winner takes enemy wounded and half of routing companies as prisoners. Trapped survivors surrender.
+- **Damage.** Each group deals its adjusted power. Both sides strike together. Damage splits across enemy groups, then runs through companies in ID order. Losing at least half the side’s starting power forces a rout. Half of a fallen company dies and half is wounded. The winner takes enemy wounded and half of routing companies as prisoners. Trapped survivors surrender.
 - **Occupation.** Leave an army on the conquered hex to keep control. The original owner keeps legal title. Occupying a capital stops that nation’s expansion. After routing its forces, choose **Peace talks** in Soldiers. Eight Commerce, Culture or Leadership successes return occupied territory and prisoners and start a four-season truce.
 - **Supplies.** Each field company needs six food and two liquid levels each season, adjusted by Blood. The army draws local liquids first. Known passable land links the army to a town for food and spare matching liquids. Enemy land blocks the route unless occupied by your troops. A company carries up to two reserve rations, each costing six extra food to pack. Missing a ration halves power. A second consecutive shortage costs two HP each season. Supplied companies recover two HP per season at a friendly town. Wounded survivors recover over two supplied seasons and rejoin the civilian workforce in groups of 100.
 
@@ -116,7 +129,7 @@ Open **Technology** and choose a working settlement. Select a discovery to see i
 - Choose **Buildings** for local structures. Materials and space are reserved as you work. Cancel a project to return its materials. A completed building starts working next season. Dismantle older structures before placing orders to make room. Materials spent on finished buildings are gone.
 - Choose **Soldiers** to recruit a company of 100 from one civilian pop. Leave at least one pop to run the town. Each company needs six food per season and the liquid demand of one pop at its station. Raise riding herds with a Pen. Stationed companies defend against hostile neighbors in autumn. Disbanding takes two seasons.
 - Your founding patron gives five mana of one nature. **Spells** require mana and a successful roll in a single season. Failed casts release the mana. Build and staff a Shrine to restore mana. Research Spirit Shrines and use **Workshops & rites** to bind more natures. Mana Vessels increase storage for stronger spells.
-- Reach a new age by discovering its first technology. Each age beyond Stone adds two Research dice and one Culture die. Every second age adds one die each for Development, Military and Commerce. Study boosts apply to the first research project. Craft boosts apply to the first build or craft in the town.
+- Reach a new age by discovering its first technology. Each age beyond Stone adds two Research dice and one Culture die. Every second age adds one die each for Development, Military and Commerce. Assign research and local build or craft successes to your choice of projects.
 - After the tenth winter you can continue in sandbox if a town survives. To explore late discoveries sooner, start a new world in a later age. All earlier ages are learned. For example, start in Magitek and research Mana Engines to begin work on Construct Foundries.
 
 See [Extending the technology tree](TECHNOLOGIES.md) for the catalog format.
@@ -138,7 +151,8 @@ node Game/liquids.test.js
 node Game/polity.test.js
 node Game/divinity.test.js
 node Game/war.test.js
+node Game/work.test.js
 ./Game/build.ps1 -Test
 ```
 
-Development builds write to a fresh temporary directory. Use the [release process](../Release/README.md) to create a numbered download. Test mode uses disposable saves and a local transport for the launcher's installation checks. With Playwright installed, run `node Game/ui.test.js <path-to-staged-Web/index.html>` and `node Game/realm.test.js <path-to-staged-Web/index.html>`. Check the military interface with `node Game/campaign.test.js <path-to-staged-Web/index.html>`. For the standalone atlas use `node Planet/review.js` and open Aonica-Atlas.html.
+Development builds write to a fresh temporary directory. Use the [release process](../Release/README.md) to create a numbered download. Test mode uses disposable saves and a local transport for the launcher's installation checks. With Playwright installed, run `node Game/ui.test.js <path-to-staged-Web/index.html>` and `node Game/realm.test.js <path-to-staged-Web/index.html>`. Check the military interface with `node Game/campaign.test.js <path-to-staged-Web/index.html>`. Test the production and equipment workflow with `node Game/items.test.js <path-to-staged-Web/index.html>`. For the standalone atlas use `node Planet/review.js` and open Aonica-Atlas.html.

@@ -11,8 +11,8 @@ if($PreviousLauncher){
 }
 if($PreviousGame){
     if($Upgrade){throw 'Choose one upgrade baseline'}
-    git -C $root archive --format=zip "--output=$out/previous.zip" 23a0aee -- Downloads/Aonica-win-x64.zip Downloads/stable.json
-    if($LASTEXITCODE){throw 'Cannot read the previous game (0.4.3).'}
+    git -C $root archive --format=zip "--output=$out/previous.zip" 96e5f7e -- Downloads/Aonica-win-x64.zip Downloads/stable.json
+    if($LASTEXITCODE){throw 'Cannot read the previous game (0.4.4).'}
     Expand-Archive "$out/previous.zip" "$out/baseline"
 }
 if($Upgrade){

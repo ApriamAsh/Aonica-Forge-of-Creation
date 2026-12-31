@@ -138,26 +138,27 @@ new MutationObserver(()=>{
 }).observe($('notice'),{childList:true})
 window.onresize=paint
 function escapeText(v){return String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-const effects={food:'10 preserved food per success',hunt:'8 preserved meat per success',wood:'10 wood per success',
+const effects={food:'10 preserved food per success',hunt:'8 preserved meat and 2 hides per success',wood:'10 wood per success',
  scout:'Reveal terrain and deposits',border:'Then claim this hex',claim:'Then found a settlement here',found:'Move one pop and starter supplies from the capital',
  festival:'Spend 10 food to add a Development die next season',farm:'Add 2 food per pop at the foragers’ lodge',study:'Add 1 local water availability'}
 function allocation(){
  const a=$('action').value,left=Rules.available(s),[label,price,allowed]=Rules.actions[a]
- $('allocation').innerHTML=[...allowed,5].map(i=>'<label>'+Rules.pools[i]+'<input type="number" min="0" max="'+left[i]+'" value="'+(i===5?0:left[i])+'" data-pool="'+i+'"></label>').join('')
+ $('allocation').innerHTML=[...allowed,5].map(i=>'<label>'+Rules.pools[i]+'<input type="number" min="0" max="'+left[i]+'" value="'+(i===5?0:left[i])+'" data-pool="'+i+'"></label>').join('')+Academy.contribution(id,a)
  $('effect').textContent=effects[a]+' · '+Rules.cost(s,a,id)+' successes left'+(price>=3?' · progress carries over':'')
  $('preview').textContent=''
+ Academy.wire($('allocation'),id,a,'[data-pool]',preview)
  for(const node of $('allocation').querySelectorAll('input'))node.oninput=preview
  preview()
 }
 function dice(){
  const v=[0,0,0,0,0,0]
- for(const n of $('allocation').querySelectorAll('input'))v[n.dataset.pool]=Number(n.value)
+ for(const n of $('allocation').querySelectorAll('[data-pool]'))v[n.dataset.pool]=Number(n.value)
  return v
 }
 function preview(){
  const n=dice().reduce((a,b)=>a+b,0)
- const a=$('action').value,mod=Polity.bonus(s,a)
- $('preview').textContent=n+' dice · '+Math.floor(Math.max(0,n+mod)/6)+' to '+Math.floor(Math.max(0,6*n+mod)/6)+' successes'+Realm.rollNote(a)
+ const a=$('action').value,mod=n?Polity.bonus(s,a):0,points=Academy.workAmount($('allocation'))
+ $('preview').textContent=n+' dice · '+(Math.floor(Math.max(0,n+mod)/6)+points)+' to '+(Math.floor(Math.max(0,6*n+mod)/6)+points)+' successes'+(n?Realm.rollNote(a):'')
 }
 function render(){
  known=new Set(s.known);frontier=new Set(s.known.flatMap(i=>w.cells[i].neighbors))
@@ -212,11 +213,11 @@ function render(){
  if(legal.length){
    $('action').onchange=allocation;allocation()
    $('queue').onclick=()=>{
-     if(Rules.queue(w,s,id,$('action').value,dice()))render()
-     else $('result').textContent='Use available dice and queue each order only once.'
+     if(Rules.queue(w,s,id,$('action').value,dice(),undefined,Academy.workAmount($('allocation'))))render()
+     else $('result').textContent='Use available dice or workplace successes and queue each order once.'
    }
  }
- $('orders').innerHTML='<hr><small>ORDERS · '+s.orders.length+'</small>'+s.orders.map((o,i)=>'<div class="row">'+Rules.actions[o.a][0]+(o.at?' · Z'+(1+Number(o.at.split(':')[1])):'')+' · '+o.dice.reduce((a,b)=>a+b,0)+' dice <button data-remove="'+i+'">Undo</button></div>').join('')
+ $('orders').innerHTML='<hr><small>ORDERS · '+s.orders.length+'</small>'+s.orders.map((o,i)=>'<div class="row">'+Rules.actions[o.a][0]+(o.at?' · Z'+(1+Number(o.at.split(':')[1])):'')+' · '+(War.free(o.a)?'Free order':o.dice.reduce((a,b)=>a+b,0)+' dice'+(o.work?' + '+o.work+' assigned':''))+' <button data-remove="'+i+'">Undo</button></div>').join('')
  for(const el of document.querySelectorAll('[data-remove]'))el.onclick=()=>{Rules.undo(s,+el.dataset.remove);render()}
  $('end').disabled=false
  $('goal').innerHTML='<b>'+escapeText(s.end||(s.sandbox?'Sandbox · '+s.towns.length+' settlements':'Ten winters · '+s.towns.length+'/2 settlements'))+'</b><p>Extend a border onto adjacent land, claim it, then found a settlement. Keep every town supplied with food, local liquids and fuel through winter.</p>'+s.towns.map(t=>'<button data-home="'+t.id+'">'+escapeText(t.name)+'</button>').join(' ')

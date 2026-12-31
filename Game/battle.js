@@ -6,6 +6,7 @@ const Battle=(()=>{
  const names=['Infantry','Ranged','Cavalry']
  const mounted=c=>K.projects[c.type].gear==='mount'
  function weapon(c){
+   if(c.weapon)return K.E.goods[c.weapon].counter
    const gear=K.projects[c.type].gear
    if(['sling','bow'].includes(gear)||/Archers|Ballista|Cannon|Rifle|Bombard/.test(c.type))return 'ranged'
    return gear==='spear'||mounted(c)||/Lancer/.test(c.type)?'spear':'blade'
@@ -45,7 +46,7 @@ const Battle=(()=>{
      }
    })
  }
- function resolve(attacker,defender,attackHits,defenseHits){
+ function resolve(attacker,defender,attackHits=[1,1,1],defenseHits=[1,1,1]){
    const a=ranks(attacker,defender),b=ranks(defender,attacker)
    const damage=(groups,hits)=>sum(groups.map((g,i)=>g.power*hits[i]))
    const dealt=damage(a,attackHits),taken=damage(b,defenseHits)

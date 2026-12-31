@@ -3,6 +3,7 @@
 // Deposits and landmarks retain their generated position when a town is founded.
 const Zones=(()=>{
 const B=typeof module==='undefined'?Blood:require('./blood')
+const E=typeof module==='undefined'?Equipment:require('./equipment')
 const core=['forage','B_Well','timber']
 const titles={forage:'Foragers’ lodge',timber:'Timber yard'}
 const categories={
@@ -55,6 +56,7 @@ function foundation(w,t,old){
  t.rainfall=[]
  delete t.water
  if(old){
+   for(const e of entries(old,t.id))if(e.job)E.release(old,e.job)
    t.land[t.id]=old.land[t.id];delete old.land[t.id];delete old.climate[t.id]
    for(const {job} of entries(t))if(job)job.workers=0
    if(old.damage?.startsWith(t.id+':')){t.damage=old.damage;old.damage=null}
@@ -132,6 +134,7 @@ function move(s,t,from,to){
  const a=get(t,from),b=get(t,to)
  if(from?!a?.job?.workers:idle(t)<1)return false
  if(to&&(!b?.job||b.job.workers>=capacity(b)||t.damage===to))return false
+ const available=idle(t)
  if(a)a.job.workers--
  if(b)b.job.workers++
  if(s.orders.some(o=>o.id===t.id&&o.a==='X_Rain')&&!has(t,'B_Field',true)){
@@ -139,12 +142,14 @@ function move(s,t,from,to){
     if(b)b.job.workers--
     return false
  }
+ E.transfer(a?.job||t,a?a.job.workers:available-1,b?.job||t,b?b.job.workers-1:available)
  return true
 }
 function depart(t,shortHex){
  const local=crew(t).filter(e=>e.hex===shortHex)
- if(local.length&&shortHex!==t.id)local[0].job.workers--
- else if(idle(t)===0)(local.length?local:crew(t)).sort((a,b)=>b.job.workers-a.job.workers)[0].job.workers--
+ const worker=local.length&&shortHex!==t.id?local[0]:idle(t)===0?(local.length?local:crew(t)).sort((a,b)=>b.job.workers-a.job.workers)[0]:null
+ if(worker)E.recover(t,worker.job,--worker.job.workers)
+ else E.recover(t,t,idle(t)-1)
  t.pop--
 }
 function natural(w,e){
@@ -181,6 +186,7 @@ function gather(w,t){
  for(const e of crew(t)){
    if(e.job.id!=='gather'||e.zone.kind!=='deposit')continue
    const site=w.cells[e.hex].sites[e.z]
+   if(site.category==='Animals')t.hides+=2*e.job.workers
    t.harvest[commodity(site)]=(t.harvest[commodity(site)]||0)+harvestRate(site,e.zone.level)*e.job.workers
  }
 }
@@ -188,7 +194,7 @@ function yields(w,s,t){
  const totals={}
  for(const e of crew(t)){
     const pair=output(w,s,t,e)
-    if(pair)totals[pair[0]]=(totals[pair[0]]||0)+pair[1]*e.job.workers
+    if(pair)totals[pair[0]]=(totals[pair[0]]||0)+pair[1]*e.job.workers+E.boost(w,e,null,pair,pair[0])
  }
  return totals
 }
@@ -208,9 +214,11 @@ function validate(w,s,projects){
        if(z.slots.length!==3||z.kind==='empty'&&z.slots.some(Boolean))invalid()
      }
    }
+   E.validate(t,idle(t))
    for(const e of entries(t)){
      if(e.job===null)continue
      const {id,workers}=e.job
+     E.validate(e.job,workers)
      if(id==='gather'?!e.zone.level||e.i!==0:!core.includes(id)&&projects[id]?.kind!=='B')invalid()
      if(![0,1,2].includes(e.job.upgrade??0))invalid()
      if(id==='B_Field'&&!B.cropAllowed(t.climate[e.hex],e.job.crop??'grain'))invalid()
@@ -226,7 +234,7 @@ function validate(w,s,projects){
    holds.add(v.at)
  }
 }
-return {B,plant,core,titles,owner,create,entries,get,name,label,crew,idle,buildings,has,nearest,foundation,init,taken,freeSpots,
+return {B,E,plant,core,titles,owner,create,entries,get,name,label,crew,idle,buildings,has,nearest,foundation,init,taken,freeSpots,
         target,blocked,complete,roomToFound,capacity,move,depart,output,yields,commodity,harvestRate,gather,validate}
 })()
 if(typeof module!=='undefined')module.exports=Zones

@@ -139,7 +139,7 @@ header small{font-size:10px}
 #nation{margin-left:20px;color:#ecd4a4;font:18px Georgia;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #nation small{display:block;margin-top:3px;text-transform:uppercase}
 #season{white-space:nowrap}
-#realmBar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));background:linear-gradient(#153337,#102328);border-bottom:1px solid #6b5d40;padding:0 8px}
+#realmBar{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));background:linear-gradient(#153337,#102328);border-bottom:1px solid #6b5d40;padding:0 8px}
 #realmBar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:none;border:none;border-radius:0;box-shadow:inset -1px 0 #c8e2d50e;padding:8px 1px;position:relative;color:#d4e1dd;font-size:13px;line-height:1.2;white-space:nowrap}
 #realmBar button:hover,#realmBar button[aria-pressed=true]{background:#274844;color:#ffdf9f;box-shadow:inset 0 -3px #edbf70}
 #realmBar svg{width:23px;height:23px;stroke:#e6bd77;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;fill:none}
@@ -190,7 +190,7 @@ header small{font-size:10px}
  #pools{height:30px}.realmHead{padding:7px 14px}#realmSummary{padding:7px 14px}
 }
 @media(max-width:940px){
- #realmBar{grid-template-columns:repeat(6,minmax(0,1fr))}#realmBar button{flex-direction:row;padding:6px 0}
+ #realmBar{grid-template-columns:repeat(7,minmax(0,1fr))}#realmBar button{flex-direction:row;padding:6px 0}
  #realmBar svg{width:17px;height:17px}#nation,header small{display:none}#pools{font-size:11px}
 }
 #realmList .riteDice{font-size:11px}#realmList .riteDice input{margin-top:2px;padding:4px 6px;width:55px}
@@ -227,6 +227,7 @@ dialog::backdrop{background:#0412179c;backdrop-filter:blur(3px)}
 .realmItem strong{font-size:20px}
 .realmItem .realmLine{max-width:48%;gap:8px}
 #realmPanel .realmLine button{padding:7px 12px}
+#realmList:has(.kitSelect) h3{position:static}
 #realmList h3{margin:0;color:#b3d5ca;letter-spacing:2px;font-size:11px}
 #realmTools label{display:flex;gap:8px;align-items:center;margin-right:auto}
 #ritualOrigin{margin:0;width:180px}
@@ -297,3 +298,18 @@ dialog::backdrop{background:#0412179c;backdrop-filter:blur(3px)}
 .force .warUnit{gap:4px;padding-block:6px}
 #musterTotal,#splitNote{padding:10px 0 2px;color:#edce90}
 @media(max-height:740px){#field .realmHead,#fieldBody,.warFooter{padding:10px 16px}#field .force{padding:7px 12px}.warPools,.warSplit{margin-top:9px}#field .warUnit{padding:5px}}
+/* Direct workplace contributions and settlement equipment. */
+.workPool{display:flex;align-items:end;justify-content:space-between;gap:6px;padding:10px;background:#1a3835;border:1px solid #477362;border-radius:6px;margin-block:8px}
+.workPool label{color:#c6e8d1;flex:1}
+.workPool input[type=number]{width:100%;max-width:130px}
+.workPool .methods{display:flex;flex-direction:column;gap:4px}
+.workPool button{white-space:nowrap;color:var(--gold);font-size:13px}
+#allocation{align-items:center;flex-wrap:wrap}
+#allocation .workPool{flex-basis:100%}
+#commission [data-batch]{width:100%}
+#realmTools [data-gear][aria-pressed=true]{background:var(--gold);color:#182628}
+#realmList .kitSelect{width:128px;max-width:100%;font-size:13px;padding:8px 5px}
+#realmList .kitSelect:disabled{opacity:.6}
+#realmList .kitSelect:has(option:checked:not([value=""])){border-color:#bea770;color:#f8da9f;background:#243938}
+@media(min-width:941px) and (max-width:1080px){#realmBar button{font-size:10px}}
+@media(max-width:940px){#realmBar button{font-size:10px}#realmBar svg{display:none}}

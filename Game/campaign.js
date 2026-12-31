@@ -8,7 +8,7 @@ const Campaign=(()=>{
  const get=()=>W.unit(s,active)
  const units=cs=>cs.map(c=>K.projects[c.type].name+(c.veteran?' ★':'')+' #'+c.id).join(' · ')
  const btn=(key,value,label,disabled=false)=>'<button data-'+key+'="'+value+'"'+(disabled?' disabled':'')+'>'+esc(label)+'</button>'
- const troop=c=>'<strong>'+esc(K.projects[c.type].name)+(c.veteran?' ★':'')+' #'+c.id+'</strong><span>'+B.weapon(c)+' · '+B.power(c)+' power · '+c.hp+'/'+c.max+' HP'+(c.missed?' · Hungry':'')+'</span>'
+ const troop=c=>'<strong>'+esc(K.projects[c.type].name)+(c.veteran?' ★':'')+' #'+c.id+'</strong><span>'+B.weapon(c)+' · '+B.power(c)+' power'+(K.E.gear(c)?' · '+K.E.gear(c):'')+' · '+c.hp+'/'+c.max+' HP'+(c.missed?' · Hungry':'')+'</span>'
  let active=null,hint,submit
  function clear(){active=null;hint=null;$('armyStrip').hidden=true}
  function setup(){
@@ -49,7 +49,7 @@ const Campaign=(()=>{
  }
  function error(text){$('warMessage').textContent=text}
  function send(h,verb,plan){
-   if(!Rules.queue(w,s,h,verb,dice(),plan)){error('Check the available dice and the selected companies.');return}
+   if(!Rules.queue(w,s,h,verb,dice(),plan)){error('Check that the order is still available.');return}
    $('field').close();$('lands').close();Realm.reset()
    if(plan.army)active=plan.army
    else clear()
@@ -59,14 +59,14 @@ const Campaign=(()=>{
  function form(t){
    const ready=W.stationed(s,t),m=t.muster
    let body='<label>Army name<input id="armyName" maxlength="32" '+(m?'readonly':'')+'></label>'+
-     '<p>Select ready companies. Each costs one success. The garrison keeps them until the muster finishes.</p>'+
+     '<p>Select ready companies. They form an army at the end of this season. No dice needed.</p>'+
      ready.map(c=>'<label class="warUnit enlist"><input type="checkbox" data-enlist="'+c.id+'" '+
        (m?'disabled '+(m.units.includes(c.id)?'checked':''):'checked')+'>'+troop(c)+'</label>').join('')+
-     '<div id="musterTotal"></div>'+pools([1,5],!!m||ready.length>1)
+     '<div id="musterTotal"></div>'
    const picks=()=>[...$('fieldBody').querySelectorAll('[data-enlist]:checked')].map(e=>+e.dataset.enlist)
    const update=()=>{
      const cs=ready.filter(c=>picks().includes(c.id))
-     $('musterTotal').textContent=cs.length*100+' soldiers · '+B.strength(cs)+' power · '+(m?.done||0)+' / '+cs.length+' successes · '+cs.length*6+' food each season · up to '+cs.length*12+' extra for packs'
+     $('musterTotal').textContent=cs.length*100+' soldiers · '+B.strength(cs)+' power · '+cs.length*6+' food each season · up to '+cs.length*12+' extra for packs'
      $('warSubmit').disabled=!cs.length||!!s.end
    }
    show(m?'Continue muster':'Form army',t.name+'　 /　 '+loc(t.id),body,'Queue muster',()=>{
@@ -94,7 +94,6 @@ const Campaign=(()=>{
    const body=side('Field army',a.companies)+'<p>'+supplies(a)+'</p>'+
      '<p>Each company needs six food and two liquid levels adjusted by Blood. Known open land brings food and any spare matching liquid from a settlement. Spare supplies fill two carried rations. A shortage halves power and a second missed ration costs 2 HP.</p>'+
      (r?'<p class="risk">Occupying '+esc(r.name)+' territory. Leave an army here to hold it.</p>':'')+
-     (a.prep?'<p>Approach '+a.prep.march+'/1 · Assault '+a.prep.assault+'/3 at '+loc(a.prep.target)+'. Moving away or preparing another attack resets progress.</p>':'')+
      (busy?'<p>Queued · '+Rules.actions[busy.a][0]+' at '+loc(busy.id)+'</p>':'')+
      '<div class="warPools">'+(t?btn('stand',a.id,'Garrison at '+t.name,!!busy||s.end):'')+
      partners.map(b=>btn('join',b.id,'Merge '+b.name+' into this army',!!busy||s.end)).join('')+'</div>'
@@ -111,49 +110,20 @@ const Campaign=(()=>{
      '<p>Return all occupied territory and exchange prisoners. Your occupying armies withdraw home. Both nations observe a four-season truce.</p><p>'+
      W.held(s,r).length+' hexes occupied · '+r.captives+' captives · '+r.prisoners+' of your soldiers held</p>'+pools([2,4,5]),'Queue peace talks',()=>send(r.lands[0],'peace',{}))
  }
- function suggest(a,h,total){
-   const p=W.stage(a,h),v=[0,0,0,0,0],def=W.enemy(s,h).forts[h]
-   const ranks=B.ranks(a.companies,def)
-   const strongest=ranks.reduce((best,g,i)=>g.power>ranks[best].power?i:best,0)+2
-   // First prepare the approach. Reserve dice for the strongest combat group
-   // when there is a reasonable chance of finishing preparations this turn.
-   if(!p.march){v[0]=Math.min(2,total);total-=v[0]}
-   const need=3-p.assault
-   const reserve=def.length&&total>=need+2?2:0
-   v[1]=Math.min(need*2,total-reserve)
-   v[strongest]=total-v[1]
-   return v
- }
  function attack(a,h){
-   const r=W.enemy(s,h),def=r.forts[h],p=W.stage(a,h),ranks=B.ranks(a.companies,def)
-   const stages=['Approach · '+p.march+' / 1','Assault · '+p.assault+' / 3',...ranks.map(g=>g.name+' · '+g.power+' power'+(g.counters?' ↓':''))]
-   const blocked=[p.march,p.assault===3,...ranks.map(g=>!g.units.length)]
-   const values=()=>[...$('fieldBody').querySelectorAll('[data-split]')].map(x=>x.valueAsNumber)
+   const r=W.enemy(s,h),def=r.forts[h]
+   const strength=(ours,theirs)=>B.sum(B.ranks(ours,theirs).map(g=>g.power))
    const body='<div class="opponents">'+side(a.name,a.companies)+side(r.name,def)+'</div>'+
      (!r.war?'<label class="declare"><input id="declareWar" type="checkbox"> Declare war on '+esc(r.name)+' when this season is committed</label>':'')+
-     '<p>Prepare the approach and assault separately. Progress holds at this target. Each full six per pool gives one success. Only group dice deal damage. Both sides strike together.</p>'+
-     pools([1,5],true)+'<div class="warSplit">'+stages.map((label,i)=>'<label>'+label+'<input data-split="'+i+'" type="number" min="0" value="0" '+(blocked[i]?'disabled':'')+'></label>').join('')+'</div>'+
-     '<div id="splitNote"></div><details><summary>Battle rules and counters</summary><p>Spears counter blades, blades counter ranged weapons, and ranged weapons counter spears. Each counter halves power once, rounded up. Cavalry can counter twice. The defender rolls two dice per group. Losing half of starting power causes a rout. A victory occupies this hex while your army stays here.</p></details>'
+     '<p id="splitNote">After counters · '+strength(a.companies,def)+' attack / '+strength(def,a.companies)+' defense</p>'+
+     '<p>Both sides strike once on commitment. No dice needed. Shortages can reduce power before combat. Hold the hex with an army after victory.</p>'+
+     '<details><summary>Battle rules and counters</summary><p>Spears counter blades, blades counter ranged weapons, and ranged weapons counter spears. Each counter halves power once, rounded up. Cavalry can counter twice. Losing half of starting power causes a rout.</p></details>'
    show('Assault · '+r.name,'Hostile order　 /　 '+loc(h)+'　 /　 '+w.cells[h].biome,body,'Queue assault',()=>{
-     send(h,'assault',{army:a.id,split:values(),declare:!!$('declareWar')?.checked})
+     send(h,'assault',{army:a.id,declare:!!$('declareWar')?.checked})
    })
-   const inputs=[...$('fieldBody').querySelectorAll('[data-split]')]
-   function check(){
-     const v=values(),free=B.sum(dice())-B.sum(v),strike=B.sum(v.slice(2)),need=3-p.assault
-     const warning=(!p.march&&!v[0]||v[1]<need)?'Preparation only · no combat possible this season':
-       !strike&&def.length?'Prepare only · assign combat dice in a later season to engage':'Combat on successful preparation'
-     $('warSubmit').textContent=!strike&&def.length?'Queue preparation':'Queue assault'
-     $('splitNote').textContent=free===0?warning:free>0?free+' dice unassigned':(-free)+' dice over budget'
-     $('warSubmit').disabled=!!s.end||free!==0||!B.sum(v)||inputs.some(e=>!e.validity.valid)||(!r.war&&!$('declareWar').checked)
-   }
-   const auto=()=>{
-     const v=suggest(a,h,B.sum(dice()))
-     inputs.forEach((e,i)=>e.value=v[i]);check()
-   }
-   for(const e of $('fieldBody').querySelectorAll('[data-war-die]'))e.oninput=auto
-   for(const e of inputs)e.oninput=check
+   const check=()=>$('warSubmit').disabled=!!s.end||(!r.war&&!$('declareWar').checked)
    if(!r.war)$('declareWar').onchange=check
-   auto()
+   check()
  }
  function target(h){
    const a=get()
@@ -164,8 +134,8 @@ const Campaign=(()=>{
    if(r?.truce>s.turn){$('notice').textContent='Truce · '+(r.truce-s.turn)+' seasons left';return true}
    if(W.next(s,a,h)==='assault'){attack(a,h);return true}
    show('March to '+w.cells[h].biome,a.name+'　 /　 '+loc(a.hex)+' → '+loc(h),
-     side('On the march',a.companies)+'<p>'+supplies(a)+'</p><p>One success moves one hex and reveals adjacent terrain. A failed roll holds position.</p>'+
-     (W.enemy(s,a.hex)?'<p class="risk">Leaving an occupied hex can release it to the enemy.</p>':'')+pools([1,5]),'Queue march',()=>send(h,'march',{army:a.id}))
+     side('On the march',a.companies)+'<p>'+supplies(a)+'</p><p>March one hex and reveal adjacent terrain on commitment. No dice needed.</p>'+
+     (W.enemy(s,a.hex)?'<p class="risk">Leaving an occupied hex can release it to the enemy.</p>':''),'Queue march',()=>send(h,'march',{army:a.id}))
    return true
  }
  function refresh(){
@@ -192,7 +162,7 @@ const Campaign=(()=>{
        const location=force?'Survivors at '+loc(force.hex)+' · '+force.companies.length*100+' soldiers':'No companies remain in the field.'
        const fallen=n=>n+(n===1?' company':' companies')+' fell · '+n*50+' dead'
        const advice=x.verdict==='Victory · occupied'?'Hold this hex with a company. Peace talks are available under Soldiers.':
-         x.verdict==='Line held'?'Your preparations still stand. You can attack again next season.':location
+         x.verdict==='Line held'?'The defenders held. You can attack again next season.':location
        return '<h3>'+esc(x.verdict)+' · '+loc(x.hex)+'</h3><div class="opponents">'+
          '<div class="force"><small>'+esc(x.name)+'</small><h3>'+x.dealt+' damage dealt</h3><p>'+fallen(x.ours)+'<br>'+x.prisoners+' soldiers taken prisoner</p></div>'+
          '<div class="force"><small>'+esc(x.enemy)+'</small><h3>'+x.taken+' damage dealt</h3><p>'+fallen(x.theirs)+'<br>'+x.captives+' soldiers taken prisoner</p></div></div><p>'+advice+'</p>'

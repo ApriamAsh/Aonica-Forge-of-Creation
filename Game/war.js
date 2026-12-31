@@ -3,7 +3,7 @@ const War=(()=>{
  const B=typeof module==='undefined'?Battle:require('./battle')
  const K=typeof module==='undefined'?Knowledge:require('./knowledge')
  const Z=K.Z
- const actions={deploy:['Form army',1,[1]],march:['March',1,[1]],assault:['Assault',3,[1]],peace:['Negotiate peace',8,[2,4]]}
+ const actions={deploy:['Form army',0,[]],march:['March',0,[]],assault:['Assault',0,[]],peace:['Negotiate peace',8,[2,4]]}
  const land=c=>!!c&&!['Ocean','Lake','Glacier','Mountains'].includes(c.biome)
  const enemy=(s,h)=>s.rivals.find(r=>r.lands.includes(h))
  const here=(s,h)=>s.armies.filter(a=>a.hex===h)
@@ -15,7 +15,7 @@ const War=(()=>{
  const held=(s,r)=>r.lands.filter(h=>here(s,h).length)
  const healthyId=i=>Number.isSafeInteger(i)&&i>=0
  const validName=x=>typeof x==='string'&&x.trim().length>0&&x.length<=32
- const groupNames=['March','Assault',...B.names]
+ const free=a=>['deploy','march','assault'].includes(a)
  // Breadth first paths use the planet's actual edges, including the wrap.
  function route(w,start,goal,allowed=()=>true){
    const queue=[start],parent=new Map([[start,null]])
@@ -52,6 +52,8 @@ const War=(()=>{
  }
  function initialize(s){
    s.armies??=[];s.nextArmy??=1;s.nextGuard??=1
+   // Earlier campaigns could carry assault preparation between seasons.
+   for(const a of s.armies)if(a.prep)a.prep=null
    s.losses??={dead:0,wounded:0};s.hospital??=[]
    s.reports??=[]
    for(const r of s.rivals){
@@ -63,9 +65,7 @@ const War=(()=>{
  function reveal(w,s,h){
    for(const i of [h,...w.cells[h].neighbors])if(!s.known.includes(i))s.known.push(i)
  }
- function stage(a,h){
-   return a.prep?.target===h?a.prep:{target:h,march:0,assault:0}
- }
+
  function next(s,a,h){
    const r=enemy(s,h)
    return r&&!here(s,h).length?'assault':'march'
@@ -86,7 +86,8 @@ const War=(()=>{
    return Array.isArray(ids)&&ids.length&&new Set(ids).size===ids.length&&ids.every(id=>t.companies.some(c=>c.id===id&&ready(c)))
  }
  function queue(w,s,id,action,dice,plan,left){
-   if(s.end||!w.cells[id]||!healthyId(id)||!Array.isArray(dice)||dice.length!==6||!dice.some(Boolean)||
+   if(s.end||!w.cells[id]||!healthyId(id)||!Array.isArray(dice)||dice.length!==6||
+     (free(action)?dice.some(Boolean):!dice.some(Boolean))||
      !dice.every((n,i)=>healthyId(n)&&n<=left[i]&&(!n||i===5||actions[action][2].includes(i))))return false
    const rival=enemy(s,id),other=s.orders.filter(o=>o.plan&&enemy(s,o.id)===rival)
    let order
@@ -105,10 +106,8 @@ const War=(()=>{
      order={army:a.id}
      if(action==='assault'){
        if(!rival||(!rival.war&&plan.declare!==true)||other.some(o=>o.a==='peace'||o.id===id))return false
-       const v=plan.split,prep=stage(a,id)
-       if(!Array.isArray(v)||v.length!==5||!v.every(healthyId)||B.sum(v)!==B.sum(dice)||
-         v[0]&&prep.march||v[1]&&prep.assault>=3||v.slice(2).some((n,i)=>n&&!a.companies.some(c=>B.group(c)===i)))return false
-       order.split=[...v];order.declare=plan.declare===true
+       if(plan.split!==undefined)return false
+       order.declare=plan.declare===true
      }
    }
    s.orders.push({id,a:action,dice:[...dice],plan:order})
@@ -203,15 +202,9 @@ const War=(()=>{
    const values=Array.from({length:n},()=>roll(s))
    return {values,hits:Math.floor(B.sum(values)/6)}
  }
- function deploy(s,o,successes){
+ function deploy(s,o){
    const t=s.towns.find(t=>t.id===o.id),{name,units}=o.plan
    if(!t||!roster(t,units))return
-   const done=(t.muster?.done||0)+successes
-   if(done<units.length){
-     t.muster={name,units,done}
-     s.log.push(name+' · mustering '+done+' / '+units.length)
-     return
-   }
    const companies=t.companies.filter(c=>units.includes(c.id))
    t.companies=t.companies.filter(c=>!units.includes(c.id))
    for(const c of companies){c.home??=t.id;c.packs=0}
@@ -240,11 +233,10 @@ const War=(()=>{
    r.captives=0;r.prisoners=0;r.truce=s.turn+5;r.war=false;r.routed=false;r.peace=0
    s.log.push('Peace with '+r.name+' · territory and prisoners returned, four seasons of truce')
  }
- function clash(w,s,a,r,h,hits,roll,retreats){
+ function clash(w,s,a,r,h,retreats){
    const defenders=r.forts[h],prisoners=r.prisoners,captives=r.captives
    a.lastBattle=s.turn
-   const reply=B.names.map((_,i)=>rollPool(s,roll,defenders.some(c=>B.group(c)===i)?2:0))
-   const result=B.resolve(a.companies,defenders,hits,reply.map(x=>x.hits))
+   const result=B.resolve(a.companies,defenders)
    const {us,them,win,loss,dealt,taken}=result
    remnants(s,us.fallen,loss,r)
    if(win)r.captives+=them.fallen*50
@@ -273,24 +265,11 @@ const War=(()=>{
      reveal(w,s,h)
    }
    s.log.push(a.name+' vs '+r.name+' · '+verdict+' at '+position(w,h)+' · '+dealt+' damage dealt, '+taken+' taken')
-   s.log.push('Enemy rolls '+reply.map((x,i)=>x.values.length?B.names[i]+' ['+x.values.join(' ')+']':'').filter(Boolean).join(' · ')+
-     ' · Companies fallen '+us.fallen+' friendly / '+them.fallen+' enemy')
+   s.log.push('Companies fallen '+us.fallen+' friendly / '+them.fallen+' enemy')
    s.reports.unshift({turn:s.turn,hex:h,name:a.name,enemy:r.name,verdict,dealt,taken,ours:us.fallen,theirs:them.fallen,army:a.id,prisoners:r.prisoners-prisoners,captives:r.captives-captives})
    s.reports.length=Math.min(12,s.reports.length)
  }
- function assault(w,s,a,o,roll,retreats){
-   const h=o.id,r=enemy(s,h),p=stage(a,h)
-   const rolls=o.plan.split.map(n=>rollPool(s,roll,n))
-   s.log.push(a.name+' · '+rolls.map((x,i)=>x.values.length?groupNames[i]+' ['+x.values.join(' ')+'] → '+x.hits:'').filter(Boolean).join(' · '))
-   p.march=Math.min(1,p.march+rolls[0].hits)
-   p.assault=Math.min(3,p.assault+rolls[1].hits)
-   a.prep=p
-   if(!p.march||p.assault<3||r.forts[h].length&&!B.sum(o.plan.split.slice(2))){
-     s.log.push(a.name+' · approach '+p.march+'/1 · assault '+p.assault+'/3 · held position')
-     return
-   }
-   clash(w,s,a,r,h,rolls.slice(2).map(x=>x.hits),roll,retreats)
- }
+
  function resolve(w,s,roll){
    const plans=s.orders.filter(o=>o.plan),retreats=[]
    const orders=plans.slice().sort((x,y)=>x.id-y.id||(x.plan.army||0)-(y.plan.army||0))
@@ -298,24 +277,17 @@ const War=(()=>{
      const r=enemy(s,o.id)
      if(!r.war){r.war=true;s.log.push('War declared on '+r.name)}
    }
-   for(const o of orders)if(o.a==='deploy'){
-     const {hits,values}=rollPool(s,roll,B.sum(o.dice))
-     s.log.push('Deploy ['+values.join(' ')+'] → '+hits)
-     deploy(s,o,hits)
-   }
+   for(const o of orders)if(o.a==='deploy')deploy(s,o)
    hospital(s)
    supply(w,s)
    for(const o of orders){
      if(o.a==='deploy'||o.a==='peace')continue
      const a=unit(s,o.plan.army)
      if(!a)continue
-     if(o.a==='assault')assault(w,s,a,o,roll,retreats)
+     if(o.a==='assault')clash(w,s,a,enemy(s,o.id),o.id,retreats)
      else{
-       const {values,hits}=rollPool(s,roll,B.sum(o.dice))
-       if(hits){
-         a.hex=o.id;a.prep=null;reveal(w,s,a.hex)
-       }
-       s.log.push(a.name+' · march ['+values.join(' ')+'] · '+(hits?'arrived at '+position(w,a.hex):'held position'))
+       a.hex=o.id;reveal(w,s,a.hex)
+       s.log.push(a.name+' · arrived at '+position(w,a.hex))
      }
    }
    s.armies=s.armies.filter(a=>a.companies.length)
@@ -345,6 +317,7 @@ const War=(()=>{
    const soldier=(c,set,limit)=>{
      if(!healthyId(c.id)||c.id<1||c.id>=limit||set.has(c.id)||K.projects[c.type]?.kind!=='U'||
        ![c.hp,c.max,c.power,c.missed].every(healthyId)||!c.hp||c.hp>c.max||!c.power)bad()
+     for(const slot of ['armor','weapon'])if(c[slot]!==undefined&&!K.E.fits(c[slot],slot))bad()
      set.add(c.id)
    }
    if(!Array.isArray(s.armies)||!Array.isArray(s.reports)||s.reports.length>12||!Array.isArray(s.hospital)||
@@ -362,7 +335,7 @@ const War=(()=>{
      }
    }
    for(const a of s.armies){
-     const r=enemy(s,a.hex),p=a.prep
+     const r=enemy(s,a.hex)
      if(!healthyId(a.id)||!a.id||a.id>=s.nextArmy||armies.has(a.id)||!validName(a.name)||!land(w.cells[a.hex])||
        !s.known.includes(a.hex)||!a.companies.length||r&&(!r.war||r.forts[a.hex].length))bad()
      armies.add(a.id)
@@ -370,14 +343,12 @@ const War=(()=>{
        soldier(c,units,s.nextCompany)
        if(!ready(c)||!healthyId(c.packs)||c.packs>2||!s.owned.includes(c.home))bad()
      }
-     if(p&&(!w.cells[a.hex].neighbors.includes(p.target)||!enemy(s,p.target)?.war||
-        ![0,1].includes(p.march)||!healthyId(p.assault)||p.assault>3))bad()
    }
    for(const x of s.reports)if(!w.cells[x.hex]||!validName(x.name)||!validName(x.enemy)||!validName(x.verdict)||
        ![x.turn,x.dealt,x.taken,x.ours,x.theirs,x.army,x.prisoners,x.captives].every(healthyId))bad()
    for(const x of s.hospital)if(!healthyId(x.people)||![1,2].includes(x.left))bad()
  }
- return {B,actions,land,enemy,here,unit,held,pending,ready,stationed,position,camps,initialize,defend,route,stage,next,trail,line,upkeep,
+ return {B,actions,land,enemy,here,unit,held,pending,ready,stationed,position,camps,initialize,defend,route,free,next,trail,line,upkeep,
    demand,queue,cancelMuster,garrison,combine,resolve,update,validate}
 })()
 if(typeof module!=='undefined')module.exports=War

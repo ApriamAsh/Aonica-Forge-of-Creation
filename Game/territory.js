@@ -30,7 +30,13 @@ const Territory=(()=>{
    $('landDetail').onclick=act
    $('landDetail').onchange=e=>{
       const at=e.target.dataset.plant
-      if(at&&Z.plant(s,t,at,e.target.value)){render();draw('Planting changed. Check this field’s local liquid demand.')}
+      if(at){
+        const job=Z.get(t,at).job,old=job.crop??'grain'
+        if(!Z.plant(s,t,at,e.target.value))return
+        const ok=Work.enough(w,s)
+        if(!ok)job.crop=old
+        render();draw(ok?'Planting changed. Check this field’s local liquid demand.':'This would interrupt allocated production. Reassign it in Orders first.')
+      }
    }
  }
  function open(target,zone=-1){
@@ -89,7 +95,7 @@ const Territory=(()=>{
    }
    const orders=s.orders.filter(o=>o.at?o.at.startsWith(hex+':'):o.id===hex)
    const held=Object.entries(s.spent).filter(([,v])=>v.at?.startsWith(hex+':')||!v.at&&v.town===hex)
-   h+='<h3>Orders & projects</h3><p>'+([...orders.map(o=>Rules.actions[o.a][0]+' · queued '+o.dice.reduce((a,b)=>a+b,0)+' dice'),...held.map(([key,v])=>K.projects[v.project].name+' · '+(s.progress[key]||0)+' / '+K.projects[v.project].price)].join('<br>')||'No standing orders here.')+'</p>'
+   h+='<h3>Orders & projects</h3><p>'+([...orders.map(o=>Rules.actions[o.a][0]+' · '+(War.free(o.a)?'free order':o.dice.reduce((a,b)=>a+b,0)+' dice'+(o.work?' + '+o.work+' assigned':''))),...held.map(([key,v])=>K.projects[v.project].name+' · '+(s.progress[key]||0)+' / '+K.projects[v.project].price)].join('<br>')||'No standing orders here.')+'</p>'
    return h
  }
  function draw(message){
@@ -131,6 +137,8 @@ const Territory=(()=>{
      else if(zone.level&&zone.level<3)html+=project(K.projects.Z_Upgrade,e)
    }
    $('landDetail').innerHTML=html
+   const order=$('landDetail').querySelector('[data-work]')
+   if(order)Academy.wire($('landDetail'),t.id,order.dataset.work,'[data-zone-dice]',()=>{})
  }
  function workplace(e,liquid){
    const job=e.job,ref=e.at,held=Z.taken(s,ref)
@@ -154,8 +162,12 @@ const Territory=(()=>{
    let html=start+'<div><b>'+(job.id==='gather'?'Gather · Level '+e.zone.level:Z.label(w,e,K.projects))+'</b><br><small>'+(damaged?'Damaged · repair in Workshops & rites':detail+demand)+'</small></div>'
    html+='<div class="stepper"><button aria-label="Release one pop" data-minus="'+ref+'" '+(!job.workers?'disabled':'')+'>−</button><span>'+job.workers+' / '+max+'</span><button aria-label="Assign one idle pop" data-plus="'+ref+'" '+(job.workers>=max||damaged||Z.idle(t)===0?'disabled':'')+'>+</button></div>'
    if(job.workers<max&&!damaged){
-     const choices=Z.crew(t).filter(a=>a.at!==ref)
+     const choices=Z.crew(t).filter(a=>a.at!==ref).sort((a,b)=>b.job.workers-a.job.workers)
      if(choices.length)html+='<div class="transfer"><select aria-label="Move one working pop from" data-from="'+ref+'">'+choices.map(a=>'<option value="'+a.at+'">From '+Z.label(w,a,K.projects)+' ('+a.job.workers+') · '+describe(a)+'</option>').join('')+'</select><button data-move="'+ref+'">Transfer</button></div>'
+   }
+   if(job.workers){
+     const names=Object.values(job.kits||{}).flat().map(x=>K.E.goods[x].name).join(' · ')
+     html+='<div class="transfer"><button data-equip="'+ref+'">Tools</button><small>'+(names||'No tools equipped')+'</small></div>'
    }
    if(job.id==='B_Field')html+='<label class="cropPick">Crop<select data-plant="'+ref+'">'+Object.entries(Blood.crops).filter(([key])=>Blood.cropAllowed(t.climate[hex],key)).map(([key,crop])=>'<option value="'+key+'" '+((job.crop??'grain')===key?'selected':'')+'>'+crop.name+' · '+crop.food+' food · '+K.L.fmt(crop.needs)+'</option>').join('')+'</select></label>'
    if(producer&&!damaged&&(job.upgrade||0)<2)html+='<button class="upgrade" data-raise="'+ref+'">'+(upgrade===ref?'Hide upgrade':'Upgrade works · +1 '+p.stat)+'</button>'
@@ -180,6 +192,7 @@ const Territory=(()=>{
      const boost=p.id==='Z_District'?Math.min(2,Math.ceil((K.stats(s,t).space||0)/10)):0
      if(Realm.rollNote(p.id))html+='<p>Factions'+escapeText(Realm.rollNote(p.id))+'</p>'
      if(boost)html+='<p>District planning adds '+boost+' successes.</p>'
+     html+=Academy.contribution(t.id,p.id)
      html+='<div class="landDice">'+[0,4,5].map(i=>'<label>'+Rules.pools[i]+' · '+stock[i]+'<input type="number" data-zone-dice="'+i+'" min="0" max="'+stock[i]+'" value="'+(i===5?0:stock[i])+'"></label>').join('')+'</div><button class="gold" data-work="'+p.id+'">Queue '+(e.job?'upgrade':'district')+'</button>'
    }
    if(queued>=0&&s.orders[queued].at===e.at)html+='<button data-undo="'+queued+'">Undo order</button>'
@@ -194,14 +207,15 @@ const Territory=(()=>{
    if(Campaign.act(d))return
    if(d.orders!==undefined){$('lands').close();Realm.openLocal();return}
    if(!owned||s.end)return
+   if(d.equip){$('lands').close();Realm.equipment('tool',t.id,d.equip);return}
    if(d.raise){upgrade=upgrade===d.raise?null:d.raise;draw();$('landDetail').querySelector('.workOrder')?.scrollIntoView({block:'nearest'});return}
    let note
    if(d.build){Academy.open('B',d.build,d.project);return}
    if(d.work){
      const dice=[0,0,0,0,0,0]
      for(const el of $('landDetail').querySelectorAll('[data-zone-dice]'))dice[+el.dataset.zoneDice]=Number(el.value)
-     if(!Rules.queue(w,s,t.id,d.work,dice,d.work==='Z_Expand'?upgrade:hex+':'+z+':0'))note='Choose at least one available die.'
-     else note='Queued. Close this window and commit the season to roll.'
+     if(!Rules.queue(w,s,t.id,d.work,dice,d.work==='Z_Expand'?upgrade:hex+':'+z+':0',Academy.workAmount($('landDetail'))))note='Choose available dice or assign workplace successes.'
+     else note='Queued. Close this window and commit the season.'
    }else if(d.dismantle){
      if(s.orders.length)note='Dismantle before queuing orders.'
      else if(confirm('Dismantle this structure? Materials and excess mana will be lost.')&&!K.dismantle(w,s,t,d.dismantle))note='Keep enough housing for the settlement.'
@@ -211,13 +225,12 @@ const Territory=(()=>{
      const from=d.move?$('landDetail').querySelector('[data-from="'+d.move+'"]').value:d.minus
      const to=d.move||d.plus
      if(!Z.move(s,t,from,to))note='Unable to move this pop. Check available pops and pending spells.'
-     else if(s.orders.some(o=>{
+     else if(!Work.enough(w,s)||s.orders.some(o=>{
        const rite=Rules.devotion[o.a]
        return rite&&Polity.blocked(s,K,rite.n,rite.verb)
      })){
-       if(to)Z.get(t,to).job.workers--
-       if(from)Z.get(t,from).job.workers++
-       note='This assignment is needed by a queued rite. Undo the rite first.'
+       Z.move(s,t,to,from)
+       note='A queued order needs this pop. Change its allocation or undo it first.'
      }
      else note='Assignment changed. Production and winter projections updated.'
    }
