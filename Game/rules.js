@@ -106,7 +106,13 @@ function legal(w,s,id){
  if(s.border.includes(id))return ['claim']
  return near?['border']:[]
 }
-function queue(w,s,id,a,dice,at,work=0,qty=1){
+function payment(a){
+ const p=K.projects[a]
+ if(p?.kind==='X')return p.price+' '+p.nature+' mana'
+ if(devotion[a]?.verb==='miracle')return P.miracleCost+' Aenima'
+ return ''
+}
+function queue(w,s,id,a,dice=[],at,work=0,qty=1){
  if(!Object.hasOwn(actions,a)||!Array.isArray(dice)||!Number.isSafeInteger(work)||work<0||
     !Number.isSafeInteger(qty)||qty<1||qty>99)return false
  if(work&&work>Labor.limit(w,s,id,a,qty)||qty>1&&!K.projects[a]?.goods)return false
@@ -126,6 +132,11 @@ function queue(w,s,id,a,dice,at,work=0,qty=1){
      if(hold?qty!==(hold.qty||1):qty>K.maxBatch(s,t,p))return false
    }
  }else if(at!==undefined||!legal(w,s,id).includes(a)||s.orders.some(o=>key(o.a,o.id)===key(a,id)))return false
+ if(payment(a)){
+   if(work||qty!==1)return false
+   s.orders.push({id,a,dice:[0,0,0,0,0,0]})
+   return true
+ }
  if(dice.length!==6||!work&&!dice.some(Boolean)||!dice.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=left[i]&&(!n||i===5||actions[a][2].includes(i))))return false
  s.orders.push({id,a,dice:[...dice],...(work?{work}:{}),...(qty>1?{qty}:{}),...(at?{at}:{})});return true
 }
@@ -203,6 +214,22 @@ function settle(w,s){
  for(const {a,id,dice,work=0} of s.orders){
    if(Object.hasOwn(W.actions,a))continue
    const t=s.towns.find(t=>t.id===id),k=key(a,id)
+   if(payment(a)){
+     const p=K.projects[a]
+     let title=actions[a][0]
+     if(p?.kind==='X'){
+       const stock=s.mana[p.nature]
+       K.complete(w,s,t,p,turn,loseGroup)
+       if(stock===s.mana[p.nature]){s.log.push(title+' · no valid target · mana released');continue}
+     }else{
+       const {n,verb}=devotion[a]
+       P.complete(s,n,verb)
+       P.D.invoke(w,s,K,turn,n,verb,t)
+     }
+     s.progress[k]=0
+     s.log.push(title+' ['+payment(a)+'] · complete')
+     continue
+   }
    const rolls=Array.from({length:dice.reduce((a,b)=>a+b,0)},()=>roll(s))
    const p=K.projects[a],extra=work+K.bonus(turn,t,p)
    const mods=rolls.length?P.modifiers(s,a):[]
@@ -352,6 +379,7 @@ function resume(state){
  for(const t of state.towns)S.validate(t)
  W.initialize(state)
  W.validate(world,state)
+ Z.relocate(state,K.projects)
  Z.validate(world,state,K.projects)
  const orders=state.orders
  state.orders=[]
@@ -372,6 +400,6 @@ function resume(state){
  }
  return {world,state}
 }
-return {W,Work:Labor,start,resume,queue,undo,available,legal,settle,actions,pools,seasons,key,devotion,cost,yieldOf,land,forecast,shelter,growthForecast}
+return {W,payment,Work:Labor,start,resume,queue,undo,available,legal,settle,actions,pools,seasons,key,devotion,cost,yieldOf,land,forecast,shelter,growthForecast}
 })()
 if(typeof module!=='undefined')module.exports=Rules

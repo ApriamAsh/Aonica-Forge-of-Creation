@@ -25,6 +25,11 @@
 <dialog id="localPane" aria-label="Map orders">
 <div class="realmHead"><h2>Map orders</h2><button id="leaveLocal">Close ×</button></div>
 <div class="localBody"><div id="inspect"></div><div><div id="orders"></div><div id="goal"></div></div></div></dialog>
+<dialog id="seasonReport" aria-labelledby="reportTitle">
+<header><small id="reportYear"></small><h2 id="reportTitle"></h2><div id="seasonDelta"></div></header>
+<div id="seasonLines"></div>
+<form method="dialog"><button id="leaveSeason" class="gold" autofocus>Continue</button></form>
+</dialog>
 <dialog id="record" aria-label="Season record">
 <div class="realmHead"><h2>Season record</h2><button id="leaveRecord">Close ×</button></div>
 <div id="chronicle"></div><div id="legend"><span id="seed"></span><br>◆ Your lands　 ◇ Border　 ● Rival　 ≈ River　 ⚑ Field army　 ⚔ At war</div></dialog>
@@ -68,7 +73,7 @@
 <div class="academyHead"><div><small id="zoneMeta"></small><h2 id="zoneTitle">Land &amp; labour</h2></div>
 <button id="overview">Overview</button><label>Hex<select id="selectLand"></select></label><button id="leaveLand">Close ×</button></div>
 <div id="zoneSummary"></div>
-<div id="landBody"><div id="landMap"><div id="liquidBudget"></div><div class="row"><small>TEN ZONES</small><span id="landCount"></span></div><div id="landTiles"></div>
+<div id="landBody"><div id="landMap"><div id="liquidBudget"></div><div class="row"><small>LAND ZONES</small><span id="landCount"></span></div><div id="landTiles"></div>
 <p class="legend"><span>● Staffed</span>　<span>○ Vacant</span>　<span>△ Bare</span>　<span>◇ Open slot</span>　<span>◷ Reserved</span></p></div>
 <div id="landDetail"></div></div>
 <div id="landNote" role="status"></div>

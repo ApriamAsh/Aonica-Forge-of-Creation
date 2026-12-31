@@ -47,6 +47,9 @@ const Ledger=(()=>{
      if(n||gain||use||['stone','fibre','metal'].includes(k))html+=row(K.materials[k],n,gain,use)
    }
    html+='<small>Per season · includes queued costs</small>'
+   const {mana,aenima}=K.energy(s)
+   html+=detail('manaRows','Mana & Aenima',row('Aenima',s.aenima,aenima,K.P.aenima(s).held)+
+     Object.entries(mana).map(([n,m])=>row(n,s.mana[n]+'/'+m.cap,m.rate,m.held)).join('')+'<small>Mana shows stock / capacity. Gains exclude offerings and rites.</small>')
    const incoming=k=>cnt(x=>total(x.rows,r=>r.k===k?r.n*r.grade:0))
    html+=detail('mealRows','Food by type',S.types.map(k=>row(S.food[k],cnt(x=>S.total(x.t,k)),incoming(k),b.use[k])).join('')+'<small>Use shows projected growth servings only. Other meals use plentiful foods first.</small>')
    const raw=[...new Set(list.flatMap(x=>[...Object.keys(x.t.harvest),...x.rows.filter(r=>r.k.startsWith('raw/')).map(r=>r.k.slice(4))]))].sort()

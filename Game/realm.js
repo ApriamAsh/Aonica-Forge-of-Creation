@@ -239,6 +239,10 @@ const Realm=(()=>{
    const cells=rows.flatMap(x=>x.forecast[1].report.cells)
    summary('<b>'+sum(rows,x=>x.forecast[0].stock)+'</b> nutrition · <b>'+sum(rows,x=>x.inv.wood)+'</b> timber · <b>'+cells.filter(c=>c.short).length+'</b> hexes short of liquids<br>Winter meals are shared. Tiers show points held before orders. One T6 unit supplies six points.')
    tools(link('view','pops','Growth')+link('view','works','Production')+link('view','faith','Mana')+project('O',home()?.id,'Craft')+link('view','items','Items'))
+   group('Tribal reserves · after queued orders')
+   const {mana,aenima}=K.energy(s),pool=P.aenima(s)
+   item('Aenima　<b>'+pool.stock+'</b>',pool.held+' held · +'+aenima+' per season from holy sites · +1 per worship rite or voluntary offering',link('view','faith','Miracles'))
+   for(const [n,m] of Object.entries(mana))item(n+' mana　<b>'+m.stock+' / '+m.cap+'</b>',m.held+' held · +'+m.rate+' per season · '+m.blood+' from Blood · '+m.spirit+' from spirits · '+(m.rate-m.blood-m.spirit)+' from works & discoveries')
    group('Food · nutrition held')
    for(const [key,name] of Object.entries(Stores.food).sort(([a],[b])=>sum(ts,t=>Stores.total(t,b))-sum(ts,t=>Stores.total(t,a)))){
      const n=t=>Stores.total(t,key)
@@ -366,7 +370,7 @@ const Realm=(()=>{
        const allocate=allowed===undefined?'':'<label class="riteDice">'+(allowed==='study'?'Research':'Build / craft')+
          '<input data-allocate="'+i+'" aria-label="Assigned successes for '+esc(Rules.actions[o.a][0])+'" type="number" min="'+(o.dice.some(Boolean)?0:1)+'" max="'+cap+'" value="'+(o.work||0)+'" '+(s.end||!cap?'disabled':'')+'></label>'
        const dice=o.dice.map((d,j)=>d?Rules.pools[j]+' '+d:'').filter(Boolean).join(' · ')
-       const funding=War.free(o.a)?'Free order':(o.work?o.work+' assigned'+(dice?' · ':''):'')+dice+(dice?esc(rollNote(o.a)):'')
+       const funding=Rules.payment(o.a)||(War.free(o.a)?'Free order':(o.work?o.work+' assigned'+(dice?' · ':''):'')+dice+(dice?esc(rollNote(o.a)):''))
        item(esc(Rules.actions[o.a][0]+(leader?' · '+leader:'')+(o.qty?' × '+o.qty:'')),place(h)+(o.at?' · Zone '+(+o.at.split(':')[1]+1):'')+'<br>'+funding,allocate+locate(h)+link('drop',i,'Undo',!!s.end),h)
      })
    }
@@ -407,20 +411,20 @@ const Realm=(()=>{
    const queued=s.orders.findIndex(o=>o.a===code),left=Rules.available(s)
    const progress=s.progress[Rules.key(code,target)]||0
    const count=(kind,i)=>'<label class="riteDice">'+kind+'<input aria-label="'+kind+' dice for '+label+' '+n+'" data-'+kind.toLowerCase()+'="'+code+'" type="number" min="0" max="'+left[i]+'" value="'+(i===2?left[i]:0)+'"></label>'
-   const dice=left[2]+left[5],can=dice&&!why&&!s.end
+   const miracle=verb==='miracle',dice=left[2]+left[5],can=(miracle||dice)&&!why&&!s.end
    const title=power?'<i class="rank">'+(verb==='miracle'?'II　Miracle':'V　Divine power')+'</i>'+esc(power.name):label
    const effect=power?Divinity.describe(power)+'<br>':''
    const subject=power?(power.all?'Nation':place(target))+' · '+(verb==='miracle'?'Once per season':'Once per year')+'<br>':''
-   const price=progress+' / '+cost+' successes · '+(favor?favor+' favor':'+1 favor per rite, +1 growth per season')
+   const price=miracle?Rules.payment(code)+' · '+P.aenima(s).stock+' available':progress+' / '+cost+' successes · '+(favor?favor+' favor':'+1 favor per rite, +1 growth per season')
    const buttons=queued>=0?link('drop',queued,'Undo'):
-       (can?count('Culture',2)+count('Leadership',5):'')+
-       link('rite',code,why?'Locked':dice?'Queue':'No dice',!can)+
+       (can&&!miracle?count('Culture',2)+count('Leadership',5):'')+
+       link('rite',code,why?'Locked':miracle||dice?'Queue':'No dice',!can)+
        (progress&&!s.end?link('abandon',code,'Cancel project'):'')
    item(title,effect+subject+price+esc(rollNote(code))+(why?'<br><b>'+why+'</b>':''),buttons)
  }
  function faith(){
    const filter=selected(),town=s.towns.find(t=>t.id===origin)||home(),bound=s.bound
-   summary('<b>'+bound.length+'</b> bound '+(bound.length===1?'nature':'natures')+' · <b>'+bound.filter(n=>s.spirits[n].stage===4).length+'</b>'+(bound.filter(n=>s.spirits[n].stage===4).length===1?' god':' gods')+' · '+K.patrons.length+' spirits<br>Offerings from '+esc(town?.name||'no settlement')+' · Use Culture or Leadership dice. Unfinished rites keep their progress and hold favor.')
+   summary('<b>'+bound.length+'</b> bound '+(bound.length===1?'nature':'natures')+' · <b>'+bound.filter(n=>s.spirits[n].stage===4).length+'</b>'+(bound.filter(n=>s.spirits[n].stage===4).length===1?' god':' gods')+' · '+K.patrons.length+' spirits<br>Offerings from '+esc(town?.name||'no settlement')+'<br>Aenima <b>'+P.aenima(s).stock+'</b> free · +'+K.energy(s).aenima+' per season · +1 per worship rite or voluntary offering. Miracles spend only Aenima.')
    const target=town?'<label>Settlement <select id="ritualOrigin">'+s.towns.map(t=>'<option value="'+t.id+'"'+(t===town?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select></label>':''
    tools(target+project('X',town?.id,'Spells')+project('B',town?.id,'Shrine','B_Shrine')+project('B',town?.id,'Temple','B_Temple')+link('roster','all','All spirits'))
    for(const n of K.natures){
@@ -430,7 +434,7 @@ const Realm=(()=>{
      group(n+(a?' · Bound':' · Unbound'))
      if(a){
        const m=K.manaInfo(s,n),p=P.sites(s,K,a)
-       const rate=m.rate+sum(s.towns,t=>Z.yields(w,s,t).mana||0)
+       const rate=m.rate
        const title=a.stage===4?K.patrons[a.patron]:'Divine title · '+P.titles[a.patron]
        const path='<span class="godPath">'+['I','II','III','IV','V'].map((v,i)=>'<span class="'+(a.stage>=i?'lit':'')+'" title="'+P.stages[i]+' · '+[0,8,24,48,80][i]+' growth">'+v+'</span>').join('')+'</span>'
        const next=['Reach 8 growth','Reach 24 growth, staff a home shrine and consecrate','48 growth, two holy sites on different hexes and two fulfilled requests','80 growth, three fulfilled requests and a staffed temple','Ascension complete'][a.stage]
@@ -506,8 +510,9 @@ const Realm=(()=>{
      const {n,verb}=Rules.devotion[d.rite],a=s.spirits[n]
      const inputs=['culture','leadership'].map(key=>$('realmList').querySelector('[data-'+key+'="'+d.rite+'"]'))
      const target=P.power(verb)?P.pending(s,n,verb)??origin:a.home
-     if(!inputs.every(x=>x.reportValidity()))return
-     if(!Rules.queue(w,s,target,d.rite,[0,0,+inputs[0].value,0,0,+inputs[1].value])){
+     if(verb==='miracle')Rules.queue(w,s,target,d.rite)
+     else if(!inputs.every(x=>x.reportValidity()))return
+     else if(!Rules.queue(w,s,target,d.rite,[0,0,+inputs[0].value,0,0,+inputs[1].value])){
        inputs[0].setCustomValidity('Choose at least one available die.')
        inputs[0].reportValidity();inputs[0].setCustomValidity('');return
      }

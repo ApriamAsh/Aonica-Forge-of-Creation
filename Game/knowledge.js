@@ -10,7 +10,7 @@ const tech={},projects={},natures=catalog.basic.map(s=>s.split(' ')[2])
 const slots='DMCRT'
 const spheres=s=>[...new Set([...s].map(c=>slots.indexOf(c)))]
 const materials={metal:'metal',trophies:'wild trophies',hides:'hides',leather:'leather',wood:'wood',rope:'rope',stone:'stone',fibre:'fibre',spear:'spear',mount:'riding herd'}
-const effectNames={food:'food',water:'water availability',study:'research successes',craft:'build / craft successes',trade:'food from trade',crop:'field yield',defense:'garrison strength',hunt:'meat per hunt success',housing:'housing',space:'district planning',heat:'winter fuel',mana:'patron mana',capacity:'mana capacity',forge:'study and construction successes',heal:'company health',bind:'bind additional patrons',veteran:'train veterans',reveal:'hidden deposit',sight:'charted hexes',ward:'building protected from damage',veil:'company concealed',dispel:'active veil dispelled',rain:'field yield',...materials,...L.names}
+const effectNames={food:'food',water:'water availability',study:'research successes',craft:'build / craft successes',trade:'food from trade',crop:'field yield',defense:'garrison strength',hunt:'meat per hunt success',housing:'housing',space:'district planning',heat:'winter fuel',mana:'attuned mana',capacity:'mana capacity',forge:'study and construction successes',heal:'company health',bind:'bind additional patrons',veteran:'train veterans',reveal:'hidden deposit',sight:'charted hexes',ward:'building protected from damage',veil:'company concealed',dispel:'active veil dispelled',rain:'field yield',...materials,...L.names}
 function add(p){
  if(projects[p.id])throw Error('Duplicate project '+p.id)
  projects[p.id]=p
@@ -128,12 +128,43 @@ function working(s,t,id){
  const {dry}=liquidReport(s,t)
  return Z.buildings(t).some(e=>e.job.id===id&&!dry.has(e.at)&&e.at!==t.damage)
 }
-function manaInfo(s,n){
- const bound=s.bound.includes(n)
- const cap=bound?5+P.manaBonus(s.spirits?.[n])+s.towns.reduce((v,t)=>v+pool(s,t,'capacity')+(working(s,t,'B_Shrine')?5:0)+(working(s,t,'B_Temple')?10:0),0):0
- const rate=bound?P.manaBonus(s.spirits?.[n])+s.towns.reduce((v,t)=>v+pool(s,t,'mana'),0):0
- const held=s.orders.reduce((v,o)=>{const a=projects[o.a];return v+(a?.kind==='X'&&a.nature===n?a.price:0)},0)
- return {cap,rate,held,stock:s.mana[n]-held}
+function channel(job){
+ return job?.camp==='Rift'||['mana','capacity'].includes(projects[job?.id]?.stat)
+}
+function energy(s){
+ const mana={}
+ for(const n of natures){
+   const spirit=P.manaBonus(s.spirits?.[n]),blood=B.affinities(s.blood||'plain').filter(x=>x===n).length
+   mana[n]={cap:5+2*blood+spirit,rate:blood+spirit,held:0,stock:s.mana[n],blood,spirit}
+ }
+ let aenima=0
+ for(const t of s.towns){
+   for(const code of s.knowledge)for(const p of tech[code].effects)if(p.kind==='P'&&p.stat==='mana')mana[s.nature].rate+=p.n
+   const {dry}=liquidReport(s,t)
+   for(const {job,at} of Z.entries(t)){
+     if(!channel(job)||dry.has(at)||at===t.damage)continue
+     const m=mana[job.attune??s.nature],p=projects[job.id]
+     if(job.camp==='Rift'){m.rate+=(job.level+1)*job.workers;continue}
+     const worship=p.id==='B_Shrine'?1:p.id==='B_Temple'?2:0
+     m.cap+=5*worship
+     if(p.stat==='capacity')m.cap+=p.n+(job.workers?Math.max(1,Math.floor(p.n/2)):0)
+     else if(job.workers){m.rate+=p.n;aenima+=worship}
+   }
+ }
+ for(const o of s.orders){
+   const p=projects[o.a]
+   if(p?.kind==='X'){mana[p.nature].held+=p.price;mana[p.nature].stock-=p.price}
+ }
+ return {mana,aenima}
+}
+const manaInfo=(s,n)=>energy(s).mana[n]
+function attune(s,t,at,n){
+ const job=Z.get(t,at)?.job
+ if(s.end||!s.towns.includes(t)||!channel(job)||!natures.includes(n))return false
+ const old=job.attune??s.nature
+ job.attune=n
+ if(manaInfo(s,old).cap<s.mana[old]){job.attune=old;return false}
+ return true
 }
 function inventory(s,t){
  const items=Object.fromEntries(Object.keys(materials).map(k=>[k,t[k]]))
@@ -221,7 +252,7 @@ function begin(s,w){
    for(const stat of ['craft','study'])b[stat]=(b[stat]||0)+(work[stat]||0)
    turn.study+=b.study||0
    turn.craft[t.id]=b.craft||0
-   turn.towns[t.id]={b,gatherMana:work.mana||0,defense:0,heat:0,ward:false}
+   turn.towns[t.id]={b,defense:0,heat:0,ward:false}
  }
  turn.craft[s.towns[0].id]+=s.inspiration.craft
  s.inspiration={study:0,craft:0}
@@ -315,7 +346,7 @@ function dismantle(w,s,t,at){
  if(Z.taken(s,at)||!s.towns.includes(t)||s.end||s.orders.length||!e?.job?.id.startsWith('B_')||at===t.damage)return false
  e.zone.slots[e.i]=null
  E.release(t,e.job)
- for(const n of s.bound)s.mana[n]=Math.min(s.mana[n],manaInfo(s,n).cap)
+ for(const n of natures)s.mana[n]=Math.min(s.mana[n],manaInfo(s,n).cap)
  return true
 }
 function disband(s,t,c){
@@ -364,9 +395,11 @@ function threat(w,s,t){
  return s.rivals.some(r=>r.war&&!s.armies.some(a=>a.hex===r.lands[0])&&w.cells[t.id].neighbors.some(n=>r.lands.includes(n)&&!s.armies.some(a=>a.hex===n)))?4+Math.floor(s.turn/12):0
 }
 function finish(s,turn){
- for(const n of s.bound){
-   const {rate,cap}=manaInfo(s,n)
-   s.mana[n]=Math.max(0,Math.min(cap,s.mana[n]+rate+(turn.giftMana?.[n]||0)+s.towns.reduce((v,t)=>v+(turn.towns[t.id].gatherMana||0),0)))
+ const {mana,aenima}=energy(s)
+ s.aenima+=aenima
+ for(const n of natures){
+   const {rate,cap}=mana[n]
+   s.mana[n]=Math.max(0,Math.min(cap,s.mana[n]+rate+(turn.giftMana?.[n]||0)))
  }
  for(const {t,p,at} of turn.complete){
    if(p.kind==='R'){
@@ -385,6 +418,7 @@ function finish(s,turn){
  for(const [k,v] of Object.entries(s.spent))if(!s.towns.some(t=>t.id===v.town))cancel(s,k)
 }
 function validate(s){
+ for(const t of s.towns)if(Z.entries(t).some(({job})=>job?.attune!==undefined&&(!channel(job)||!natures.includes(job.attune))))throw Error('Invalid mana channel')
  if(!Object.hasOwn(B.peoples,s.blood)||!Array.isArray(s.knowledge)||!s.knowledge.includes('S00')||new Set(s.knowledge).size!==s.knowledge.length||
    s.knowledge.some(code=>!tech[code]||!tech[code].parents.every(id=>has(s,id)))||
    !s.bound.includes(s.nature)||s.bound.some(n=>!natures.includes(n))||
@@ -410,6 +444,6 @@ function validate(s){
  }
 }
 return {Z,L,P,E,maxBatch,craft,liquids,liquidReport,staffing,buildingRate,ages,patrons,natures,tech,projects,list,materials,effectNames,has,ageOf,picks,label,key,blocked,initialize,settlement,
-        inventory,freeSpace,stats,manaInfo,begin,bonus,complete,provision,finish,disband,dismantle,cancel,validate,threat}
+        inventory,freeSpace,stats,manaInfo,energy,attune,channel,begin,bonus,complete,provision,finish,disband,dismantle,cancel,validate,threat}
 })()
 if(typeof module!=='undefined')module.exports=Knowledge

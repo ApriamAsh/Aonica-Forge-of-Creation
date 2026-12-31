@@ -83,6 +83,7 @@ static class Game {
                   document.querySelector('#localPane:modal #queue').click();
                   document.querySelector('#leaveLocal').click();
                   document.querySelector('#end').click();
+                  document.querySelector('#seasonReport:modal #leaveSeason').click();
                   document.querySelector('#save').click();
                 },100)");
             };

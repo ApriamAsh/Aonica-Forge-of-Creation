@@ -70,7 +70,7 @@ progress{width:100%;height:8px;accent-color:#e1b870;display:block;margin:11px au
 #landMap,#landDetail{overflow:auto;min-width:0;padding:16px 21px;scrollbar-width:thin;scrollbar-color:#506761 #14272b}
 #landMap{background:radial-gradient(ellipse at 50% 30%,#22423f,#0c2026 80%);display:flex;flex-direction:column}
 #landCount,.legend,#landNote{color:#abc8c0;font-size:13px}
-#landTiles{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(72px,1fr));gap:8px;margin:9px 0;min-height:392px}
+#landTiles{flex:none;display:grid;grid-auto-rows:minmax(68px,auto);grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(72px,1fr));gap:8px;margin:9px 0;min-height:392px}
 .landTile{text-align:left;display:flex;align-items:center;gap:12px;padding:8px 11px;background:#172e32;border-color:#3e5757;border-radius:8px}
 .landTile[aria-pressed=true]{background:linear-gradient(130deg,#364438,#253b36);border-color:#e2be78;box-shadow:inset 3px 0 #e2be78}
 .landTile.empty{border-style:dashed;background:#112329}
@@ -353,3 +353,20 @@ dialog::backdrop{background:#0412179c;backdrop-filter:blur(3px)}
 #ledgerBody .goodsRow i,#ledgerBody .goodsRow em{overflow-wrap:anywhere}
 #realmList .tiers .positive b{color:#a7e4bf}
 #realmList .tiers span:not(.positive) b{color:#99adaa}
+#seasonReport{width:min(600px,92vw);padding:0;overflow:hidden;border:1px solid #ac9159;background:#102328;box-shadow:0 24px 82px #000b}
+#seasonReport[open]{display:flex;flex-direction:column;max-height:86vh;animation:revealReport .34s ease-out}
+#seasonReport header{display:block;padding:24px 28px 18px;text-align:center;background:radial-gradient(ellipse at top,#345951,transparent 84%);border-bottom:1px solid #817147}
+#seasonReport h2{margin:6px 0 17px;font:32px Georgia,serif;color:#ffe6b3}
+#seasonReport small{color:#edc98d;letter-spacing:2px}
+#seasonDelta{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;color:#b5cac1;font-size:12px}
+#seasonDelta b{display:block;margin-top:4px;color:#f7ead3;font-size:15px}
+#seasonDelta em{font-style:normal;font-size:12px}.gain{color:#93dcae}.loss{color:#f6a589}
+#seasonLines{overflow:auto;padding:4px 28px 18px;overflow-wrap:anywhere}
+#seasonLines small{display:block;margin:18px 0 8px}
+#seasonLines p{margin:0;padding:7px 0;line-height:1.4;color:#d2e0d8;border-bottom:1px solid #ffffff12}
+#seasonReport[open] #seasonLines{animation:revealReport .36s .1s ease-out backwards}
+#seasonReport form{display:block;padding:14px 28px 20px;background:#0b1d22}
+#leaveSeason{width:100%;padding:10px}
+@keyframes revealReport{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#seasonReport[open],#seasonReport[open] #seasonLines{animation:none}}
+@media(max-width:620px){#seasonDelta{grid-template-columns:repeat(3,1fr)}}

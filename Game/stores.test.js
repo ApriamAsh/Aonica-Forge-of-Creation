@@ -69,7 +69,7 @@ function empty(t){
  A.throws(()=>reload(bad))
  S.take(t,'fibre',10);S.add(t,'fibre',2,6)
  S.add(t,'metal',1,6);A.equal(t.metal,6)
- A(Z.move(s,t,null,h+':0:1'))
+ A(Z.move(s,t,null,Z.buildings(t).find(e=>e.job.id==='B_Hut').at))
  A(R.queue(w,s,h,'make_rope',dice,undefined,1,2))
  R.settle(w,s)
  A.equal(t.fibre,2);A.deepEqual(reload(s),s)

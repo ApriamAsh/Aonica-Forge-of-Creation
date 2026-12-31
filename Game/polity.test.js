@@ -69,7 +69,9 @@ assert(!P.offer(s,K,'Fire',t,true))
 const neighbour=w.cells[home].neighbors.find(h=>R.land(w.cells[h]))
 s.owned.push(neighbour);Z.create(w,t,neighbour)
 function build(hex,kind){
- const spot=Z.entries(t,hex).find(e=>e.zone.kind!=='empty'&&!e.job)
+ const district=()=>Z.entries(t,hex).find(e=>e.zone.kind==='district'&&!e.job)
+ if(!district())Z.complete(t,K.projects.Z_District,Z.entries(t,hex).find(e=>e.zone.kind==='empty').at)
+ const spot=district()
  Z.complete(t,K.projects[kind],spot.at)
  assert(Z.move(s,t,null,spot.at))
 }

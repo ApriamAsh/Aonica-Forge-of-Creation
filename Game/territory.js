@@ -30,6 +30,11 @@ const Territory=(()=>{
    }
    $('landDetail').onclick=act
    $('landDetail').onchange=e=>{
+      if(e.target.dataset.attune){
+        const ok=K.attune(s,t,e.target.dataset.attune,e.target.value)
+        render();draw(ok?'Attunement changed.':'Spend the stored mana before reducing its capacity.')
+        return
+      }
       const at=e.target.dataset.plant
       if(at){
         const job=Z.get(t,at).job,old=job.crop??'grain'
@@ -111,7 +116,7 @@ const Territory=(()=>{
      const inv=K.inventory(s,t),income=Rules.yieldOf(w,s,t)
      $('zoneSummary').innerHTML+='<span><b>'+Z.idle(t)+' / '+t.pop+'</b> pops idle in town</span><span>Nutrition <b>+'+income[0]+'</b> · Timber <b>+'+income[2]+'</b></span><span>Stock　<b>'+inv.wood+'</b> wood · <b>'+inv.stone+'</b> stone</span>'
    }else $('zoneSummary').textContent=War.enemy(s,hex)&&s.known.includes(hex)?'Rival claim · see the garrison in Overview':'Survey only · Claim this hex to develop zones and assign pops.'
-   $('landCount').textContent=open+' open · '+(10-open)+' in use'
+   $('landCount').textContent=open+' open · '+(zones.length-open)+' in use'
    $('landTiles').innerHTML=zones.map((zone,i)=>{
      const e=Z.get(t,hex+':'+i+':0')
      const title=Z.name(w,e)
@@ -159,7 +164,7 @@ const Territory=(()=>{
        const p=K.projects[held],key=K.key(p,t.id),queued=s.orders.some(o=>o.at===ref)
        return start+'<div><b>'+p.name+'</b><br><small>'+(queued?'Queued':(s.progress[key]||0)+' / '+p.price+' successes')+'</small></div><button data-build="'+ref+'" data-project="'+p.id+'">Review</button></div>'
      }
-     return start+'<div>Open slot</div><button data-build="'+ref+'">Build here</button></div>'
+     return start+'<div>'+(e.zone.kind==='district'?'District slot':'Camp buildings only')+'</div><button data-build="'+ref+'">Build here</button></div>'
    }
    if(job.id==='bare')return start+'<div><b>Bare spot</b><br><small>Build the camp above and assign pops next season. No production yet.</small></div></div>'
    const p=K.projects[job.id],pair=Z.output(w,s,t,e),damaged=t.damage===ref
@@ -176,6 +181,10 @@ const Territory=(()=>{
    if(job.workers<max&&!damaged){
      const choices=Z.crew(t).filter(a=>a.at!==ref).sort((a,b)=>b.job.workers-a.job.workers)
      if(choices.length)html+='<div class="transfer"><select aria-label="Move one working pop from" data-from="'+ref+'">'+choices.map(a=>'<option value="'+a.at+'">From '+Z.label(w,a,K.projects)+' ('+a.job.workers+') · '+describe(a)+'</option>').join('')+'</select><button data-move="'+ref+'">Transfer</button></div>'
+   }
+   if(K.channel(job)){
+     const holy=job.id==='B_Shrine'?1:job.id==='B_Temple'?2:0
+     html+='<label class="cropPick">Mana type<select data-attune="'+ref+'">'+K.natures.map(n=>'<option '+((job.attune??s.nature)===n?'selected':'')+'>'+n+'</option>').join('')+'</select>'+(holy?'+'+5*holy+' capacity · +'+holy+' Aenima when staffed':'')+'</label>'
    }
    if(job.camp==='Hunt'){
      const unlocked=K.has(s,'S07')

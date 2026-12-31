@@ -185,7 +185,7 @@ function render(){
  const steward=Zones.owner(s,id)
  if(steward){
    const zones=steward.land[id]
-   html+='<button id="manageZones" class="landButton">Manage zones <span>'+zones.filter(x=>x.kind!=='empty').length+' / 10　›</span></button>'
+   html+='<button id="manageZones" class="landButton">Manage zones <span>'+zones.filter(x=>x.kind!=='empty').length+' / '+zones.length+'　›</span></button>'
    html+='<small>'+escapeText(steward.name)+' · '+Zones.idle(steward)+' of '+steward.pop+(steward.pop===1?' pop idle':' pops idle')+'</small>'
    if(!t&&!Zones.roomToFound(s,id))html+='<p>Finish local projects and leave four slots open to found a settlement.</p>'
  }else if(known.has(id))html+='<p>'+c.zones.filter(z=>z.kind==='empty').length+' of 10 zones open · '+(s.border.includes(id)?'Claim to manage':'Outside your lands')+'</p>'
@@ -222,7 +222,7 @@ function render(){
      else $('result').textContent='Use available dice or workplace successes and queue each order once.'
    }
  }
- $('orders').innerHTML='<hr><small>ORDERS · '+s.orders.length+'</small>'+s.orders.map((o,i)=>'<div class="row">'+Rules.actions[o.a][0]+(o.at?' · Z'+(1+Number(o.at.split(':')[1])):'')+' · '+(War.free(o.a)?'Free order':o.dice.reduce((a,b)=>a+b,0)+' dice'+(o.work?' + '+o.work+' assigned':''))+' <button data-remove="'+i+'">Undo</button></div>').join('')
+ $('orders').innerHTML='<hr><small>ORDERS · '+s.orders.length+'</small>'+s.orders.map((o,i)=>'<div class="row">'+Rules.actions[o.a][0]+(o.at?' · Z'+(1+Number(o.at.split(':')[1])):'')+' · '+(Rules.payment(o.a)|| (War.free(o.a)?'Free order':o.dice.reduce((a,b)=>a+b,0)+' dice'+(o.work?' + '+o.work+' assigned':'')))+' <button data-remove="'+i+'">Undo</button></div>').join('')
  for(const el of document.querySelectorAll('[data-remove]'))el.onclick=()=>{Rules.undo(s,+el.dataset.remove);render()}
  $('end').disabled=false
  $('goal').innerHTML='<b>'+escapeText(s.end||(s.sandbox?'Sandbox · '+s.towns.length+' settlements':'Ten winters · '+s.towns.length+'/2 settlements'))+'</b><p>Extend a border onto adjacent land, claim it, then found a settlement. Keep every town supplied with food, local liquids and fuel through winter.</p>'+s.towns.map(t=>'<button data-home="'+t.id+'">'+escapeText(t.name)+'</button>').join(' ')
@@ -264,18 +264,44 @@ if(bridge)bridge.addEventListener('message',e=>{
  }
  else restore(msg,key==='auto')
 })
+function seasonTotals(){
+ const count=k=>s.towns.reduce((sum,t)=>sum+t[k],0)
+ return {Pops:count('pop'),Nutrition:count('food'),Wood:count('wood'),Stone:count('stone'),Mana:Object.values(s.mana).reduce((a,b)=>a+b,0),Aenima:s.aenima}
+}
+function seasonReport(previous){
+ const last=s.turn-1
+ $('reportYear').textContent='YEAR '+(1+Math.floor(last/4))+'   ◆   SEASON REPORT'
+ $('reportTitle').textContent=Rules.seasons[last%4]+' ends'
+ $('seasonDelta').innerHTML=Object.entries(seasonTotals()).map(([name,total])=>{
+   const change=total-previous[name]
+   return '<span>'+name+'<b>'+total+(change?' <em class="'+(change>0?'gain':'loss')+'">'+(change>0?'+':'')+change+'</em>':'')+'</b></span>'
+ }).join('')
+ const done=[],events=[]
+ for(const line of s.log){
+   if(line.endsWith(' · complete')||/ · [1-9]\d* made| formed at | · arrived at |^Peace with /.test(line))done.push(line.replace(/ · complete$/,''))
+   else events.push(line)
+ }
+ const list=rows=>rows.map(x=>'<p>'+escapeText(x)+'</p>').join('')
+ $('seasonLines').innerHTML='<small>COMPLETED　·　'+done.length+'</small>'+list(done.length?done:['No orders completed this season.'])+
+   (events.length?'<small>SEASON RECORD</small>'+list(events):'')+(s.end?'<h3>'+escapeText(s.end)+'</h3>':'')
+ $('seasonLines').scrollTop=0
+ $('leaveSeason').textContent=s.end?'View campaign result':'Continue to '+Rules.seasons[s.turn%4]
+ $('seasonReport').showModal()
+}
 $('end').onclick=()=>{
  if(s.end){Realm.openLocal();return}
+ const previous=seasonTotals()
  const stages=s.bound.map(n=>s.spirits[n].stage)
  const before=s.armies.map(a=>a.id)
  const discoveries=s.knowledge.length,lands=s.owned.length,towns=s.towns.length
  Rules.settle(w,s);save('auto');Campaign.after(before)
  const divine=s.bound.find((n,i)=>s.spirits[n].stage>stages[i]||['miracle','divine'].some(k=>s.spirits[n][k]===s.turn-1))
  const alert=s.log.find(x=>/lost a pop|entered wrath|raid breached/.test(x))
- Sound.resolved(s.reports.some(r=>r.turn===s.turn-1)?'clash':divine?'grace':
+ Sound.season(s.reports.some(r=>r.turn===s.turn-1)?'clash':divine?'grace':
    s.knowledge.length>discoveries?'discovery':s.owned.length>lands||s.towns.length>towns?'standard':null)
  if(divine||alert)$('notice').textContent=alert||Realm.patronName(divine)+' · '+Polity.stages[s.spirits[divine].stage]+' · See season record'
  if(s.end)Realm.openLocal()
+ seasonReport(previous)
 }
 $('save').onclick=()=>save('manual')
 $('load').onclick=()=>load('manual')

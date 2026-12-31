@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.4.9",
-    "buildId": "game-v0.4.9+05f9ecb2eb864ad586e73011176cb169",
-    "notes": "New capitals have ready camps for at least three distinct foods. Open Season record for the zone numbers. Assign one pop to each from spring and choose Growth > All eligible. Existing campaigns, ordinary claims and growth costs are unchanged.",
-    "size": 18528427,
-    "digest": "sha256:fdb45035e334e89d3e0bf6a01d7a8f35bfb328477600a475bd1aa66afdfe1967"
+    "version": "0.4.10",
+    "buildId": "game-v0.4.10+1d51f7ebf00d4495a666ee69c2568e6f",
+    "notes": "New villages have stone pits and two free districts. Civic buildings require districts. Review each season in an animated report. Cast spells with attuned mana and perform miracles with Aenima.",
+    "size": 18531624,
+    "digest": "sha256:3663be81bf37d6d6736ba069f1db9d555d233d1be201a4bdaf89d9b51fd07f3d"
   },
   "launcher": {
     "version": "0.1.2",

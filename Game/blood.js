@@ -37,7 +37,9 @@ const crops={
  kelp:{name:'Salt reed',needs:{brine:1},food:5,where:c=>c.coast}
 }
 const keys=id=>peoples[id][1]
-function effects(id){return keys(id).map(k=>traits[k].name+' · '+traits[k].why).join(' ')||'One water level per pop. No climate modifiers.'}
+const alignment={scaled:'Fire',fur:'Dark',desert:'Light',ember:'Fire',kiln:'Earth',dew:'Water',brine:'Water',mist:'Anarcana',ley:'Arcana',root:'Life'}
+const affinities=id=>keys(id).map(k=>alignment[k])
+function effects(id){return keys(id).map(k=>traits[k].name+' · '+traits[k].why+' +1 '+alignment[k]+' mana per season and +2 capacity.').join(' ')||'One water level per pop. No climate modifiers.'}
 const round=n=>Math.round(n*100)/100
 function multiplier(s,c,kind){
  return round(keys(s.blood).reduce((v,key)=>v*(traits[key][kind]?.(c)??1),1))
@@ -57,6 +59,6 @@ function climate(c){
 }
 function tags(c){return [c.volcanic?'Volcanic':'',c.coast?'Coast':'',c.upland?'Dry upland':'',c.heat>=70?'Hot':c.heat<=30?'Cold':''].filter(Boolean).join(' · ')}
 function cropAllowed(c,key){return Object.hasOwn(crops,key)&&(!crops[key].where||crops[key].where(c))}
-return {traits,peoples,crops,effects,rates,round,multiplier,fuel,climate,tags,cropAllowed}
+return {affinities,traits,peoples,crops,effects,rates,round,multiplier,fuel,climate,tags,cropAllowed}
 })()
 if(typeof module!=='undefined')module.exports=Blood

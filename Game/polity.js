@@ -85,6 +85,10 @@ const Polity=(()=>{
    s.spirits[nature]={patron,home,stage:0,growth:0,favor:0,fulfilled:0,lastGift:-1,lastPrayer:-1,ask:null,wrath:0}
  }
  function initialize(s,K){
+   if(s.aenima===undefined){
+     s.aenima=0
+     for(const k of Object.keys(s.progress))if(k.startsWith('miracle_'))delete s.progress[k]
+   }
    s.factions??=council(s,s.towns[0]?.name||'First hearth',0)
    s.rivals.forEach((r,i)=>r.factions??=council(s,r.name,i+1))
    s.spirits??={}
@@ -95,6 +99,7 @@ const Polity=(()=>{
    }
  }
  function validate(s,K){
+   if(!Number.isSafeInteger(s.aenima)||s.aenima<0)throw Error('Invalid Aenima balance')
    if(!Number.isInteger(s.patron)||!K.patrons[s.patron]||K.natures[natureIndex(s.patron)]!==s.nature)throw Error('Invalid patron')
    for(const nation of [s,...s.rivals]){
      const fs=nation.factions
@@ -122,7 +127,12 @@ const Polity=(()=>{
    }
    return {home:active.includes(a.home),count:new Set(active).size,temple:temples.length>0}
  }
- const rites={worship:['Worship',2,0],consecrate:['Consecrate',10,3],ascend:['Ascend',40,10],miracle:['Miracle',4,2],divine:['Divine power',10,5]}
+ const rites={worship:['Worship',2,0],consecrate:['Consecrate',10,3],ascend:['Ascend',40,10],miracle:['Miracle',0,0],divine:['Divine power',10,5]}
+ const miracleCost=2
+ function aenima(s,except){
+   const held=s.orders.filter(o=>o.a.startsWith('miracle_')&&o.a!=='miracle_'+except).length*miracleCost
+   return {held,stock:s.aenima-held}
+ }
  const power=verb=>verb==='miracle'||verb==='divine'
  function pending(s,n,verb){
    const code=verb+'_'+n
@@ -154,6 +164,7 @@ const Polity=(()=>{
      if(verb==='miracle'&&a.miracle===s.turn)return 'Returns next season'
      if(active!==null&&active!==id)return 'Finish or cancel the existing project'
      if(!D.covers(s,K,a,s.towns.find(t=>t.id===id),true))return 'Choose a covered settlement'
+     if(verb==='miracle'&&aenima(s,n).stock<miracleCost)return 'Needs '+miracleCost+' available Aenima'
      return cost
    }
    const places=sites(s,K,a)
@@ -169,11 +180,13 @@ const Polity=(()=>{
  function complete(s,n,verb,repeats=1){
    const a=s.spirits[n]
    if(verb==='worship'){
+     s.aenima+=repeats
      a.favor=Math.min(20,a.favor+repeats)
      if(a.lastPrayer!==s.turn)a.growth=Math.min(80,a.growth+1)
      a.lastPrayer=s.turn
      if(a.ask?.accepted&&a.ask.prayers)a.ask.paid=Math.min(a.ask.amount,a.ask.paid+repeats)
-   }else{a.favor-=rites[verb][2];if(!power(verb)){a.stage++;a.advanced=s.turn}}
+   }else if(verb==='miracle')s.aenima-=miracleCost
+   else{a.favor-=rites[verb][2];if(!power(verb)){a.stage++;a.advanced=s.turn}}
  }
  function gift(s,K,n,t,pledge=false){
    const a=s.spirits[n],item=offerings[a.patron],amount=pledge?a.ask?.amount:4
@@ -190,7 +203,7 @@ const Polity=(()=>{
    if(!g.ok)return false
    g.stock[g.item]-=g.amount;K.Z.S.sync(t)
    if(pledge)a.ask.paid=g.amount
-   else{a.lastGift=s.turn;a.idle=0;a.growth=Math.min(80,a.growth+2)}
+   else{s.aenima++;a.lastGift=s.turn;a.idle=0;a.growth=Math.min(80,a.growth+2)}
    return true
  }
  function endSeason(s,K){
@@ -219,7 +232,7 @@ const Polity=(()=>{
    }
  }
  const manaBonus=a=>a&&!a.wrath?[0,1,2,3,5][a.stage]:0
- return {D,power,held,pending,abandon,spheres,traits,temperaments,request,mission,respond,rivalTurn,modifiers,bonus,initialize,validate,
+ return {D,aenima,miracleCost,power,held,pending,abandon,spheres,traits,temperaments,request,mission,respond,rivalTurn,modifiers,bonus,initialize,validate,
    additions,titles,offerings,natureIndex,stages,rites,blocked,complete,offer,gift,sites,endSeason,awaken,manaBonus}
 })()
 if(typeof module!=='undefined')module.exports=Polity

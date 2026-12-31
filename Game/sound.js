@@ -7,6 +7,15 @@ const Sound=(()=>{
  const places={hearth:'Settled land · Campfire',brook:'Waterside · Running water',wind:'Exposed land · Wind',grove:'Open country · Leaves and birds'}
  const gains={token:.4,scroll:.46,dice:.68,grace:.6,camp:.72,forge:.68,march:.46,harvest:.76,standard:.75,discovery:.72,clash:.68}
  const clips=Object.fromEntries(Object.keys(gains).map(k=>[k,new Audio('Sounds/'+k+'.wav')]))
+ // A page turn and low bell mark each report, beneath the usual event accent.
+ gains.report=.38
+ clips.report=new Audio('Sounds/discovery.wav')
+ clips.report.preservesPitch=false
+ clips.report.playbackRate=.74
+ function season(key){
+   play('scroll')
+   resolved(key||'report')
+ }
  let prefs
  try{prefs=JSON.parse(localStorage.getItem('aonica.audio'))}catch{}
  const level=(key,fallback)=>Number.isInteger(prefs?.[key])?Math.max(0,Math.min(100,prefs[key])):fallback
@@ -161,5 +170,5 @@ const Sound=(()=>{
  },true)
  for(const d of document.querySelectorAll('dialog'))d.addEventListener('cancel',()=>play('token'))
  refresh()
- return {play,ready,scene,resolved}
+ return {play,ready,scene,resolved,season}
 })()

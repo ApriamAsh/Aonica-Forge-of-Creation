@@ -10,6 +10,7 @@ function nation(patron,stage=4){
  s.patron=patron;s.nature=n;s.bound=[n];s.spirits={}
  P.awaken(s,n,patron,home)
  Object.assign(s.spirits[n],{stage,favor:20,growth:[0,8,24,48,80][stage]})
+ s.aenima=4
  s.towns[0].food=2000
  return s
 }
@@ -38,13 +39,20 @@ for(const [i,g] of D.gifts.entries()){
    assert(!D.describe(p).includes('undefined'))
    const cost=P.rites[verb][2]
    sp.wrath=1;assert(!queue(x,verb))
-   sp.wrath=0;sp.favor=cost-1;assert(!queue(x,verb))
+   sp.wrath=0
+   if(verb==='miracle'){
+     x.aenima=1;assert(!queue(x,verb));x.aenima=4
+   }else{
+     sp.favor=cost-1;assert(!queue(x,verb))
+     x.progress[key]=P.rites[verb][1]-1
+   }
    sp.favor=cost
-   x.progress[key]=P.rites[verb][1]-1
    assert(queue(x,verb));assert(!queue(x,verb,1))
+   if(verb==='miracle'){assert(!x.orders[0].dice.some(Boolean));assert.equal(P.aenima(x).stock,2)}
    assert.equal(P.held(x,n),cost)
    R.settle(w,x)
    assert(x.log.some(line=>line.startsWith(p.name+' · ')),p.name)
+   if(verb==='miracle')assert.equal(x.aenima,2)
    assert.equal(sp.favor,0);assert.equal(sp[verb],0)
    assert.equal(P.held(x,n),0)
    assert.equal(x.boons.length,+(p.seasons>1))
@@ -65,15 +73,15 @@ for(const [i,g] of D.gifts.entries()){
    }
  }
 }
-// A project competes with the other invocation for the same patron's favor.
+// A miracle can use Aenima even with favor reserved by divine power.
 const s=nation(2),n=s.nature,a=s.spirits[n],t=s.towns[0]
 a.favor=6
 assert(queue(s,'divine',1))
-assert(!queue(s,'miracle',1))
+assert(queue(s,'miracle',1));R.undo(s,s.orders.length-1)
 R.undo(s,0)
 assert.equal(P.held(s,n),0)
 s.progress['divine_Water:'+home]=3
-assert(!queue(s,'miracle',1))
+assert(queue(s,'miracle',1));R.undo(s,s.orders.length-1)
 assert.equal(P.held(reload(s),n),5)
 assert(P.abandon(s,n,'divine'))
 assert(queue(s,'miracle',1))
@@ -114,7 +122,7 @@ const town={id:site,name:'Delta',food:100,pop:1,wood:50,farms:0,jobs:[1,0,0]}
 K.settlement(town);Z.foundation(w,town,f.towns[0]);f.towns.push(town)
 assert(!queue(f,'miracle',1,site))
 assert(!D.covers(f,K,sp,town))
-const spot=Z.entries(town,site).find(e=>e.zone.kind!=='empty'&&!e.job)
+const spot=Z.entries(town,site).find(e=>e.zone.kind==='district'&&!e.job)
 Z.complete(town,K.projects.B_Shrine,spot.at)
 assert(Z.move(f,town,Z.crew(town)[0]?.at,spot.at))
 assert(D.covers(f,K,sp,town))

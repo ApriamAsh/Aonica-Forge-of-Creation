@@ -11,7 +11,7 @@ function setup(levels,blood='plain'){
  const at=id=>Z.entries(t).find(e=>e.job?.id===id).at
  function add(id,staff=true){
    if(id==='B_Field'){Z.complete(t,K.projects.Z_Farm,hex+':3:0');assert(Z.move(s,t,null,hex+':3:0'))}
-   const spot=id==='B_Field'?Z.target(s,t,K.projects[id]):Z.freeSpots(s,t)[0].at
+   const spot=Z.target(s,t,K.projects[id])
    Z.complete(t,K.projects[id],spot)
    if(staff)assert(Z.move(s,t,null,spot))
    return spot
@@ -27,7 +27,7 @@ function setup(levels,blood='plain'){
  const {lines,dry}=supply()
  assert.deepEqual([lines.water.demand,lines.lava.demand,lines.arcana.demand],[8,2,1])
  assert.equal(dry.size,0)
- assert(Z.plant(s,t,field,'star'));assert(!supply().dry.has(press));assert(supply().dry.has(field))
+ assert(Z.plant(s,t,field,'star'));assert(supply().dry.has(press));assert(!supply().dry.has(field)) // The camp field now precedes the district press.
  assert(!Z.plant(s,t,field,'ash'))
  const kiln=add('B_Lava_Forge',false)
  assert(supply().dry.has(kiln))
@@ -95,7 +95,13 @@ for(const blood of Object.keys(B.peoples)){
  const {state:s}=R.start({},'People',{blood})
  const t=s.towns[0],c=t.climate[t.id]
  assert.deepEqual(R.resume(JSON.parse(JSON.stringify({...s,schema:3}))).state.towns[0],t)
- if(blood==='ember')assert(c.volcanic)
+ if(blood==='ember'){
+   assert(c.volcanic)
+   for(const n of ['Fire','Earth']){
+     assert.equal(K.manaInfo(s,n).cap,7)
+     assert.equal(K.manaInfo(s,n).rate,1)
+   }
+ }
  if(blood==='salt')assert(c.coast)
  assert(K.liquidReport(s,t).home.rows.every(l=>Number.isFinite(l.demand)))
 }
