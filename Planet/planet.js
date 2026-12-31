@@ -37,7 +37,7 @@ function deposits(id,terrain,random) {
   })
   const featureRoll=die(0,6)
   const feature=featureRoll>35?null:data.features[terrain][featureRoll<=20?0:1]
-  const zones=Array.from({length:10},(_,i)=>i<sites.length?{kind:'deposit',name:sites[i].type}:
+  const zones=Array.from({length:12},(_,i)=>i<sites.length?{kind:'deposit',name:sites[i].type}:
     i===sites.length&&feature?{kind:'landmark',name:feature}:{kind:'empty',name:'Open land'})
   return {sites,featureRoll,feature,space:zones.length,zones}
 }

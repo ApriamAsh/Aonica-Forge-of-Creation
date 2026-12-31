@@ -70,7 +70,7 @@ progress{width:100%;height:8px;accent-color:#e1b870;display:block;margin:11px au
 #landMap,#landDetail{overflow:auto;min-width:0;padding:16px 21px;scrollbar-width:thin;scrollbar-color:#506761 #14272b}
 #landMap{background:radial-gradient(ellipse at 50% 30%,#22423f,#0c2026 80%);display:flex;flex-direction:column}
 #landCount,.legend,#landNote{color:#abc8c0;font-size:13px}
-#landTiles{flex:none;display:grid;grid-auto-rows:minmax(68px,auto);grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(72px,1fr));gap:8px;margin:9px 0;min-height:392px}
+#landTiles{flex:none;display:grid;grid-auto-rows:minmax(68px,auto);grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
 .landTile{text-align:left;display:flex;align-items:center;gap:12px;padding:8px 11px;background:#172e32;border-color:#3e5757;border-radius:8px}
 .landTile[aria-pressed=true]{background:linear-gradient(130deg,#364438,#253b36);border-color:#e2be78;box-shadow:inset 3px 0 #e2be78}
 .landTile.empty{border-style:dashed;background:#112329}
@@ -110,7 +110,6 @@ progress{width:100%;height:8px;accent-color:#e1b870;display:block;margin:11px au
 #liquidBudget b{color:#a7e4ea;font-size:15px}
 #liquidBudget div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 
-#landTiles{min-height:373px;grid-template-rows:repeat(5,minmax(68px,1fr))}
 @media(max-height:820px){#landMap{padding:10px 14px}#landTiles{gap:6px;margin:6px 0}.landTile{padding:5px 9px}#liquidBudget{margin-bottom:4px}}
 
 #zoneSummary{gap:16px;flex-wrap:wrap;font-size:13px}

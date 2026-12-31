@@ -188,7 +188,7 @@ function render(){
    html+='<button id="manageZones" class="landButton">Manage zones <span>'+zones.filter(x=>x.kind!=='empty').length+' / '+zones.length+'　›</span></button>'
    html+='<small>'+escapeText(steward.name)+' · '+Zones.idle(steward)+' of '+steward.pop+(steward.pop===1?' pop idle':' pops idle')+'</small>'
    if(!t&&!Zones.roomToFound(s,id))html+='<p>Finish local projects and leave four slots open to found a settlement.</p>'
- }else if(known.has(id))html+='<p>'+c.zones.filter(z=>z.kind==='empty').length+' of 10 zones open · '+(s.border.includes(id)?'Claim to manage':'Outside your lands')+'</p>'
+ }else if(known.has(id))html+='<p>'+c.zones.filter(z=>z.kind==='empty').length+' of '+c.zones.length+' zones open · '+(s.border.includes(id)?'Claim to manage':'Outside your lands')+'</p>'
  if(t){
    html+=Academy.townSummary(w,s,t)
    const reserves=Object.entries(t.harvest).sort(([a],[b])=>a.localeCompare(b))

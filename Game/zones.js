@@ -303,11 +303,11 @@ function validate(w,s,projects){
  for(const t of s.towns){
    if(!Array.isArray(t.rainfall)||t.rainfall.some(r=>!Number.isInteger(r.until)||!Number.isInteger(r.n)||r.n<0)||!t.land?.[t.id]||!t.harvest||Object.values(t.harvest).some(n=>!Number.isSafeInteger(n)||n<0))invalid()
    for(const [id,zones] of Object.entries(t.land)){
-     if(JSON.stringify(B.climate(w.cells[id]))!==JSON.stringify(t.climate[id])||!s.owned.includes(+id)||String(+id)!==id||seen.has(+id)||zones.length<10||zones.length>24)invalid()
+     if(JSON.stringify(B.climate(w.cells[id]))!==JSON.stringify(t.climate[id])||!s.owned.includes(+id)||String(+id)!==id||seen.has(+id)||zones.length<w.cells[id].zones.length||zones.length>24)invalid()
      seen.add(+id)
      for(const [i,z] of zones.entries()){
        const original=w.cells[id].zones[i]?.kind??'empty'
-       if(z.stone&&(z.stone!==true||original!=='empty')||i>=10&&!z.stone&&z.kind!=='district')invalid()
+       if(z.stone&&(z.stone!==true||original!=='empty')||i>=w.cells[id].zones.length&&!z.stone&&z.kind!=='district')invalid()
        const origin=z.stone?'deposit':original,natural=origin!=='empty'
        if(z.source!==(w.cells[id].sites[i]?.liquid||null))invalid()
        if(natural?z.kind!==origin||!['bare','gather'].includes(z.slots[0]?.id):!['empty','district'].includes(z.kind))invalid()

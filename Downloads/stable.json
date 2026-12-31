@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.4.10",
-    "buildId": "game-v0.4.10+1d51f7ebf00d4495a666ee69c2568e6f",
-    "notes": "New villages have stone pits and two free districts. Civic buildings require districts. Review each season in an animated report. Cast spells with attuned mana and perform miracles with Aenima.",
-    "size": 18531624,
-    "digest": "sha256:3663be81bf37d6d6736ba069f1db9d555d233d1be201a4bdaf89d9b51fd07f3d"
+    "version": "0.4.11",
+    "buildId": "game-v0.4.11+2d195f1092244193bd52c6d2e1ef0f7b",
+    "notes": "Every map cell starts with 12 zones. Each zone still holds three buildings or gathering spots. Start a new world for this patch.",
+    "size": 18531598,
+    "digest": "sha256:e61971818dead14b2d0e4dee8ce18de927d50cc06f7a9c9aca650876de192a09"
   },
   "launcher": {
     "version": "0.1.2",

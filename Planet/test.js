@@ -40,8 +40,8 @@ for(const size of ['Small','Standard','Large'])for(const i of [0,1,2]){
     assert(Number.isInteger(c.liquids.water)&&c.liquids.water>=0&&c.liquids.water<=10)
     if(c.volcanic)assert(c.liquids.lava>=3)
     for(const n of Object.values(c.liquids))assert(Number.isInteger(n)&&n>=0)
-    assert.equal(c.space,10);assert.equal(c.zones.length,10)
-    assert.equal(c.zones.filter(z=>z.kind==='empty').length,10-c.sites.length-Number(!!c.feature))
+    assert.equal(c.space,12);assert.equal(c.zones.length,12)
+    assert.equal(c.zones.filter(z=>z.kind==='empty').length,12-c.sites.length-Number(!!c.feature))
     assert.deepEqual(c.zones.filter(z=>z.kind==='deposit').map(z=>z.name),c.sites.map(x=>x.type))
     assert.equal(c.zones.find(z=>z.kind==='landmark')?.name||null,c.feature)
     let x=c,steps=0
