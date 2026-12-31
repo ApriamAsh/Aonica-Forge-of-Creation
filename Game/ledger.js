@@ -5,8 +5,10 @@ const Ledger=(()=>{
  const total=(list,fn)=>list.reduce((v,r)=>v+fn(r),0)
  const sign=n=>n>0?'+'+n:String(n)
  function tiers(ts,k){
-   return '<span class="tiers">'+S.zero().map((_,i)=>{
-     const n=total(ts,t=>t.lots[k]?.[i]||0)
+   return bins(S.zero().map((_,i)=>total(ts,t=>t.lots[k]?.[i]||0)))
+ }
+ function bins(values){
+   return '<span class="tiers">'+values.map((n,i)=>{
      return '<span class="'+(n?'positive':'')+'" title="'+n+' usable points at tier '+(i+1)+'">T'+(i+1)+' <b>'+n+'</b></span>'
    }).join('')+'</span>'
  }
@@ -76,5 +78,5 @@ const Ledger=(()=>{
      if(e){focus(e.hex);Territory.open(e.hex,e.z)}else Realm.show('land')
    }
  }
- return {growth,map,tiers}
+ return {growth,map,tiers,bins}
 })()

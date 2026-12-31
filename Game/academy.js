@@ -116,6 +116,8 @@ const Academy=(()=>{
      return (recipe?'Converts '+K.L.fmt(recipe)+' into ':'Adds ')+p.n+' '+p.stat+' on this hex while staffed by one pop.'
    }
    if(p.stat==='water')return '+'+p.n+' water availability '+(p.kind==='B'?'on this hex while staffed by one pop.':'on the settlement hex for four seasons.')
+   if(Zones.passive[p.id])return K.passiveText(p)+'. Place beside a '+Zones.allowed[p.id].map(k=>Zones.camps[k]).join(' or ')+'. The camp may be idle. Upgrading it increases the resource tier.'
+   if(p.id==='B_Apiary')return 'A staffed apiary produces '+p.n+' honey at the local camp tier. Staff both the apiary and a farmstead, orchard or foraging camp in this zone.'
    if(Zones.allowed[p.id])return 'Requires an adjoining staffed '+Zones.allowed[p.id].map(k=>Zones.camps[k]).join(' or ')+' in the same zone. Adds '+p.n+' '+K.effectNames[p.stat]+'.'
    if(p.id==='B_Hut')return 'Shelters one pop from triple winter fuel cost. Staffing it also gives one build or craft success each season.'
    if(p.id==='B_Crude_Library')return '+1 research success per five civilian pops.'
@@ -207,6 +209,7 @@ const Academy=(()=>{
      if(choices.length){
        const dest=Zones.get(town,address(p)||choices[0].at)
        const local=K.liquids(s,town,dest.hex),cost=K.L.cost(p)
+       if(Zones.passive[p.id])html+='<p>Here · '+K.passiveText(p,Stores.siteGrade(dest))+'</p>'
        html+='<p>Liquid needs · '+K.L.fmt(cost)+'</p>'
        if(Object.entries(cost).some(([kind,n])=>n>local.lines[kind].left))html+='<p class="reason">Insufficient local supply. Add or upgrade liquid works on this hex.</p>'
      }

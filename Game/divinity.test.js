@@ -10,7 +10,7 @@ function nation(patron,stage=4){
  s.patron=patron;s.nature=n;s.bound=[n];s.spirits={}
  P.awaken(s,n,patron,home)
  Object.assign(s.spirits[n],{stage,favor:20,growth:[0,8,24,48,80][stage]})
- s.aenima=4
+ Z.S.essence(s,'Aenima',4)
  s.towns[0].food=2000
  return s
 }
@@ -41,7 +41,7 @@ for(const [i,g] of D.gifts.entries()){
    sp.wrath=1;assert(!queue(x,verb))
    sp.wrath=0
    if(verb==='miracle'){
-     x.aenima=1;assert(!queue(x,verb));x.aenima=4
+     Z.S.essence(x,'Aenima',-3);assert(!queue(x,verb));Z.S.essence(x,'Aenima',3)
    }else{
      sp.favor=cost-1;assert(!queue(x,verb))
      x.progress[key]=P.rites[verb][1]-1

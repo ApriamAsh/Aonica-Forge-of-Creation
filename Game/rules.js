@@ -48,6 +48,12 @@ const loseGroup=Z.depart
 function reservedFood(s,id){
  return s.orders.some(o=>o.a==='festival'&&o.id===id)?10:0
 }
+// Campaign starting sites share the T1 quality band. Other hexes retain their rolls.
+function startingSites(world,state){
+ for(const hex of [state.owned[0],...state.rivals.map(r=>r.lands[0])]){
+   for(const site of world.cells[hex].sites)site.quality=Math.min(site.quality,30)
+ }
+}
 function start(settings,name='Janas',options={}){
  const blood=options.blood||'plain'
  if(!Object.hasOwn(Z.B.peoples,blood))throw Error('Choose a founding Blood')
@@ -58,6 +64,7 @@ function start(settings,name='Janas',options={}){
  towns:[town(id,name,5)],owned:[id],border:[],rivals:others.map((id,i)=>({name:['Veyr','Orun'][i],lands:[id],progress:0})),
  progress:{},orders:[],support:false,irrigation:false,log:['Your starting camps are ready. Assign pops in Zones. New claims need camps before gathering.'],end:''}
  K.initialize(state,options)
+ startingSites(world,state)
  state.foundingForage=true
  const foods=Z.foundingForage(world,id)
  state.log.push('For winter growth, staff these camps from spring: '+foods+'. Choose Growth → All eligible.')
@@ -357,6 +364,7 @@ function resume(state){
      throw Error('Invalid settlement')
  }
  // The atlas is rebuilt from the seed. Only new campaigns have founding forage.
+ startingSites(world,state)
  if(state.foundingForage===true)Z.foundingForage(world,state.owned[0])
  if((state.schema??1)<3&&state.towns.some(t=>!t.land)){
    Z.init(world,state)

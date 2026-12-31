@@ -87,12 +87,12 @@ const Territory=(()=>{
    h+='<h3>Buildings & gathering</h3><div class="worklist">'
    h+=work.map(e=>{
       const p=K.projects[e.job.id],site=c.sites[e.z]
-      const extra=e.job.id==='bare'?Z.camps[Z.camp(w,e)]+' needed':e.job.id==='gather'?'Lv '+e.job.level+(site?' · Q'+site.quality+' × '+site.amount:''):p?.id==='B_Field'?Blood.crops[e.job.crop??'grain'].name:''
+      const extra=e.job.id==='bare'?Z.camps[Z.camp(w,e)]+' needed':e.job.id==='gather'?'Lv '+e.job.level+' · T'+Stores.siteGrade(e)+(site?' · Q'+site.quality+' × '+site.amount:''):Z.passive[p.id]?K.passiveText(p,Stores.siteGrade(e)):p.id==='B_Field'?Blood.crops[e.job.crop??'grain'].name:''
       return '<button data-detail="'+e.z+'"><span>'+(e.z+1)+'.'+(e.i+1)+'　'+Z.label(w,e,K.projects)+'</span><small>'+(t.damage===e.at?'Damaged':liquid.dry.has(e.at)?'Dry':extra)+'</small><span>'+e.job.workers+' pop'+(e.job.workers===1?'':'s')+' ›</span></button>'
    }).join('')+'</div>'
    h+='<h3>Liquid supply</h3>'
    for(const l of liquid.rows){
-     h+='<p><b>'+K.L.names[l.kind]+' · '+l.demand+' / '+l.level+' used</b><br>Natural '+l.base+' · Improvements +'+l.bonus+' · Staffed +'+l.staffed+' · Converted +'+l.converted+'<br>Pops '+l.pops+' · Buildings '+l.buildings+' · Garrison '+l.companies+'</p>'
+     h+='<p><b>'+K.L.names[l.kind]+' · '+l.demand+' / '+l.level+' used</b><br>Natural '+l.base+' · Improvements +'+l.bonus+' · Staffed +'+l.staffed+' · Converted +'+l.converted+'<br>Pops '+l.pops+' · Buildings '+l.buildings+' · Garrison '+l.companies+Ledger.bins(l.bins)+'</p>'
    }
    if(owned){
      h+='<h3>'+escapeText(t.name)+' · shared stores</h3><p>'+Object.entries({food:t.food,...K.inventory(s,t)}).map(([k,n])=>n+' '+(K.materials[k]||k)).join(' · ')+'</p>'
@@ -129,7 +129,7 @@ const Territory=(()=>{
    const zone=zones[z],e=Z.get(t,hex+':'+z+':0'),site=c.sites[z]
    let html='<div class="row"><small>ZONE '+(z+1)+'　 /　'+zone.kind.toUpperCase()+'</small><small>'+zone.slots.filter(j=>j&&j.id!=='bare').length+' / 3 SLOTS</small></div><h2>'+Z.name(w,e)+'</h2>'
    if(site)html+='<small>'+site.category+' · Quality '+site.quality+' · Amount '+site.amount+' · Rolls '+site.roll+' / '+site.draws.join(' → ')+'</small>'+
-      '<div class="reserve"><span>In store　<b>'+(t.harvest[Z.commodity(site)]||0)+'</b> '+Z.commodity(site)+'</span><span>Tier '+Stores.tier(site.quality,e.job.level||1)+'</span></div>'
+      '<div class="reserve"><span>In store　<b>'+(t.harvest[Z.commodity(site)]||0)+'</b> '+Z.commodity(site)+'</span><span>Tier '+Stores.siteGrade(e)+'</span></div>'
    if(!owned){
       $('landDetail').innerHTML=html+'<p>'+(site?'Category roll '+site.roll+' · Type rolls '+site.draws.join(' → '):c.feature&&zone.kind==='landmark'?'Landmark roll '+c.featureRoll:'Open land')+'</p><p>Claim this hex before assigning pops or building here.</p><button data-orders>Map orders ›</button>'
       return
@@ -141,7 +141,7 @@ const Territory=(()=>{
      if(e.job?.id==='bare'&&!upgrade)html+=project(K.projects['Z_'+Z.camp(w,e)],e)
      html+='<div class="workslots">'+zone.slots.map((job,i)=>workplace(Z.get(t,hex+':'+z+':'+i),liquid)).join('')+'</div>'
      if(upgrade&&Z.get(t,upgrade)?.job)html+=project(K.projects.Z_Expand,Z.get(t,upgrade))
-     else if(e.job?.id==='gather'&&e.job.level<3)html+=project(K.projects.Z_Upgrade,e)
+     else if(e.job?.id==='gather'&&e.job.level<6)html+=project(K.projects.Z_Upgrade,e)
    }
    $('landDetail').innerHTML=html
    const order=$('landDetail').querySelector('[data-work]')
@@ -153,8 +153,8 @@ const Territory=(()=>{
      return n+' '+(n===1&&r.k==='eggs'?'egg':n===1&&r.k==='trophies'?'wild trophy':Stores.food[r.k]||K.materials[r.k]||r.k.slice(4))
    })
    const [key,n]=Z.output(w,s,t,e)
-   if(['craft','mana','study'].includes(key))lines.unshift(n+' '+K.effectNames[key])
-   return lines.join(' · ')
+   if(['craft','mana','study'].includes(key))lines.unshift((key==='mana'?n*Stores.siteGrade(e):n)+' '+K.effectNames[key])
+   return 'T'+Stores.siteGrade(e)+' · '+lines.join(' · ')
  }
  function workplace(e,liquid){
    const job=e.job,ref=e.at,held=Z.taken(s,ref)
@@ -168,14 +168,18 @@ const Territory=(()=>{
    }
    if(job.id==='bare')return start+'<div><b>Bare spot</b><br><small>Build the camp above and assign pops next season. No production yet.</small></div></div>'
    const p=K.projects[job.id],pair=Z.output(w,s,t,e),damaged=t.damage===ref
+   const grade=Z.allowed[job.id]?Stores.siteGrade(e):1+(job.upgrade||0)
+   const label=({B_Apiary:'honey',B_Pasture:'milk',B_Field:Blood.crops[job.crop??'grain'].name,B_Deep_Shaft:e.zone.slots[0]?.camp==='Mine'?'metal':'stone'})[job.id]
    const txt=pair?yieldText({...e,job:{...job,kits:null}})+' per pop':!Z.active(e,p)?'Inactive · staff the local camp first':
+     Z.passive[p.id]?K.passiveText(p,grade):
+     Z.allowed[p.id]||p.stat==='mana'?'T'+grade+' · +'+K.buildingRate(t,p,job)*grade+' '+(label||K.effectNames[p.stat])+' when staffed':
      K.staffing(p)==='passive'?'+'+p.n+' '+K.effectNames[p.stat]+' · staffing adds '+Math.max(1,Math.floor(p.n/2))+' '+(['housing','space'].includes(p.stat)?'build successes':K.effectNames[p.stat]):
        '+'+K.buildingRate(t,p,job)+' '+K.effectNames[p.stat]+' when staffed'
    const cap=Z.capacity(e),max=Z.titles[job.id]?Math.min(t.pop,cap):cap
    const needs=K.L.fmt(K.L.cost(p,job))
    const producer=K.L.produces(p)
    const demand=liquid.dry.has(ref)?'<br><span class="risk">Inactive · needs '+needs+'</span>':needs!=='none'?'<br>Uses '+needs:''
-   const detail=producer?'Level '+(1+(job.upgrade||0))+' · +'+K.L.amount(p,job)+' '+p.stat+' when staffed':txt
+   const detail=producer?'T'+grade+' · +'+K.L.amount(p,job)+' '+p.stat+' when staffed':txt
    let html=start+'<div><b>'+(job.id==='gather'?Z.camps[job.camp]+' · Level '+job.level:Z.label(w,e,K.projects))+'</b><br><small>'+(damaged?'Damaged · repair in Workshops & rites':detail+demand)+'</small></div>'
    html+='<div class="stepper"><button aria-label="Release one pop" data-minus="'+ref+'" '+(!job.workers?'disabled':'')+'>−</button><span>'+job.workers+' / '+max+'</span><button aria-label="Assign one idle pop" data-plus="'+ref+'" '+(job.workers>=max||damaged||Z.idle(t)===0?'disabled':'')+'>+</button></div>'
    if(job.workers<max&&!damaged){
@@ -184,7 +188,7 @@ const Territory=(()=>{
    }
    if(K.channel(job)){
      const holy=job.id==='B_Shrine'?1:job.id==='B_Temple'?2:0
-     html+='<label class="cropPick">Mana type<select data-attune="'+ref+'">'+K.natures.map(n=>'<option '+((job.attune??s.nature)===n?'selected':'')+'>'+n+'</option>').join('')+'</select>'+(holy?'+'+5*holy+' capacity · +'+holy+' Aenima when staffed':'')+'</label>'
+     html+='<label class="cropPick">Mana type<select data-attune="'+ref+'">'+K.natures.map(n=>'<option '+((job.attune??s.nature)===n?'selected':'')+'>'+n+'</option>').join('')+'</select>'+(holy?'+'+5*holy+' capacity · +'+holy*grade+' Aenima when staffed':'')+'</label>'
    }
    if(job.camp==='Hunt'){
      const unlocked=K.has(s,'S07')
@@ -195,7 +199,7 @@ const Territory=(()=>{
      html+='<div class="transfer"><button data-equip="'+ref+'">'+(job.camp?'Camp tools':'Tools')+'</button><small>'+(names||'No tools equipped')+'</small></div>'
    }
    if(job.id==='B_Field')html+='<label class="cropPick">Crop<select data-plant="'+ref+'">'+Object.entries(Blood.crops).filter(([key])=>Blood.cropAllowed(t.climate[hex],key)).map(([key,crop])=>'<option value="'+key+'" '+((job.crop??'grain')===key?'selected':'')+'>'+crop.name+' · '+crop.food+' food · '+K.L.fmt(crop.needs)+'</option>').join('')+'</select></label>'
-   if(producer&&!damaged&&(job.upgrade||0)<2)html+='<button class="upgrade" data-raise="'+ref+'">'+(upgrade===ref?'Hide upgrade':'Upgrade works · +1 '+p.stat)+'</button>'
+   if(K.upgradeable(p)&&!damaged&&grade<6)html+='<button class="upgrade" data-raise="'+ref+'">'+(upgrade===ref?'Hide upgrade':'Upgrade works · T'+(grade+1))+'</button>'
    if(p&&!damaged)html+='<button class="takeDown" data-dismantle="'+ref+'">Dismantle</button>'
    return html+'</div>'
  }
@@ -206,8 +210,12 @@ const Territory=(()=>{
    const next=p.camp?{...e,job:{id:'gather',camp:p.camp,level:1}}:p.id==='Z_Upgrade'?{...e,job:{...e.job,kits:null,level:e.job.level+1}}:null
    let html='<div class="workOrder"><h3>'+p.name+(next?' · Level '+next.job.level:'')+'</h3>'
    if(next){
-     if(e.zone.source&&!p.camp)html+='<p>Local supply +1 '+e.zone.source+'</p>'
+     if(e.zone.source&&Stores.siteGrade(next)>Stores.siteGrade(e))html+='<p>Local supply +1 '+e.zone.source+'</p>'
      html+='<p>Yield per pop　'+yieldText(next)+'</p>'
+   }
+   if(p.id==='Z_Expand'){
+     const producer=K.projects[e.job.id],tier=2+(e.job.upgrade||0)
+     html+='<p>T'+tier+' · '+tier*producer.n+' '+K.effectNames[producer.stat]+(['B_Shrine','B_Temple'].includes(producer.id)?' · '+tier*producer.n+' Aenima':'')+' when staffed</p>'
    }
    if(hold&&!here)return html+'<p>Work in progress at '+describe(Z.get(t,hold.at))+'. Finish or cancel it first.</p></div>'
    html+='<p>'+n+' / '+p.price+(p.price===1?' success':' successes')+' · '+(p.camp?'No materials needed':here?'Materials reserved':p.inputs.wood+' wood · '+p.inputs.stone+' stone')+'</p>'

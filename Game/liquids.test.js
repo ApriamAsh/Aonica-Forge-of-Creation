@@ -53,9 +53,9 @@ function setup(levels,blood='plain'){
    s.progress['Z_Expand:'+hex]=3
    assert(R.queue(w,s,hex,'Z_Expand',[2,0,0,0,2,3],works))
    R.settle(w,s)
-   assert.equal(supply().lines.water.converted,5+i)
+   assert.equal(supply().lines.water.converted,4*(i+2))
  }
- assert(!R.queue(w,s,hex,'Z_Expand',[1,0,0,0,0,0],works))
+ assert(R.queue(w,s,hex,'Z_Expand',[1,0,0,0,0,0],works));R.undo(s,0)
 }
 {
  const {s,t,supply,add,at}=setup({water:9})

@@ -54,7 +54,7 @@ add({id:'veteran',kind:'O',name:'Train veteran',price:8,tech:'I07',dice:[1],inpu
 add({id:'repair',kind:'O',name:'Repair structure',price:3,tech:'S00',dice:[0,4],inputs:{}})
 for(const n of Object.values(tech))n.effects.push(...Object.values(projects).filter(p=>p.tech===n.id&&p.kind==='O'&&p.id!=='repair'&&!p.nature))
 for(const [camp,name] of Object.entries(Z.camps))add({id:'Z_'+camp,camp,kind:'Z',name:'Build '+name,price:1,inputs:{},dice:[0,4],tech:'S00'})
-for(const [id,name,price,inputs] of [['Z_Expand','Upgrade liquid works',4,{wood:5,stone:3}],['Z_District','Establish district',3,{wood:5,stone:2}],['Z_Upgrade','Upgrade camp',4,{wood:4,stone:3}]]){
+for(const [id,name,price,inputs] of [['Z_Expand','Upgrade works',4,{wood:5,stone:3}],['Z_District','Establish district',3,{wood:5,stone:2}],['Z_Upgrade','Upgrade camp',4,{wood:4,stone:3}]]){
  add({id,kind:'Z',name,price,inputs,dice:[0,4],tech:'S00'})
 }
 const list=Object.values(projects)
@@ -83,6 +83,9 @@ function initialize(s,options={}){
  if(!patrons[s.patron])throw Error('Invalid patron')
  s.nature=natures[P.natureIndex(s.patron)]
  s.mana=Object.fromEntries(natures.map(n=>[n,n===s.nature?5:0]))
+ s.aenima=0
+ s.essence=Object.fromEntries([...natures,'Aenima'].map(n=>[n,S.zero()]))
+ s.essence[s.nature][0]=s.mana[s.nature]
  s.bound=[s.nature];s.spent={};s.nextCompany=1;s.prospects=[];s.inspiration={study:0,craft:0}
  for(const t of s.towns)settlement(t,t===s.towns[0],s.sandbox)
  if(s.sandbox)for(const t of s.towns){t.wood+=200;t.rope+=40;t.stone+=150;t.fibre+=80}
@@ -93,9 +96,15 @@ function settlement(t,capital=false,sandbox=false){
    companies:[],damage:null})
 }
 function staffing(p){
- return p.id==='B_Storehouse'||['space','housing','capacity','heat','defense'].includes(p.stat)?'passive':'staffed'
+ return Z.passive[p.id]||p.id==='B_Storehouse'||['space','housing','capacity','heat','defense'].includes(p.stat)?'passive':'staffed'
+}
+function passiveText(p,grade=1){
+ const label=Z.passive[p.id]
+ const rate=staff=>(staff?p.n:p.n/2)*grade+' '+label+(label==='meat'?' + '+(staff?2:1)*grade+(!staff&&grade===1?' hide':' hides'):'')
+ return 'T'+grade+' · '+rate(false)+' unattended · '+rate(true)+' staffed'
 }
 function buildingRate(t,p,job){
+ if(Z.passive[p.id])return job?.workers?p.n:p.n/2
  if(p.id==='B_Field')return B.crops[job?.crop??'grain'].food+E.boost(null,{job},p,null,'food')
  return p.id==='B_Crude_Library'?Math.floor(t.pop/5):p.n
 }
@@ -110,7 +119,8 @@ function stats(s,t){
    if(t.damage===e.at||dry.has(e.at))continue
    const p=projects[e.job.id],staff=e.job.workers
    if(L.produces(p)||!Z.active(e,p))continue
-   if(staffing(p)==='passive'){
+   if(Z.passive[p.id])inc(p.stat,buildingRate(t,p,e.job))
+   else if(staffing(p)==='passive'){
       inc(p.stat,p.n)
       if(staff)inc(p.stat==='housing'||p.stat==='space'?'craft':p.stat,Math.max(1,Math.floor(p.n/2)))
    }else if(staff)inc(p.stat,buildingRate(t,p,e.job))
@@ -132,30 +142,42 @@ function channel(job){
  return job?.camp==='Rift'||['mana','capacity'].includes(projects[job?.id]?.stat)
 }
 function energy(s){
- const mana={}
+ const mana={},prayers=S.zero()
  for(const n of natures){
-   const spirit=P.manaBonus(s.spirits?.[n]),blood=B.affinities(s.blood||'plain').filter(x=>x===n).length
-   mana[n]={cap:5+2*blood+spirit,rate:blood+spirit,held:0,stock:s.mana[n],blood,spirit}
+   const spirit=P.manaBonus(s.spirits?.[n]),blood=B.affinities(s.blood).filter(x=>x===n).length
+   const bins=S.zero()
+   bins[0]=blood+spirit
+   mana[n]={cap:5+2*blood+spirit,bins,held:0,stock:s.mana[n],blood,spirit}
  }
- let aenima=0
  for(const t of s.towns){
-   for(const code of s.knowledge)for(const p of tech[code].effects)if(p.kind==='P'&&p.stat==='mana')mana[s.nature].rate+=p.n
+   for(const code of s.knowledge)for(const p of tech[code].effects)if(p.kind==='P'&&p.stat==='mana')mana[s.nature].bins[0]+=p.n
    const {dry}=liquidReport(s,t)
-   for(const {job,at} of Z.entries(t)){
+   for(const e of Z.entries(t)){
+     const {job,at}=e
      if(!channel(job)||dry.has(at)||at===t.damage)continue
      const m=mana[job.attune??s.nature],p=projects[job.id]
-     if(job.camp==='Rift'){m.rate+=(job.level+1)*job.workers;continue}
+     if(job.camp==='Rift'){
+       const grade=S.siteGrade(e)
+       m.bins[grade-1]+=(job.level+1)*job.workers*grade
+       continue
+     }
+     if(!Z.active(e,p))continue
      const worship=p.id==='B_Shrine'?1:p.id==='B_Temple'?2:0
      m.cap+=5*worship
      if(p.stat==='capacity')m.cap+=p.n+(job.workers?Math.max(1,Math.floor(p.n/2)):0)
-     else if(job.workers){m.rate+=p.n;aenima+=worship}
+     else if(job.workers||Z.passive[p.id]){
+       const grade=Z.passive[p.id]?S.siteGrade(e):1+(job.upgrade||0)
+       m.bins[grade-1]+=buildingRate(t,p,job)*grade
+       prayers[grade-1]+=worship*grade
+     }
    }
  }
+ for(const m of Object.values(mana))m.rate=S.sum(m.bins)
  for(const o of s.orders){
    const p=projects[o.a]
    if(p?.kind==='X'){mana[p.nature].held+=p.price;mana[p.nature].stock-=p.price}
  }
- return {mana,aenima}
+ return {mana,aenima:S.sum(prayers),prayers}
 }
 const manaInfo=(s,n)=>energy(s).mana[n]
 function attune(s,t,at,n){
@@ -191,6 +213,9 @@ function hidden(w,s,t){
     if(slot)return [i,slot]
  }
 }
+function upgradeable(p){
+ return L.produces(p)||p?.kind==='B'&&p.stat==='mana'&&!Z.allowed[p.id]
+}
 function blocked(w,s,t,p,at){
  if(!t)return 'Select a settlement'
  if(s.end)return 'Campaign ended'
@@ -203,7 +228,7 @@ function blocked(w,s,t,p,at){
  if(s.orders.some(o=>keyFor(o)===k))return 'Queued for this season'
  if(p.kind==='B'||p.kind==='Z'){
    if(p.camp&&(!Z.get(t,at)||Z.camp(w,Z.get(t,at))!==p.camp))return 'Choose a compatible resource spot'
-   if(p.id==='Z_Expand'&&!L.produces(projects[Z.get(t,at)?.job?.id]))return 'Choose a liquid producer'
+   if(p.id==='Z_Expand'&&!upgradeable(projects[Z.get(t,at)?.job?.id]))return 'Choose liquid or mana works'
    if(Z.allowed[p.id]&&!Z.target(s,t,p,at))return 'Needs a free slot beside '+Z.allowed[p.id].map(k=>Z.camps[k]).join(' or ')
    const why=Z.blocked(s,t,p,Z.target(s,t,p,at))
    if(why)return why
@@ -290,9 +315,16 @@ function craft(s,t,p,hits){
  const progress=(s.progress[k]||0)+hits
  const made=Math.min(qty,Math.floor(progress/p.price)),left=qty-made
  if(made){
-   if(E.goods[p.goods])E.change(t,p.goods,made)
-   else S.add(t,p.goods,made*(p.yield||1))
-   if(hold.paid)for(const [item,n] of Object.entries(p.inputs))S.draw(hold.paid,item,made*n)
+   for(let i=0;i<made;i++){
+     // Grade each completed recipe from the lowest tier it actually used.
+     let grade=6
+     for(const [item,n] of Object.entries(p.inputs)){
+       const used=S.draw(hold.paid,item,n)[item]
+       grade=Math.min(grade,1+used.findIndex(v=>v>0))
+     }
+     if(S.materials.includes(p.goods))S.add(t,p.goods,p.yield||1,grade)
+     else E.change(t,p.goods,1)
+   }
  }
  s.progress[k]=left?progress%p.price:0
  if(left)hold.qty=left
@@ -338,7 +370,7 @@ function complete(w,s,t,p,turn,lose){
      case 'rain':case 'crop':S.add(t,'grain',n);break
      default:t[p.stat]+=n;S.sync(t)
    }
-   s.mana[p.nature]-=p.price
+   S.essence(s,p.nature,-p.price)
  }
 }
 function dismantle(w,s,t,at){
@@ -346,7 +378,7 @@ function dismantle(w,s,t,at){
  if(Z.taken(s,at)||!s.towns.includes(t)||s.end||s.orders.length||!e?.job?.id.startsWith('B_')||at===t.damage)return false
  e.zone.slots[e.i]=null
  E.release(t,e.job)
- for(const n of natures)s.mana[n]=Math.min(s.mana[n],manaInfo(s,n).cap)
+ for(const n of natures)if(s.mana[n]>manaInfo(s,n).cap)S.essence(s,n,manaInfo(s,n).cap-s.mana[n])
  return true
 }
 function disband(s,t,c){
@@ -355,7 +387,6 @@ function disband(s,t,c){
 }
 function provision(s,t,turn,winter){
  const local=turn.towns[t.id],b=local.b
- if(b.mount&&t.mount<4)S.add(t,'mount',Math.min(4-t.mount,b.mount))
  const {home}=liquidReport(s,t)
  let supported=home.fed
  let power=(b.defense||0)+local.defense
@@ -395,11 +426,18 @@ function threat(w,s,t){
  return s.rivals.some(r=>r.war&&!s.armies.some(a=>a.hex===r.lands[0])&&w.cells[t.id].neighbors.some(n=>r.lands.includes(n)&&!s.armies.some(a=>a.hex===n)))?4+Math.floor(s.turn/12):0
 }
 function finish(s,turn){
- const {mana,aenima}=energy(s)
- s.aenima+=aenima
+ const {mana,prayers}=energy(s)
+ for(let i=0;i<6;i++)if(prayers[i])S.essence(s,'Aenima',prayers[i],i+1)
  for(const n of natures){
-   const {rate,cap}=mana[n]
-   s.mana[n]=Math.max(0,Math.min(cap,s.mana[n]+rate+(turn.giftMana?.[n]||0)))
+   const {bins,cap}=mana[n]
+   // A full vessel admits only the points it has room for, highest tier first.
+   if(s.mana[n]>cap)S.essence(s,n,cap-s.mana[n])
+   const gift=turn.giftMana?.[n]||0
+   if(gift<0)S.essence(s,n,Math.max(-s.mana[n],gift))
+   else bins[0]+=gift
+   for(let i=5;i>=0&&s.mana[n]<cap;i--){
+     if(bins[i])S.essence(s,n,Math.min(bins[i],cap-s.mana[n]),i+1)
+   }
  }
  for(const {t,p,at} of turn.complete){
    if(p.kind==='R'){
@@ -418,6 +456,7 @@ function finish(s,turn){
  for(const [k,v] of Object.entries(s.spent))if(!s.towns.some(t=>t.id===v.town))cancel(s,k)
 }
 function validate(s){
+ S.validateEssence(s,natures)
  for(const t of s.towns)if(Z.entries(t).some(({job})=>job?.attune!==undefined&&(!channel(job)||!natures.includes(job.attune))))throw Error('Invalid mana channel')
  if(!Object.hasOwn(B.peoples,s.blood)||!Array.isArray(s.knowledge)||!s.knowledge.includes('S00')||new Set(s.knowledge).size!==s.knowledge.length||
    s.knowledge.some(code=>!tech[code]||!tech[code].parents.every(id=>has(s,id)))||
@@ -443,7 +482,7 @@ function validate(s){
    }
  }
 }
-return {Z,L,P,E,maxBatch,craft,liquids,liquidReport,staffing,buildingRate,ages,patrons,natures,tech,projects,list,materials,effectNames,has,ageOf,picks,label,key,blocked,initialize,settlement,
+return {Z,L,P,E,upgradeable,maxBatch,craft,liquids,liquidReport,staffing,passiveText,buildingRate,ages,patrons,natures,tech,projects,list,materials,effectNames,has,ageOf,picks,label,key,blocked,initialize,settlement,
         inventory,freeSpace,stats,manaInfo,energy,attune,channel,begin,bonus,complete,provision,finish,disband,dismantle,cancel,validate,threat}
 })()
 if(typeof module!=='undefined')module.exports=Knowledge

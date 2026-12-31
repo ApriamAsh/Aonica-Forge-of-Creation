@@ -9,7 +9,7 @@ for(const [seed,added] of [['Dry',2],['Shanixheim',1],['Ice',0]]){
  assert.equal(Z.idle(t),5)
  assert.equal(s.growth,0)
  assert(!s.knowledge.includes('S07'))
- assert.deepEqual(c.sites,original.sites)
+ assert.deepEqual(c.sites,original.sites.map(site=>({...site,quality:Math.min(30,site.quality)})))
  assert.equal(c.zones.filter(z=>z.food).length,added)
  original.zones.forEach((zone,i)=>{if(zone.kind!=='empty')assert.deepEqual(c.zones[i],zone)})
  const foods=new Set()

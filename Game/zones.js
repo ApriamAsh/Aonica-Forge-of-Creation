@@ -23,13 +23,15 @@ function mode(s,t,at,herd){
  e.job.herd=herd
  return true
 }
-const allowed={B_Field:['Farm','Forage','Grove'],B_Forestry_Lodge:['Timber'],B_Quarry:['Stone'],B_Deep_Shaft:['Stone','Mine'],B_Pen:['Hunt'],B_Pasture:['Hunt'],B_Fish_Traps:['Fish'],B_Apiary:['Farm','Grove','Forage']}
+const allowed={B_Field:['Farm','Forage','Grove'],B_Forestry_Lodge:['Timber'],B_Quarry:['Stone'],B_Deep_Shaft:['Stone','Mine'],B_Pen:['Hunt'],B_Pasture:['Hunt'],B_Animal_Traps:['Hunt'],B_Fish_Traps:['Fish'],B_Mana_Tap:['Rift','Crystal'],B_Apiary:['Farm','Grove','Forage']}
+// These attachments need a matching camp, but the camp can be idle.
+const passive={B_Animal_Traps:'meat',B_Fish_Traps:'fish',B_Mana_Tap:'mana'}
 function supports(e,p){
  const required=allowed[p.id]
  return required?required.includes(e.zone.slots[0]?.camp):e.zone.kind==='district'
 }
 function active(e,p){
- return !allowed[p.id]||supports(e,p)&&!!e.zone.slots[0].workers
+ return !allowed[p.id]||supports(e,p)&&(!!passive[p.id]||!!e.zone.slots[0].workers)
 }
 const categories={
  Animals:['food',10],Crops:['food',12],Trees:['wood',9],Water:['food',8],Liquids:['craft',2],
@@ -62,7 +64,7 @@ function create(w,t,hex){
  t.climate[hex]=B.climate(w.cells[hex])
  t.land[hex]=w.cells[hex].zones.map(({kind},i)=>{
    const natural=kind!=='empty'
-   return {kind,source:w.cells[hex].sites[i]?.liquid||null,slots:[natural?{id:'bare',workers:0}:null,null,null]}
+   return {kind,tier:S.tier(w.cells[hex].sites[i]?.quality),source:w.cells[hex].sites[i]?.liquid||null,slots:[natural?{id:'bare',workers:0}:null,null,null]}
  })
 }
 function entries(t,only){
@@ -185,12 +187,12 @@ function blocked(s,t,p,at,checkingHold=false){
  if(hold&&hold.at!==at)return 'Resume the original project first'
  if(!checkingHold&&taken(s,at)&&!hold)return 'Slot reserved'
  if(p.kind==='B')return e.zone.kind==='empty'?'Establish a district first':e.job?'Slot occupied':!supports(e,p)?!allowed[p.id]?'Requires a district':'Build beside '+allowed[p.id].map(k=>camps[k]).join(' or ')+' on its resource spot':''
- if(p.id==='Z_Expand')return !e.job||!checkingHold&&t.damage===at?'Choose a working building':e.job.upgrade>=2?'Maximum level reached':''
+ if(p.id==='Z_Expand')return !e.job||!checkingHold&&t.damage===at?'Choose a working building':e.job.upgrade>=5?'Maximum level reached':''
  if(e.i!==0)return 'Invalid zone address'
  if(p.id==='Z_District')return e.zone.kind==='empty'?'':'Land already occupied'
  if(p.camp)return e.job?.id==='bare'?'':'Choose a bare gathering spot'
  if(e.job?.id!=='gather')return 'Build a gathering camp first'
- return e.job.level>=3?'Camp at maximum level':''
+ return e.job.level>=6?'Camp at maximum level':''
 }
 function complete(t,p,at){
  const {zone,i}=get(t,at)
@@ -309,6 +311,7 @@ function validate(w,s,projects){
        const original=w.cells[id].zones[i]?.kind??'empty'
        if(z.stone&&(z.stone!==true||original!=='empty')||i>=w.cells[id].zones.length&&!z.stone&&z.kind!=='district')invalid()
        const origin=z.stone?'deposit':original,natural=origin!=='empty'
+       if((z.tier??1)!==S.tier(w.cells[id].sites[i]?.quality))invalid()
        if(z.source!==(w.cells[id].sites[i]?.liquid||null))invalid()
        if(natural?z.kind!==origin||!['bare','gather'].includes(z.slots[0]?.id):!['empty','district'].includes(z.kind))invalid()
        if(z.slots.length!==3||z.kind==='empty'&&z.slots.some(Boolean))invalid()
@@ -322,9 +325,9 @@ function validate(w,s,projects){
      if(['bare','gather'].includes(id)){
        if(e.i!==0||!['deposit','landmark'].includes(e.zone.kind))invalid()
        if(id==='bare'&&(e.job.camp||e.job.kits||e.job.level))invalid()
-       if(id==='gather'&&(e.job.camp!==camp(w,e)||![1,2,3].includes(e.job.level)||e.job.herd&&(e.job.camp!=='Hunt'||!s.knowledge.includes('S07'))))invalid()
+       if(id==='gather'&&(e.job.camp!==camp(w,e)||![1,2,3,4,5,6].includes(e.job.level)||e.job.herd&&(e.job.camp!=='Hunt'||!s.knowledge.includes('S07'))))invalid()
      }else if(projects[id]?.kind!=='B'||!allowed[id]&&e.zone.kind!=='district')invalid()
-     if(![0,1,2].includes(e.job.upgrade??0))invalid()
+     if(![0,1,2,3,4,5].includes(e.job.upgrade??0))invalid()
      if(id==='B_Field'&&!B.cropAllowed(t.climate[e.hex],e.job.crop??'grain'))invalid()
      if(!Number.isSafeInteger(workers)||workers<0||workers>capacity(e))invalid()
    }
@@ -340,6 +343,6 @@ function validate(w,s,projects){
  }
 }
 return {B,E,S,relocate,plant,core,titles,foundingForage,owner,create,entries,get,name,label,crew,idle,buildings,has,nearest,foundation,init,taken,freeSpots,
-        target,blocked,complete,roomToFound,capacity,move,depart,output,yields,commodity,harvestRate,validate,camp,camps,allowed,supports,active,mode,migrate}
+        target,blocked,complete,roomToFound,capacity,move,depart,output,yields,commodity,harvestRate,validate,camp,camps,allowed,passive,supports,active,mode,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Zones

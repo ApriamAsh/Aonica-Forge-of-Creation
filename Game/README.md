@@ -4,7 +4,7 @@ Open **Aonica Launcher** from Start. Choose **Install game** once, then **Play A
 
 ## First season
 
-1. Found the tribe on Shanixheim or choose another seed. Your five pops start idle with one winter of provisions. Open **Season record** to find three different foods and their zone numbers. In your capital, assign one pop to each of those camps in spring, then choose **Growth → All eligible** to fund winter growth rolls. Check the forecast and assign a logger if you have one. New capitals have level-one camps on every deposit and landmark. Wild forage fills any missing food types on open ground. On later claims, build camps first.
+1. Found the tribe on Shanixheim or choose another seed. Your five pops start idle with one winter of provisions. Open **Season record** to find three different foods and their zone numbers. In your capital, assign one pop to each of those camps in spring, then choose **Growth → All eligible** to fund winter growth rolls. Check the forecast and assign a logger if you have one. All starting villages have only tier-one resources. New capitals have level-one camps on every deposit and landmark. Later claims retain their rolled site quality. Wild forage fills any missing food types on open ground. On later claims, build camps first.
 2. Click a neighboring land hex and choose **Map orders**. Queue **Extend border**. Add Leadership dice to speed it up. Commit the season. Each full six rolled across an order earns one success.
 3. Continue until the border is complete, then **Claim land** and **Found settlement** on that hex. Progress on these three orders carries between seasons. The new settlement takes one pop and provisions from the capital.
 4. Review the right-hand **Supply ledger** before winter. Food is shared across the nation. Each settlement still needs local fuel and liquid supply. A shortage costs a pop.
@@ -14,7 +14,7 @@ Every committed season opens a report with completed orders, other events and ch
 
 Drag to pan and scroll to zoom. Question marks can be scouted. Click the capital button to return. Rivals claim land over time. Orders can be undone until commitment. A feast grants an extra Development die next season.
 
-When loading a campaign from 0.4.5, the old food stock becomes tier-one grain. Old gatherers return home, tools return to stock, and resource spots need camps. Review unfinished orders, staffing and field placement before your next turn. Old work allocations and projects that no longer have a legal site may need requeuing.
+Start a fresh campaign for this update.
 
 The desktop game resumes the latest autosave. **Save** and **Load** use a separate manual slot. Starting a new campaign replaces the autosave. The launcher supplies AONICA_SAVES. The default location is %LOCALAPPDATA%/Aonica/ForgeOfCreation/saves. Saves store generator version, seed, settings and campaign state. Keep a backup before changing versions.
 
@@ -61,7 +61,7 @@ Every patron has three distinct gifts. Choose **Gods & spirits** and then **All 
 | Miracle | II · 8 growth | 2 Aenima | Within blessing range through III, any settlement from IV. Once per season |
 | Divine power | V · godhood | 10 successes and 5 favor | One town or the whole nation, once per calendar year |
 
-**Aenima** is a shared spiritual reserve. Earn one per worship rite, one per voluntary offering, and one per staffed shrine or two per staffed temple each season. Miracles reserve two Aenima when queued and spend it when invoked. Undo releases the reservation. They use no dice or favor.
+**Aenima** is a shared spiritual reserve. Earn one per worship rite, one per voluntary offering, and one per staffed T1 shrine or two per staffed T1 temple each season. Upgrading these buildings increases the tier of both mana and Aenima. Miracles reserve two Aenima when queued and spend it when invoked. Undo releases the reservation. They use no dice or favor.
 
 For divine powers, use Culture dice, Leadership dice or both. **Queue** reserves favor. **Undo** releases this season’s dice. Projects with progress hold their favor until completion or **Cancel project**. You can resume in a later season. Completing a power spends its favor and starts its cooldown. A new stage takes effect next season.
 
@@ -112,14 +112,28 @@ The current military system uses land routes. Oceans, lakes, glaciers and mounta
 Click any hex for a survey, including physical features, deposits, the local liquid mix, workplaces, staffing and orders. On your own land the overview also shows military companies and town stores. Known rival hexes show defenders and occupation. Use **Map orders** to open the local orders window or **Manage zones** to reopen the cell. Each hex starts with twelve zones. Each newly founded village gets a stone deposit with a ready stone pit and at least two completely empty districts alongside its starter buildings. Crowded villages gain extra zones to preserve existing sites. Huts and other civic buildings require districts. Each deposit or landmark has one gathering spot and two slots for compatible resource buildings. A district built on open land creates three building slots. Buildings and gathering spots share the same limit. Use the hex selector to move between claims.
 
 - **Gather.** A bare spot cannot be staffed or equipped. Select it to see which camp fits. A camp costs one construction success and no materials. Use dice, or put a pop in a Hut and use the success it provides. Staff up to two pops once the camp opens. Named harvests and their tier values appear under **Resources**.
-- **Improve.** Upgrade the camp through level three to raise its yields and resource tier. Paid projects keep the original materials reserved until completion or cancellation. Use **Camp tools** to fit implements even when the crew is away.
+- **Improve.** Upgrade the camp through level six to raise its yields and resource tier. Paid projects keep the original materials reserved until completion or cancellation. Use **Camp tools** to fit implements even when the crew is away.
 - **Animals.** A Hunting lodge provides meat, eggs, milk, hides and wild trophies. Research **Animal Husbandry** to switch the lodge to domestication. A level-one crew member raises output from 10 to 12 meat, 1 to 4 eggs, 1 to 5 milk and 2 to 4 hides before tier multipliers. Only hunting yields wild trophies, used to craft a Trophy mantle.
 - **Build.** Choose **Build here** at an open slot, or establish a district first. Pick a structure in the technology tree and check its destination. Orders with the same project type share a single active location per town. Progress stays with that location. New buildings open next season. Use **Transfer** to staff production buildings. Passive buildings show their staffing bonus. Districts can process existing harvests and supply labour. Raw extraction requires its own compatible site. Fields need a farmstead, orchard or foraging camp in their zone. Staff both the camp and the field.
 - **Expand.** The nearest town supplies pops for a new claim and receives production. Finish local construction and leave four slots available for a new town. Founding keeps existing structures and camp levels. Visiting pops return to their town and the new residents staff their own workplaces.
 
+### Passive production
+
+Build a camp, select one of the other two slots in that zone, then choose the matching building. Both the camp and the building can be empty of workers. Assign one pop to the building to double its production. The camp can independently employ its own crew. Damage or missing water stops production.
+
+| Building | Discovery | Place beside | T1 per season without a pop | T1 with one pop |
+| --- | --- | --- | --- | --- |
+| Animal Traps | Organized Hunting | Hunting lodge | 3 meat, 1 hide | 6 meat, 2 hides |
+| Fish Traps | Dedicated Fishing | Fishing camp | 4 fish | 8 fish |
+| Mana Tap | Spirit Shrines | Rift observatory or crystal dig | 1 mana | 2 mana |
+
+Choose a Mana Tap's nature in its workplace. Traps never produce wild trophies. A staffed lodge in hunting mode provides them. Each building uses the camp's tier, so a T3 Fish Traps building supplies 12 nutrition unattended or 24 with a pop.
+
 ## Nutrition and winter growth
 
-Open **Resources** for the six quality tiers of food, materials and named goods. A tier-six unit contributes six usable points. Spending one point leaves the other five in that tier. Quality and camp upgrades set the harvest tier. Local liquid capacities and mana remain separate.
+Open **Resources** to see T1 through T6 for food, materials, named harvests, mana, Aenima and liquid supply. A tier-six unit contributes six usable points. Spending one point leaves the other five at that tier. Stores spend lower tiers first. Liquid supply stays on its hex and renews each season.
+
+Camp quality and upgrades determine the tier of harvested goods, animal products, field crops and apiary honey. Rope, leather and spear batches inherit the lowest tier used in each recipe. Upgrade liquid and mana works through T6 in the zone window. Blood traits, worship and offerings supply T1. Tools and combat gear still equip individually.
 
 In **Pops**, set a growth ration limit or choose **All eligible**. The policy persists and starts off. Winter meals cost 20 nutrition per civilian across the nation. Each growth ration replaces one such meal with 60 nutrition, taking 20 each from three distinct foods. Grain, fruit, vegetables, nuts, meat, fish, milk, eggs and honey count separately. The game reserves everyone's ordinary meal before allocating extra servings. Forecasts assume current jobs continue and exclude uncertain orders and raids.
 

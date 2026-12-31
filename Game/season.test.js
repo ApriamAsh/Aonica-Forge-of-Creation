@@ -29,7 +29,7 @@ const {pathToFileURL}=require('node:url')
    await click('#leaveTree')
    await page.evaluate(()=>{
      Object.assign(s.spirits.Fire,{stage:1,growth:8})
-     s.aenima=2
+     Stores.essence(s,'Aenima',2)
      render()
    })
    await click('#nav-faith')

@@ -126,7 +126,7 @@ const full=R.start({},'Full',{era:8}).state
 function outfitted(){
  const s=structuredClone(full),t=s.towns[0]
  farm(s);t.mount=1;t.food=500;place(s,'B_Field',1);place(s,'B_Shrine',1);place(s,'B_Mana_Vessel')
- s.bound=K.natures.slice();for(const n of K.natures)s.mana[n]=20
+ s.bound=K.natures.slice();for(const n of K.natures)Z.S.essence(s,n,20-s.mana[n])
  return s
 }
 for(const p of K.list){

@@ -10,7 +10,7 @@ const Liquids=(()=>{
    B_Fuel_Distillery:{oil:2},B_Resin_Workshop:{sap:1},B_Etching_Works:{acid:1,water:1}
  }
  const produces=p=>p?.kind==='B'&&Object.hasOwn(names,p.stat)
- const amount=(p,job)=>p.n+(job?.upgrade||0)
+ const amount=(p,job)=>p.n*(1+(job?.upgrade||0))
  const fmt=values=>Object.entries(values).filter(([,n])=>n).map(([k,n])=>n+' '+k).join(' + ')||'none'
  function cost(p,job){
    if(!p||p.kind!=='B')return {}
@@ -27,22 +27,28 @@ const Liquids=(()=>{
    for(const kind of Object.keys(names)){
      const base=c.liquids[kind]||0,rate=rates[kind]||0
      const bonus=kind==='water'?Number(s.irrigation)+(home?(t.spring||0)+t.rainfall.reduce((v,r)=>v+(r.until>s.turn?r.n:0),0):0):0
-     lines[kind]={kind,base,rate,bonus,staffed:0,converted:0,conversion:0,pops:round(people*rate),companies:round(companies*rate),buildings:0,level:base+bonus}
+     const bins=Z.S.zero()
+     bins[0]=base+bonus
+     lines[kind]={kind,base,rate,bonus,bins,staffed:0,converted:0,conversion:0,pops:round(people*rate),companies:round(companies*rate),buildings:0,level:base+bonus}
    }
    for(const e of local){
      if(e.at===t.damage||!e.job)continue
      const p=projects[e.job.id]
      if(e.job.id==='gather'&&e.zone.source){
-       const l=lines[e.zone.source]
-       l.level+=e.job.level-1;l.bonus+=e.job.level-1
+       const l=lines[e.zone.source],grade=Z.S.siteGrade(e)
+       // Promote one natural supply point at this site without counting it twice.
+       if(grade>1&&l.bins[0]>0){
+         l.bins[0]--;l.bins[grade-1]+=grade
+         l.level+=grade-1;l.bonus+=grade-1
+       }
      }
      if(!p)continue
      const needs=cost(p,e.job)
      if(produces(p)){
        if(!e.job.workers)continue
-       const n=amount(p,e.job)
-       if(recipes[p.id])converters.push({at:e.at,needs,type:p.stat,n})
-       else{lines[p.stat].level+=n;lines[p.stat].staffed+=n}
+       const n=amount(p,e.job),i=e.job.upgrade||0
+       if(recipes[p.id])converters.push({at:e.at,needs,type:p.stat,n,i})
+       else{lines[p.stat].bins[i]+=n;lines[p.stat].level+=n;lines[p.stat].staffed+=n}
      }else if(Object.keys(needs).length)pending.push({at:e.at,needs})
    }
    // Explicit converters consume only available primary capacity after living needs.
@@ -56,6 +62,7 @@ const Liquids=(()=>{
       for(const [k,n] of Object.entries(r.needs)){
         free[k]=round(free[k]-n);lines[k].conversion+=n
       }
+      lines[r.type].bins[r.i]+=r.n
       lines[r.type].converted+=r.n
       running.add(r.at)
    }

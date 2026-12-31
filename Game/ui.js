@@ -180,7 +180,7 @@ function render(){
    const supply=Zones.owner(s,id)
    const level=supply?Knowledge.liquids(s,supply,id):null
    html+='<div class="waterline'+(level?.short?' risk':'')+'">'+(level?'Liquids · '+level.rows.map(l=>Knowledge.L.names[l.kind]+' '+l.demand+'/'+l.level).join(' · '):'Natural liquids · '+Knowledge.L.fmt(c.liquids))+'</div>'
-   html+='<details><summary>'+c.sites.length+' sites · '+(c.feature||'No feature')+(c.river?' · River':'')+'</summary>'+c.sites.map(x=>s.owned.includes(id)||s.prospects.includes(id+'/'+x.slot)?x.type+' · quality '+x.quality+' × '+x.amount:x.category+' · unexamined').join('<br>')+'</details>'
+   html+='<details><summary>'+c.sites.length+' sites · '+(c.feature||'No feature')+(c.river?' · River':'')+'</summary>'+c.sites.map(x=>s.owned.includes(id)||s.prospects.includes(id+'/'+x.slot)?x.type+' · T'+Stores.tier(x.quality)+' · quality '+x.quality+' × '+x.amount:x.category+' · unexamined').join('<br>')+'</details>'
  }else if(!frontier.has(id))html+='<p>Scout a ? next to known land first.</p>'
  const steward=Zones.owner(s,id)
  if(steward){

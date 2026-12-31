@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.4.11",
-    "buildId": "game-v0.4.11+2d195f1092244193bd52c6d2e1ef0f7b",
-    "notes": "Every map cell starts with 12 zones. Each zone still holds three buildings or gathering spots. Start a new world for this patch.",
-    "size": 18531598,
-    "digest": "sha256:e61971818dead14b2d0e4dee8ce18de927d50cc06f7a9c9aca650876de192a09"
+    "version": "0.4.12",
+    "buildId": "game-v0.4.12+e7ebfb332fc24a588c9abc0510058591",
+    "notes": "Animal Traps, Fish Traps and Mana Taps produce without workers. Staff them to double output. Resources have six tiers. All starting villages begin at tier one. Start a new world.",
+    "size": 18533693,
+    "digest": "sha256:299d03ac0db0face8e61ff3ca83ff0ed55973bff70e9890a5ea7e7e8cf627ed7"
   },
   "launcher": {
     "version": "0.1.2",

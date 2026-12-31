@@ -49,7 +49,12 @@ const Equipment=(()=>{
  }
  const newStock=()=>Object.fromEntries(catalog.filter(x=>x!=='spear').map(x=>[x,0]))
  const count=(t,id)=>id==='spear'?t.spear:t.items[id]
- function change(t,id,n){if(id==='spear')t.spear+=n;else t.items[id]+=n}
+ function change(t,id,n){
+   if(id!=='spear'){t.items[id]+=n;return}
+   const S=typeof module==='undefined'?Stores:require('./stores')
+   if(n<0)S.take(t,id,-n)
+   else S.add(t,id,n)
+ }
  function kits(holder,i){return holder.kits?.[i]||[]}
  function put(holder,i,ids){
     if(ids.length)(holder.kits??={})[i]=ids

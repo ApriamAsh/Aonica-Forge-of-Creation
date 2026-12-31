@@ -227,7 +227,7 @@ const Realm=(()=>{
          const p=K.projects[e.job.id]
          const issue=t.damage===e.at?'Damaged':dry.has(e.at)?'Dry':p&&!Z.active(e,p)?'Needs a staffed camp':''
          const status=issue||(e.job.workers?'Staffed':p&&K.staffing(p)==='passive'?'Passive':'Vacant')
-         const extra=e.job.id==='bare'?' · Build '+Z.camps[Z.camp(w,e)]:gather?' · Level '+e.job.level:p?.id==='B_Field'?' · '+Blood.crops[e.job.crop||'grain'].name:''
+         const extra=p&&Z.passive[p.id]?' · '+K.passiveText(p,Stores.siteGrade(e)):e.job.id==='bare'?' · Build '+Z.camps[Z.camp(w,e)]:gather?' · Level '+e.job.level+' · T'+Stores.siteGrade(e):p?.id==='B_Field'?' · '+Blood.crops[e.job.crop||'grain'].name:''
          if(e.job.id==='bare'){item(esc(Z.name(w,e))+extra,'Bare site · no production',locate(e.hex)+zones(e.hex,e.z),e.hex);continue}
          item(esc(Z.label(w,e,K.projects))+extra,status+' · '+e.job.workers+' / '+Math.min(t.pop,Z.capacity(e))+' pops · Slot '+(e.i+1),locate(e.hex)+zones(e.hex,e.z),e.hex,!!issue)
        }
@@ -241,8 +241,8 @@ const Realm=(()=>{
    tools(link('view','pops','Growth')+link('view','works','Production')+link('view','faith','Mana')+project('O',home()?.id,'Craft')+link('view','items','Items'))
    group('Tribal reserves · after queued orders')
    const {mana,aenima}=K.energy(s),pool=P.aenima(s)
-   item('Aenima　<b>'+pool.stock+'</b>',pool.held+' held · +'+aenima+' per season from holy sites · +1 per worship rite or voluntary offering',link('view','faith','Miracles'))
-   for(const [n,m] of Object.entries(mana))item(n+' mana　<b>'+m.stock+' / '+m.cap+'</b>',m.held+' held · +'+m.rate+' per season · '+m.blood+' from Blood · '+m.spirit+' from spirits · '+(m.rate-m.blood-m.spirit)+' from works & discoveries')
+   item('Aenima　<b>'+pool.stock+'</b>',Ledger.bins(s.essence.Aenima)+pool.held+' held · +'+aenima+' per season from holy sites · +1 per worship rite or voluntary offering',link('view','faith','Miracles'))
+   for(const [n,m] of Object.entries(mana))item(n+' mana　<b>'+m.stock+' / '+m.cap+'</b>',Ledger.bins(s.essence[n])+m.held+' held · +'+m.rate+' per season · '+m.blood+' from Blood · '+m.spirit+' from spirits · '+(m.rate-m.blood-m.spirit)+' from works & discoveries')
    group('Food · nutrition held')
    for(const [key,name] of Object.entries(Stores.food).sort(([a],[b])=>sum(ts,t=>Stores.total(t,b))-sum(ts,t=>Stores.total(t,a)))){
      const n=t=>Stores.total(t,key)
@@ -260,7 +260,7 @@ const Realm=(()=>{
    }
    group('Liquid supply · used / available')
    for(const c of cells.sort((a,b)=>Number(b.short)-Number(a.short))){
-     item(place(c.hex),c.rows.map(l=>K.L.names[l.kind]+' '+l.demand+'/'+l.level).join(' · '),locate(c.hex)+zones(c.hex),c.hex,c.short)
+     item(place(c.hex),c.rows.map(l=>K.L.names[l.kind]+' '+l.demand+'/'+l.level+Ledger.bins(l.bins)).join(''),locate(c.hex)+zones(c.hex),c.hex,c.short)
    }
    const goods=[...new Set(ts.flatMap(t=>Object.keys(t.harvest)))].sort()
    group('Harvest stores')

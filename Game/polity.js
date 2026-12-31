@@ -2,6 +2,7 @@
 // Stable founding IDs 0–31 follow the Spirits roster. Additional patrons are appended
 // in pairs for each of the same eight natures to preserve existing worlds.
 const Polity=(()=>{
+ const S=typeof module==='undefined'?Stores:require('./stores')
  const D=typeof module==='undefined'?Divinity:require('./divinity')
  const additions=["Eyla Rainweaver","Gann of the Tides","Ysra Deepstone","Toll of the Cairns","Mela Sunroot","Boro Mossback","Vara Ashbloom","Torren Emberwright","Ena Dawnwing","Osric of the Beacon","Sev of the Moths","Iri Duskweaver","Neris Spellglass","Fenn Runefinger","Rath of the Hush","Vale the Unbinder"]
  const titles=["Mother of the Delta","Keeper of the Last Crossing","Queen of Hidden Springs","Admiral of the Drowned","Lord of the Deep Veins","Mother of Citadels","Warden of the Long Road","Sovereign of the Black Soil","Lady of a Thousand Orchards","Father of the Horned Hosts","Mercy of the Living","Keeper of the Underforest","Master of the First Forge","Queen of Blades","Builder of the Sun Palace","Sovereign of Noon","Eye of the Horizon","Keeper of the Sun Archive","Witness of Treaties","Judge of the Golden Court","Sovereign of Secrets","Guardian of the Quiet Dead","Lord of the Long Night","Mistress of Echoes","Weaver of the Eight Currents","Maker of Doors","Mistress of Living Script","Navigator of Heaven","Breaker of Chains","Judge of False Shapes","Warden of the Sealed Gate","Keeper of Silence","Lady of the Monsoon","Judge of the Tidal Gates","Regent of the Mountain Halls","Keeper of the First Wall","Matron of the Thousand Seeds","Steward of the Green Roads","Dame of the Burning Fields","Lord of the Lava Forges","Herald of the Unsetting Sun","Guardian of the Daystar","Prince of the Starless Court","Keeper of Lost Names","Queen of the Glass Sea","Architect of Dreams","Sentinel of the Silent March","Breaker of False Oaths"]
@@ -180,12 +181,12 @@ const Polity=(()=>{
  function complete(s,n,verb,repeats=1){
    const a=s.spirits[n]
    if(verb==='worship'){
-     s.aenima+=repeats
+     S.essence(s,'Aenima',repeats)
      a.favor=Math.min(20,a.favor+repeats)
      if(a.lastPrayer!==s.turn)a.growth=Math.min(80,a.growth+1)
      a.lastPrayer=s.turn
      if(a.ask?.accepted&&a.ask.prayers)a.ask.paid=Math.min(a.ask.amount,a.ask.paid+repeats)
-   }else if(verb==='miracle')s.aenima-=miracleCost
+   }else if(verb==='miracle')S.essence(s,'Aenima',-miracleCost)
    else{a.favor-=rites[verb][2];if(!power(verb)){a.stage++;a.advanced=s.turn}}
  }
  function gift(s,K,n,t,pledge=false){
@@ -203,7 +204,7 @@ const Polity=(()=>{
    if(!g.ok)return false
    g.stock[g.item]-=g.amount;K.Z.S.sync(t)
    if(pledge)a.ask.paid=g.amount
-   else{s.aenima++;a.lastGift=s.turn;a.idle=0;a.growth=Math.min(80,a.growth+2)}
+   else{S.essence(s,'Aenima',1);a.lastGift=s.turn;a.idle=0;a.growth=Math.min(80,a.growth+2)}
    return true
  }
  function endSeason(s,K){

@@ -106,7 +106,7 @@ const Divinity=(()=>{
        const dry=K.liquidReport(s,t).dry
        t.food+=e.field*count(K.Z.buildings(t),x=>x.job.id==='B_Field'&&x.job.workers&&x.at!==t.damage&&!dry.has(x.at))
      }
-     if(e.mount)t.mount=Math.min(4,t.mount+e.mount)
+     if(e.mount&&t.mount<4)t.mount=Math.min(4,t.mount+e.mount)
      for(const k of ['food','wood','rope','stone','fibre','spear'])if(e[k])t[k]=Math.max(0,t[k]+e[k])
      for(const k of ['study','craft'])if(e[k])s.inspiration[k]+=e[k]
      K.Z.S.sync(t)

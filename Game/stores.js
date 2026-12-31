@@ -14,6 +14,28 @@ const Stores=(()=>{
  const pantry=t=>Object.fromEntries(types.map(k=>[k,total(t,k)]))
  const people=s=>sum(s.towns.map(t=>t.pop))
  const tier=(q,level=1)=>Math.min(6,level+[30,55,75,90,98].filter(n=>q>n).length)
+ // A camp raises the site's base tier. Attachments share the same source.
+ function siteGrade(e){
+   const camp=e.job?.camp?e.job:e.zone.slots[0]
+   return Math.min(6,(e.zone.tier||1)+(camp?.level||1)-1)
+ }
+ // Mana and Aenima are tribal reserves. As in town stores, bins contain usable
+ // points. Spending a fraction of a higher-tier unit keeps the remainder there.
+ function essence(s,key,points,grade=1){
+   const pool=key==='Aenima'?s:s.mana
+   const name=key==='Aenima'?'aenima':key
+   const bins=s.essence[key]
+   if(!valid(pool[name]+points)||!Number.isInteger(grade)||grade<1||grade>6)throw Error('Invalid reserve')
+   if(points<0)draw(s.essence,key,-points)
+   else bins[grade-1]+=points
+   pool[name]+=points
+ }
+ function validateEssence(s,natures){
+   for(const n of [...natures,'Aenima']){
+     const bins=s.essence[n]
+     if(!Array.isArray(bins)||bins.length!==6||!bins.every(valid)||sum(bins)!==(n==='Aenima'?s.aenima:s.mana[n]))throw Error('Invalid reserve tiers')
+   }
+ }
  function family(site){
    if(!site)return 'vegetables'
    if(site.category==='Animals')return 'meat'
@@ -96,7 +118,7 @@ const Stores=(()=>{
  function batches(w,s,t,K,e,workers=e.job.workers){
    const Z=K.Z,j=e.job,pair=Z.output(w,s,t,e)
    if(!pair||!workers)return []
-   const site=w.cells[e.hex].sites[e.z],grade=site?tier(site.quality,j.level):j.level
+   const site=w.cells[e.hex].sites[e.z],grade=siteGrade(e)
    const rows=[],put=(k,n)=>{if(n)rows.push({k,n,grade})}
    const [kind,rate]=pair
    const key=kind==='food'?foodAt(w.cells[e.hex],e.z,j.camp):kind
@@ -111,8 +133,8 @@ const Stores=(()=>{
    if(site)put(raw(Z.commodity(site)),Z.harvestRate(site,j.level)*workers)
    return rows
  }
- // Every ordinary raw yield has a staffed source. Processing buildings can
- // increase an existing stream but cannot create one in an empty district.
+ // Traps can produce without workers. Other processing buildings need a
+ // staffed source and inherit the grade of the material they process.
  function produce(w,s,t,K){
    const Z=K.Z,b=K.stats(s,t),dry=K.liquidReport(s,t).dry,rows=[]
    for(const e of Z.crew(t)){
@@ -121,22 +143,34 @@ const Stores=(()=>{
    const first=rows.find(x=>isFood(x.k))
    function bonus(k,n){
      const source=rows.find(r=>r.k===k)
-     if(source&&n>0)rows.push({k,n,grade:1})
+     if(source&&n>0)rows.push({k,n,grade:source.grade})
    }
    let basics=(b.food||0)+(b.trade||0),fields=b.crop||0
+   const boosts={wood:b.wood||0,stone:b.stone||0,fibre:b.fibre||0}
+   let mounts=t.mount
    for(const e of Z.buildings(t)){
-     if(!e.job.workers||t.damage===e.at||dry.has(e.at))continue
      const p=K.projects[e.job.id]
-     if(!Z.active(e,p))continue
-     const n=K.buildingRate(t,p,e.job)
+     if((!e.job.workers&&!Z.passive[p.id])||t.damage===e.at||dry.has(e.at)||!Z.active(e,p))continue
+     const n=K.buildingRate(t,p,e.job),grade=siteGrade(e)
      if(p.id==='B_Field'){
-       rows.push({k:Z.B.crops[e.job.crop??'grain'].family||'grain',n,grade:1})
+       rows.push({k:Z.B.crops[e.job.crop??'grain'].family||'grain',n,grade})
        fields-=n
-     }else if(p.stat==='food'&&p.id!=='B_Storehouse'){
-       const k={B_Pasture:'milk',B_Fish_Traps:'fish',B_Drying_Racks:'meat',B_Smoking_Racks:'meat',B_Apiary:'honey'}[p.id]
+     }else if(p.id==='B_Pen'){
+       const count=Math.min(n,Math.max(0,4-Math.floor(mounts/grade)))
+       if(count)rows.push({k:'mount',n:count,grade})
+       mounts+=count*grade
+     }else if(Z.allowed[p.id]&&Object.hasOwn(boosts,p.stat)){
+       const k=p.id==='B_Deep_Shaft'&&e.zone.slots[0].camp==='Mine'?'metal':p.stat
+       rows.push({k,n,grade})
+       boosts[p.stat]-=n
+     }else if(p.stat==='food'){
+       const k=Z.passive[p.id]||({B_Pasture:'milk',B_Apiary:'honey'})[p.id]
        if(k){
-         if(k==='honey')rows.push({k,n,grade:1})
-         else bonus(k,n)
+         rows.push({k,n,grade})
+         if(p.id==='B_Animal_Traps')rows.push({k:'hides',n:e.job.workers?2:1,grade})
+         basics-=n
+       }else if(['B_Drying_Racks','B_Smoking_Racks'].includes(p.id)){
+         bonus('meat',n)
          basics-=n
        }
      }
@@ -145,8 +179,9 @@ const Stores=(()=>{
    const crop=rows.find(r=>['grain','fruit','vegetables','nuts'].includes(r.k))
    if(crop)bonus(crop.k,fields)
    if(t.garden)rows.push({k:'vegetables',n:t.garden,grade:1})
-   for(const k of ['wood','stone','fibre'])bonus(k,b[k])
-   if(b.rope&&rows.some(r=>r.k==='fibre'))rows.push({k:'rope',n:b.rope,grade:1})
+   for(const [k,n] of Object.entries(boosts))bonus(k,n)
+   const fibre=rows.find(r=>r.k==='fibre')
+   if(b.rope&&fibre)rows.push({k:'rope',n:b.rope,grade:fibre.grade})
    return rows
  }
  function collect(t,rows){
@@ -231,6 +266,6 @@ const Stores=(()=>{
    s.log.push('National growth · '+rolls.length+'d6 ['+rolls.join(' ')+'] · '+sum(rolls)+' total · '+births+' new pops')
    for(const t of towns)if(arrivals[t.id])s.log.push(t.name+' · '+arrivals[t.id]+' new idle pops')
  }
- return {food,types,materials,people,zero,raw,isFood,sum,valid,tier,total,pantry,family,foodAt,add,take,give,draw,sync,validate,batches,produce,collect,yields,diet,plan,setLimit,meals,grow}
+ return {food,types,materials,people,zero,raw,isFood,sum,valid,tier,siteGrade,essence,validateEssence,total,pantry,family,foodAt,add,take,give,draw,sync,validate,batches,produce,collect,yields,diet,plan,setLimit,meals,grow}
 })()
 if(typeof module!=='undefined')module.exports=Stores
