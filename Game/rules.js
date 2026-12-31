@@ -58,6 +58,9 @@ function start(settings,name='Janas',options={}){
  towns:[town(id,name,5)],owned:[id],border:[],rivals:others.map((id,i)=>({name:['Veyr','Orun'][i],lands:[id],progress:0})),
  progress:{},orders:[],support:false,irrigation:false,log:['Your starting camps are ready. Assign pops in Zones. New claims need camps before gathering.'],end:''}
  K.initialize(state,options)
+ state.foundingForage=true
+ const foods=Z.foundingForage(world,id)
+ state.log.push('For winter growth, staff these camps from spring: '+foods+'. Choose Growth → All eligible.')
  Z.init(world,state)
  // Only the founding hex starts equipped. Claims and loaded games keep their own sites.
  const capital=state.towns[0]
@@ -326,6 +329,8 @@ function resume(state){
       !t.pop)
      throw Error('Invalid settlement')
  }
+ // The atlas is rebuilt from the seed. Only new campaigns have founding forage.
+ if(state.foundingForage===true)Z.foundingForage(world,state.owned[0])
  if((state.schema??1)<3&&state.towns.some(t=>!t.land)){
    Z.init(world,state)
  }

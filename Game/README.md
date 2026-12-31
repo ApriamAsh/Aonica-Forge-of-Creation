@@ -4,7 +4,7 @@ Open **Aonica Launcher** from Start. Choose **Install game** once, then **Play A
 
 ## First season
 
-1. Found the tribe on Shanixheim or choose another seed. Your five idle pops have one winter of provisions. Your capital starts with a level-one camp on every deposit and landmark. Choose **Staff a food camp** on the right and press **+**. Assign another pop to a logging camp if you have one. On new claims, build camps first.
+1. Found the tribe on Shanixheim or choose another seed. Your five pops start idle with one winter of provisions. Open **Season record** to find three different foods and their zone numbers. In your capital, assign one pop to each of those camps in spring, then choose **Growth → All eligible** to fund winter growth rolls. Check the forecast and assign a logger if you have one. New capitals have level-one camps on every deposit and landmark. Wild forage fills any missing food types on open ground. On later claims, build camps first.
 2. Click a neighboring land hex and choose **Map orders**. Queue **Extend border**. Add Leadership dice to speed it up. Commit the season. Each full six rolled across an order earns one success.
 3. Continue until the border is complete, then **Claim land** and **Found settlement** on that hex. Progress on these three orders carries between seasons. The new settlement takes one pop and provisions from the capital.
 4. Review the right-hand **Supply ledger** before winter. Food is shared across the nation. Each settlement still needs local fuel and liquid supply. A shortage costs a pop.

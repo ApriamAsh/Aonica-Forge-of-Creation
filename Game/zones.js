@@ -36,6 +36,27 @@ const categories={
  Minerals:['stone',5],Stones:['stone',6],'Crystals/Gems':['study',2],
  'Herbs/Mushrooms':['fibre',5],Volatiles:['craft',2],Anomaly:['mana',2]
 }
+// Seed the missing primary foods only. Hunting byproducts alone may never
+// yield a full winter serving with the founding technology and workforce.
+function foundingForage(w,hex){
+ const cell=w.cells[hex],sources=new Map()
+ for(const [z,zone] of cell.zones.entries()){
+   if(zone.kind==='empty'||natural(w,{hex,z})[0]!=='food')continue
+   const food=S.foodAt(cell,z,camp(w,{hex,z}))
+   if(!sources.has(food))sources.set(food,z)
+ }
+ // At most six generated deposits and one feature. Fill from the far end
+ // so all original sites stay put and the first open zone remains for housing.
+ for(const [food,name] of [['fruit','Wild fruit grove'],['vegetables','Wild root patch'],['grain','Wild grain meadow']]){
+   if(sources.size>=3)break
+   if(sources.has(food))continue
+   const z=cell.zones.findLastIndex(zone=>zone.kind==='empty')
+   if(z<0)throw Error('Insufficient open land for founding forage')
+   cell.zones[z]={kind:'landmark',name,food}
+   sources.set(food,z)
+ }
+ return [...sources].slice(0,3).map(([food,z])=>S.food[food]+' (zone '+(z+1)+')').join(', ')
+}
 function owner(s,hex){return s.towns.find(t=>t.land[hex])}
 function create(w,t,hex){
  t.climate[hex]=B.climate(w.cells[hex])
@@ -199,6 +220,7 @@ function natural(w,e){
     if(site.type==='Fruit Tree'||site.type==='Arcane Fruit Tree'||site.type==='Edible')return ['food',11]
     return categories[site.category]
  }
+ if(cell.zones[e.z].food)return ['food',10]
  const n=cell.feature
  if(/Oasis|Water|Basin|Snowdrift|Ice Cave/.test(n))return ['fibre',5]
  if(/Oak|Trunk|Pines|Roots|Windbreak/.test(n))return ['wood',8]
@@ -279,7 +301,7 @@ function validate(w,s,projects){
    holds.add(v.at)
  }
 }
-return {B,E,S,plant,core,titles,owner,create,entries,get,name,label,crew,idle,buildings,has,nearest,foundation,init,taken,freeSpots,
+return {B,E,S,plant,core,titles,foundingForage,owner,create,entries,get,name,label,crew,idle,buildings,has,nearest,foundation,init,taken,freeSpots,
         target,blocked,complete,roomToFound,capacity,move,depart,output,yields,commodity,harvestRate,validate,camp,camps,allowed,supports,active,mode,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Zones

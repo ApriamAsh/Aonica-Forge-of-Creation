@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.4.8",
-    "buildId": "game-v0.4.8+f9b496faab994047aaae9ec711470a04",
-    "notes": "Music and sound. Four original pieces follow exploration, winter and war. Select a hex for campfires, birds, wind or water. Discoveries, new claims and battles have their own cues. Open Sound for Next track and separate music, ambience and effects levels.",
-    "size": 18527803,
-    "digest": "sha256:29748f6a93c7178eacbd5eac4d57717483b8fd6530fe8a704ce484c5fe7006fa"
+    "version": "0.4.9",
+    "buildId": "game-v0.4.9+05f9ecb2eb864ad586e73011176cb169",
+    "notes": "New capitals have ready camps for at least three distinct foods. Open Season record for the zone numbers. Assign one pop to each from spring and choose Growth > All eligible. Existing campaigns, ordinary claims and growth costs are unchanged.",
+    "size": 18528427,
+    "digest": "sha256:fdb45035e334e89d3e0bf6a01d7a8f35bfb328477600a475bd1aa66afdfe1967"
   },
   "launcher": {
     "version": "0.1.2",

@@ -23,6 +23,9 @@ const Stores=(()=>{
    if(/Nut/.test(site.type))return 'nuts'
    return 'vegetables'
  }
+ function foodAt(cell,z,camp){
+   return cell.zones[z].food??(camp==='Fish'?'fish':family(cell.sites[z]))
+ }
  function change(t,k,n){
    if(k.startsWith('raw/')){
      const name=k.slice(4)
@@ -96,7 +99,7 @@ const Stores=(()=>{
    const site=w.cells[e.hex].sites[e.z],grade=site?tier(site.quality,j.level):j.level
    const rows=[],put=(k,n)=>{if(n)rows.push({k,n,grade})}
    const [kind,rate]=pair
-   const key=kind==='food'?(j.camp==='Fish'?'fish':family(site)):kind
+   const key=kind==='food'?foodAt(w.cells[e.hex],e.z,j.camp):kind
    if(['food','wood','stone','metal','fibre'].includes(kind))put(key,rate*workers+K.E.boost(w,e,null,pair,kind))
    if(j.camp==='Hunt'){
      const n=workers*j.level
@@ -228,6 +231,6 @@ const Stores=(()=>{
    s.log.push('National growth · '+rolls.length+'d6 ['+rolls.join(' ')+'] · '+sum(rolls)+' total · '+births+' new pops')
    for(const t of towns)if(arrivals[t.id])s.log.push(t.name+' · '+arrivals[t.id]+' new idle pops')
  }
- return {food,types,materials,people,zero,raw,isFood,sum,valid,tier,total,pantry,family,add,take,give,draw,sync,validate,batches,produce,collect,yields,diet,plan,setLimit,meals,grow}
+ return {food,types,materials,people,zero,raw,isFood,sum,valid,tier,total,pantry,family,foodAt,add,take,give,draw,sync,validate,batches,produce,collect,yields,diet,plan,setLimit,meals,grow}
 })()
 if(typeof module!=='undefined')module.exports=Stores
