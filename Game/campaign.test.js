@@ -126,6 +126,12 @@ const path=require('node:path')
    await click('#exitRealm')
    // A separate late-game encounter checks the winning branch and peace terms.
    await page.evaluate(()=>{
+     window.battleHeard=false
+     const play=HTMLMediaElement.prototype.play
+     HTMLMediaElement.prototype.play=function(){
+       if(this.src.endsWith('/clash.wav'))this.addEventListener('playing',()=>window.battleHeard=true,{once:true})
+       return play.call(this)
+     }
      const p=Rules.start({},'Ember',{era:8})
      init(p.world,p.state)
      const h=s.rivals[0].lands[0],path=War.route(w,s.owned[0],x=>x===h)
@@ -145,6 +151,8 @@ const path=require('node:path')
    if(await page.isVisible('#realmPanel'))await click('#exitRealm')
    await click('#end')
    assert.match(await page.innerText('#field'),/Victory · occupied/)
+   await page.waitForFunction(()=>window.battleHeard)
+   assert.equal(await page.innerText('#scoreMood'),'AT WAR')
    await shot('Victory')
    await click('#battleBack')
    for(let i=0;i<5&&await page.evaluate(()=>s.rivals[0].war);i++){

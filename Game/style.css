@@ -214,10 +214,16 @@ dialog::backdrop{background:#0412179c;backdrop-filter:blur(3px)}
 #record{width:min(740px,90vw);max-height:92vh}
 #chronicle{border:0;max-height:60vh;line-height:1.85;font-size:15px;overflow:auto;padding:16px 24px}
 #legend{background:#0c1e22;padding:12px 24px;color:#b9d1c9}
-.soundBody{padding:20px 24px}
-.soundBody input{accent-color:var(--gold);margin-block:14px 22px}
-.soundBody label{font-size:16px}
-#level{float:right;color:var(--gold)}
+#audioPanel{width:min(490px,92vw);max-height:92vh;overflow:auto}
+.soundBody{padding:18px 24px 20px;background:linear-gradient(145deg,#132b30,#0c1c22)}
+.scoreCard{display:flex;align-items:center;justify-content:space-between;gap:12px;background:radial-gradient(ellipse at 85% 140%,#31504c,transparent 70%),#0a1a1f;border:1px solid #425856;border-left:3px solid var(--gold);border-radius:5px;padding:12px 14px;margin-bottom:18px}
+.scoreCard h3{margin-top:3px;font-size:23px}
+.scoreCard button{white-space:nowrap}
+.soundBody input{accent-color:var(--gold);height:22px;cursor:pointer;margin:8px 0 16px;padding:0}
+.soundBody label{display:block;color:#e3e7df;font-size:15px}
+.soundBody output{float:right;color:var(--gold);font-variant-numeric:tabular-nums}
+#soundPlace{display:block;letter-spacing:0;margin:-12px 0 18px}
+.soundBody .row{border-top:1px solid var(--line);padding:14px 0 0}
 #patronNote{grid-column:1/-1;background:#0c1e21;border-left:2px solid #bca066;padding:7px 10px;color:#c5d8d1;font-size:12px}
 #realmPanel .realmHead{padding:15px 24px 13px}
 #realmTitle{font-size:30px}
@@ -329,7 +335,6 @@ dialog::backdrop{background:#0412179c;backdrop-filter:blur(3px)}
 .winterLine,.supplyLinks{display:flex;justify-content:space-between;gap:6px;margin-top:4px}
 .supplyLinks button,#firstCamp{flex:1;padding:6px 4px;margin-top:6px;font-size:13px}
 #firstCamp{width:100%;color:#ffdc96;border-color:#967951}
-#ambientLevel{float:right;color:var(--gold)}
 .tiers{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
 .tiers span{background:#10232b;padding:4px 8px;border:1px solid #365053;border-radius:4px;font-size:12px;color:#93aaa9}
 .tiers span.positive{color:#f2d394;border-color:#8c7855}

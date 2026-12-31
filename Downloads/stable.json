@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.4.7",
-    "buildId": "game-v0.4.7+f3a49503c77b4a8fb3e89ff0571e04fe",
-    "notes": "Ready camps. New tribes start with a level-one camp on every deposit and landmark in the capital. Assign pops immediately. Other claims still require construction. Existing campaigns are unchanged.",
-    "size": 1048914,
-    "digest": "sha256:50e50a90c6ed65d294899032be05a0323ea628e105591c21174182441e43f913"
+    "version": "0.4.8",
+    "buildId": "game-v0.4.8+f9b496faab994047aaae9ec711470a04",
+    "notes": "Music and sound. Four original pieces follow exploration, winter and war. Select a hex for campfires, birds, wind or water. Discoveries, new claims and battles have their own cues. Open Sound for Next track and separate music, ambience and effects levels.",
+    "size": 18527803,
+    "digest": "sha256:29748f6a93c7178eacbd5eac4d57717483b8fd6530fe8a704ce484c5fe7006fa"
   },
   "launcher": {
     "version": "0.1.2",

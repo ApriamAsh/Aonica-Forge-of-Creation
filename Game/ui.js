@@ -14,7 +14,7 @@ function focus(i){
  const c=w.cells[i];id=i;cx=c.q+c.r/2;cy=c.r;zoom=38;render()
 }
 function init(world,state){
- w=world;s=state;Realm.reset();Campaign.clear()
+ w=world;s=state;Realm.reset();Campaign.clear();Sound.resolved(null)
  edges=new Set(w.rivers.map(e=>e.join(',')))
  focus(s.towns[0]?.id??s.owned[0])
 }
@@ -167,6 +167,7 @@ $('ledgerHead').onclick=()=>{
 function render(){
  known=new Set(s.known);frontier=new Set(s.known.flatMap(i=>w.cells[i].neighbors))
  const c=w.cells[id],t=s.towns.find(t=>t.id===id),rival=s.rivals.find(r=>r.lands.includes(id))
+ Sound.scene(s,known.has(id)?c:null,t)
  $('season').textContent=s.end?'Campaign ended':Rules.seasons[s.turn%4]+' · Year '+(1+Math.floor(s.turn/4))
  $('selection').textContent=(known.has(id)?t?.name||c.biome:'Unknown')+' · '+c.q+', '+c.r
  $('history').textContent='Record · '+s.log.length
@@ -267,10 +268,12 @@ $('end').onclick=()=>{
  if(s.end){Realm.openLocal();return}
  const stages=s.bound.map(n=>s.spirits[n].stage)
  const before=s.armies.map(a=>a.id)
+ const discoveries=s.knowledge.length,lands=s.owned.length,towns=s.towns.length
  Rules.settle(w,s);save('auto');Campaign.after(before)
  const divine=s.bound.find((n,i)=>s.spirits[n].stage>stages[i]||['miracle','divine'].some(k=>s.spirits[n][k]===s.turn-1))
  const alert=s.log.find(x=>/lost a pop|entered wrath|raid breached/.test(x))
- if(divine)Sound.play('grace')
+ Sound.resolved(s.reports.some(r=>r.turn===s.turn-1)?'clash':divine?'grace':
+   s.knowledge.length>discoveries?'discovery':s.owned.length>lands||s.towns.length>towns?'standard':null)
  if(divine||alert)$('notice').textContent=alert||Realm.patronName(divine)+' · '+Polity.stages[s.spirits[divine].stage]+' · See season record'
  if(s.end)Realm.openLocal()
 }
