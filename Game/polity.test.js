@@ -31,6 +31,8 @@ f.good=0;f.bad=1;f.mood=0;f.done=P.request(mandate,f)-1
 assert.equal(P.bonus(mandate,'food'),2)
 assert.equal(P.bonus(mandate,'wood'),-2)
 const commerce=R.available(mandate)[4]
+Z.complete(mandate.towns[0],K.projects.Z_Hunt,home+':0:0')
+assert(Z.move(mandate,mandate.towns[0],null,home+':0:0'))
 assert(R.queue(w,mandate,home,'food',[0,0,0,0,1,0]))
 assert.equal(P.mission(mandate,f).count,1)
 R.undo(mandate,0)
@@ -69,7 +71,7 @@ s.owned.push(neighbour);Z.create(w,t,neighbour)
 function build(hex,kind){
  const spot=Z.entries(t,hex).find(e=>e.zone.kind!=='empty'&&!e.job)
  Z.complete(t,K.projects[kind],spot.at)
- assert(Z.move(s,t,Z.crew(t).find(e=>e.job.id==='forage').at,spot.at))
+ assert(Z.move(s,t,null,spot.at))
 }
 build(home,'B_Shrine')
 build(neighbour,'B_Shrine')

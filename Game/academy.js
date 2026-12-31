@@ -61,7 +61,7 @@ const Academy=(()=>{
  }
  function address(p){
    if(p.kind!=='B')return
-   return s.spent[K.key(p,town.id)]?.at||s.orders.find(o=>o.id===town.id&&o.a===p.id)?.at||placement||Zones.freeSpots(s,town).find(e=>e.hex===id)?.at
+   return s.spent[K.key(p,town.id)]?.at||s.orders.find(o=>o.id===town.id&&o.a===p.id)?.at||placement||Zones.freeSpots(s,town).find(e=>e.hex===id&&Zones.supports(e,p))?.at||Zones.target(s,town,p)
  }
  function reason(p){return K.blocked(w,s,town,p,address(p))}
  function status(p){
@@ -115,7 +115,8 @@ const Academy=(()=>{
      return (recipe?'Converts '+K.L.fmt(recipe)+' into ':'Adds ')+p.n+' '+p.stat+' on this hex while staffed by one pop.'
    }
    if(p.stat==='water')return '+'+p.n+' water availability '+(p.kind==='B'?'on this hex while staffed by one pop.':'on the settlement hex for four seasons.')
-   if(p.id==='B_Hut')return 'Houses one pop. Staffing it also gives one build or craft success each season.'
+   if(Zones.allowed[p.id])return 'Requires an adjoining staffed '+Zones.allowed[p.id].map(k=>Zones.camps[k]).join(' or ')+' in the same zone. Adds '+p.n+' '+K.effectNames[p.stat]+'.'
+   if(p.id==='B_Hut')return 'Shelters one pop from triple winter fuel cost. Staffing it also gives one build or craft success each season.'
    if(p.id==='B_Crude_Library')return '+1 research success per five civilian pops.'
    if(p.stat==='mana'&&['B_Shrine','B_Temple'].includes(p.id))return '+'+p.n+' mana each season and +'+(p.id==='B_Shrine'?5:10)+' capacity per bound nature.'
    return '+'+p.n+' '+(desc[p.stat]||K.effectNames[p.stat])+'. '+(p.kind==='X'?(p.stat==='study'||p.stat==='craft'?'Applies next season. ':'')+'A failed cast releases its mana.':'Opens next season.')
@@ -255,8 +256,10 @@ const Academy=(()=>{
    $('councilDice').oninput=preview;preview()
    $('submitOrder').onclick=()=>{
      if(Rules.queue(w,s,town.id,p.id,dice(),address(p),workAmount(info),qty())){
-       const spot=Zones.get(town,s.orders.at(-1).at)
-       $('council').close();focus(spot?.hex??town.id);$('notice').textContent=p.name+' queued'
+       Sound.play(p.goods?'forge':p.kind==='B'?'camp':'scroll')
+       const y=$('nodeList').scrollTop
+       render();draw();$('nodeList').scrollTop=y
+       $('commission').insertAdjacentHTML('afterbegin','<p class="queuedNote" role="status">'+p.name+' queued · Choose another project</p>')
      }else draw()
    }
  }

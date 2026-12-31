@@ -13,7 +13,7 @@ if(!(Test-Path "$pkg/lib/net462/Microsoft.Web.WebView2.Core.dll")){
   dotnet add "$out/restore" package Microsoft.Web.WebView2 --version $version
   if($LASTEXITCODE){throw 'Restore failed'}
 }
-Copy-Item ../Planet/planet.js,../Planet/tables.js,ui.js,work.js,rules.js,discoveries.js,knowledge.js,equipment.js,zones.js,blood.js,liquids.js,territory.js,academy.js,polity.js,realm.js,battle.js,war.js,campaign.js,gifts.js,divinity.js,sound.js,style.css "$stage/Web"
+Copy-Item ../Planet/planet.js,../Planet/tables.js,ui.js,work.js,rules.js,discoveries.js,knowledge.js,equipment.js,stores.js,ledger.js,zones.js,blood.js,liquids.js,territory.js,academy.js,polity.js,realm.js,battle.js,war.js,campaign.js,gifts.js,divinity.js,sound.js,style.css "$stage/Web"
 Copy-Item -Recurse Sounds "$stage/Web/Sounds"
 Copy-Item "$out/build.json" $stage
 (Get-Content index.html -Raw).Replace('DEV_VERSION',"v$($stamp.version)").Replace('DEV_BUILD',$stamp.buildId) | Set-Content "$stage/Web/index.html" -Encoding utf8NoBOM

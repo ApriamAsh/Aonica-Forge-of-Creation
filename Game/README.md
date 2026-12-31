@@ -4,13 +4,15 @@ Open **Aonica Launcher** from Start. Choose **Install game** once, then **Play A
 
 ## First season
 
-1. Choose a seed or keep Shanixheim. Found the tribe. Your capital starts with five pops and one winter of provisions.
+1. Found the tribe on Shanixheim or choose another seed. Your five idle pops have one winter of provisions. Open **Build a food camp** on the right, queue the suggested building, then commit the season. When construction finishes, use **Staff a food camp** and press **+**. You can also start a logging camp on a tree spot.
 2. Click a neighboring land hex and choose **Map orders**. Queue **Extend border**. Add Leadership dice to speed it up. Commit the season. Each full six rolled across an order earns one success.
 3. Continue until the border is complete, then **Claim land** and **Found settlement** on that hex. Progress on these three orders carries between seasons. The new settlement takes one pop and provisions from the capital.
-4. Check each town using its button below the goal. Open **Manage zones** to transfer a pop between workplaces. Supplement production with orders for food or wood. Each winter costs 20 food and normally 2 wood per pop. Check local liquid supply before winter. A shortfall costs a pop.
+4. Review the right-hand **Supply ledger** before winter. Food is shared across the nation. Each settlement still needs local fuel and liquid supply. A shortage costs a pop.
 5. Keep two or more towns occupied and fully supplied at the end of winter ten. Losing the last pop ends the campaign.
 
 Drag to pan and scroll to zoom. Question marks can be scouted. Click the capital button to return. Rivals claim land over time. Orders can be undone until commitment. A feast grants an extra Development die next season.
+
+When loading a campaign from 0.4.5, the old food stock becomes tier-one grain. Old gatherers return home, tools return to stock, and resource spots need camps. Review unfinished orders, staffing and field placement before your next turn. Old work allocations and projects that no longer have a legal site may need requeuing.
 
 The desktop game resumes the latest autosave. **Save** and **Load** use a separate manual slot. Starting a new campaign replaces the autosave. The launcher supplies AONICA_SAVES. The default location is %LOCALAPPDATA%/Aonica/ForgeOfCreation/saves. Saves store generator version, seed, settings and campaign state. Keep a backup before changing versions.
 
@@ -20,10 +22,12 @@ The map fills the game window. Each of the thirteen commands at the top opens a 
 
 Press **F11** to toggle full screen. Press **M** or choose **Map only** to hide the controls. Press **M** again to restore them. The bottom strip shows the selected hex. **Map orders** opens its actions and the campaign objective. **Record** shows the last season’s rolls, gifts, raids and shortages. **Commit season** resolves all queued orders.
 
-Open **Sound** for the effects volume, mute and a preview. The four local effects cover selection, opening a window, rolling dice and divine events. The volume is stored on this device for the current game build.
+Open **Sound** to adjust the effects and campfire levels separately. Mute silences both. Actions use distinct sounds for construction, crafting, staffing, marching, dice and divine events. The campfire pauses while the window is hidden.
+
+**Supply ledger** shows holdings, seasonal gains, queued costs, troop rations and winter needs. Expand the food, named harvest and liquid rows for more detail. Press the ledger title to collapse it. Queuing an action keeps the window open. Choose another project or press **Esc** when done.
 
 - **Settlements**, **Lands**, **Pops** and **Buildings** show homes, outlying claims, civilian work assignments, free slots and gathering sites. A pop working away from town is listed at the actual workplace under its home settlement.
-- **Resources** shows available stocks, forecasts through winter, named harvest goods and local liquid use. National totals do not move goods between towns.
+- **Resources** shows available stocks, forecasts through winter, named harvest goods and local liquid use. Winter meals draw from all towns. Construction, crafting and heating use local stocks.
 - **Soldiers** lists garrisons, field armies, war status, prisoners and the last twelve battle reports. Recruit, form armies and negotiate peace here. **Orders** reviews dice commitments, lets you undo a queued order and locates unfinished projects.
 - **Technology**, **Spells** and **Workshops** open the existing research, casting and crafting screens. Choose a working settlement before you queue an order.
 
@@ -67,14 +71,14 @@ Some gifts use the current settlement, exploration and garrison rules while flee
 
 Open **Orders** to see how many successes each town has left for construction and crafting. Research successes are shared nationally. A staffed Hut adds one local success each season. A staffed Basic Workshop adds two. An empty, damaged or undersupplied workstation contributes no labour. One pop at a Crude Library provides one research success per five residents.
 
-1. Click your capital, choose a zone with a Hut, then **Transfer** a pop from another job. Check the food forecast after moving workers.
+1. Click your capital, choose a zone with a Hut, then use **+** for an idle pop or **Transfer** from another job. Check the food forecast after moving workers.
 2. Choose a building, district, upgrade, repair, recipe or discovery. Set the number of successes to assign. **Work only** clears dice and fills in as many matching successes as the order needs, up to what you have. Add dice to speed up the job, or set assigned successes to zero to use dice alone. Factions modify rolls only.
 3. Divide the pool between projects. In **Orders**, adjust the assigned amounts before committing. A work-only order needs at least one success. Undo the order to release everything. Unused successes expire each season. Completed work stays on the project.
 4. Choose **Workshops → Twist rope**, set quantity to two and use two workshop successes. Ten fibres make two ropes without spending dice. A partial batch keeps its remaining inputs reserved. Cancel it to refund those inputs.
-5. Under **Items → Tools**, craft a Hammer and equip it on the pop staffing the workshop to raise its output to three. Every pop has three distinct tool slots. Transferring a pop moves its kit too. On a shared job, the last listed pop moves first. A tool works only in the matching job. Turn in an item by selecting **Unequip**.
+5. Under **Items → Tools**, craft a Hammer and equip it on the pop staffing the workshop to raise its output to three. Gathering camps have three tool slots shared by the crew. Their tools stay installed between shifts. Other workers can carry three distinct tools. Entering a camp returns a personal kit to town stores. On a shared job, the last listed pop moves first. A tool works only in the matching job. Turn in an item by selecting **Unequip**.
 6. In **Items → Weapons** and **Armor**, assign one extra weapon and one protective set per company. The weapon changes its counter and power. Armor adds health while preserving wounds. Refit a garrison or an army at a friendly settlement before issuing field orders. A disbanded company returns its gear. A fallen or captured company loses it.
 
-An Axe can go to a woodcutter or a company. Each copy can serve only one owner. The spare spears listed in Items are the same ones used for recruits. An order reserves its materials immediately. Hunt for two hides per success or work animal deposits for two hides per pop. Leatherworking lets you tan ten hides into ten leather. Early tools and weapons use the existing material stocks. Later recipes use provisional costs and gear has no expiry yet.
+An Axe can go to a woodcutter or a company. Each copy can serve only one owner. The spare spears listed in Items are the same ones used for recruits. An order reserves its materials immediately. Hunt from a staffed lodge for extra meat, hides and trophies. Leatherworking lets you tan ten hides into ten leather. Early tools and weapons use the existing material stocks. Later recipes use provisional costs and gear has no expiry yet.
 
 ## Armies on the march
 
@@ -101,22 +105,29 @@ The current military system uses land routes. Oceans, lakes, glaciers and mounta
 
 Click any hex for a survey, including physical features, deposits, the local liquid mix, workplaces, staffing and orders. On your own land the overview also shows military companies and town stores. Known rival hexes show defenders and occupation. Use **Map orders** to open the local orders window or **Manage zones** to reopen the cell. Each hex has ten zones. Each deposit or landmark comes with one gathering spot and two building slots. A district built on open land creates three building slots. Buildings and gathering spots share the same limit. Use the hex selector to move between claims.
 
-- **Gather.** Select a deposit or landmark. Use **Transfer** to move a pop from an existing job, or **+** and **−** for idle pops. Each gathering spot supports two pops. Each deposit adds its named resource to **Harvest stores** and gives the displayed economic benefit. Landmarks give their displayed benefit. Stockpile recipes and depletion are outside this prototype.
-- **Improve.** Queue an upgrade at a natural spot and commit the season. Improvements raise output through level three. Continue the same order if you need more successes. The first payment reserves the materials. Cancel to recover them.
-- **Build.** Choose **Build here** at an open slot, or establish a district first. Pick a structure in the technology tree and check its destination. Orders with the same project type share a single active location per town. Progress stays with that location. New buildings open next season. Use **Transfer** to staff production buildings. Passive buildings show their staffing bonus. The starting lodge and timber yard can employ multiple pops. The village well employs one.
-- **Expand.** The nearest town supplies pops for a new claim and receives production. Finish local construction and leave four slots available for a new town. Founding keeps existing structures and gathering levels. Visiting pops return to their town and the new residents staff their own workplaces.
+- **Gather.** A bare spot cannot be staffed or equipped. Select it to see which camp fits. A camp costs one construction success and no materials. Use dice, or put a pop in a Hut and use the success it provides. Staff up to two pops once the camp opens. Named harvests and their tier values appear under **Resources**.
+- **Improve.** Upgrade the camp through level three to raise its yields and resource tier. Paid projects keep the original materials reserved until completion or cancellation. Use **Camp tools** to fit implements even when the crew is away.
+- **Animals.** A Hunting lodge provides meat, eggs, milk, hides and wild trophies. Research **Animal Husbandry** to switch the lodge to domestication. A level-one crew member raises output from 10 to 12 meat, 1 to 4 eggs, 1 to 5 milk and 2 to 4 hides before tier multipliers. Only hunting yields wild trophies, used to craft a Trophy mantle.
+- **Build.** Choose **Build here** at an open slot, or establish a district first. Pick a structure in the technology tree and check its destination. Orders with the same project type share a single active location per town. Progress stays with that location. New buildings open next season. Use **Transfer** to staff production buildings. Passive buildings show their staffing bonus. Districts can process existing harvests and supply labour. Raw extraction requires its own compatible site. Fields need a farmstead, orchard or foraging camp in their zone. Staff both the camp and the field.
+- **Expand.** The nearest town supplies pops for a new claim and receives production. Finish local construction and leave four slots available for a new town. Founding keeps existing structures and camp levels. Visiting pops return to their town and the new residents staff their own workplaces.
 
-For a quick trial on the default map, select your capital, open **Manage zones**, choose **Grain Crops** and transfer a pop from the foragers’ lodge. The seasonal food forecast updates immediately.
+## Nutrition and winter growth
+
+Open **Resources** for the six quality tiers of food, materials and named goods. A tier-six unit contributes six usable points. Spending one point leaves the other five in that tier. Quality and camp upgrades set the harvest tier. Local liquid capacities and mana remain separate.
+
+In **Pops**, set a growth ration limit or choose **All eligible**. The policy persists and starts off. Winter meals cost 20 nutrition per civilian across the nation. Each growth ration replaces one such meal with 60 nutrition, taking 20 each from three distinct foods. Grain, fruit, vegetables, nuts, meat, fish, milk, eggs and honey count separately. The game reserves everyone's ordinary meal before allocating extra servings. Forecasts assume current jobs continue and exclude uncertain orders and raids.
+
+The nation rolls one d6 per funded ration. Every full six in the combined result adds one idle pop. Rolls of 3 and 3 together give one new pop. New residents are distributed in proportion to surviving populations. The last roll is shown in **Pops**. Housing affects winter heating only. A sheltered pop normally uses two wood and an exposed pop uses six before Blood and heating modifiers. New pops begin consuming supplies next season.
 
 ## Blood, fields and liquid supply
 
 One pop represents about 100 people. Your founding Blood sets the traits of your people. The starting site favors their habitat when one is available. The settlement and all its colonies share that Blood. Individual pop histories and mixed populations remain future work.
 
-Every hex has its own renewable supply of **water, lava, arcana, brine, oil, sap and acid**. The meter shows demand divided by available supply. A pop counts once on the hex where it works. Idle pops and garrison companies count at home. Field armies use their own supply rules. No pop must draw water for the natural supply to work. A staffed well adds three water. Upgrade a source or a staffed supply building for more capacity. Different liquids cannot substitute for one another.
+Every hex has its own renewable supply of **water, lava, arcana, brine, oil, sap and acid**. The meter shows demand divided by available supply. A pop counts once on the hex where it works. Idle pops and garrison companies count at home. Field armies use their own supply rules. No pop must draw water for the natural supply to work. A staffed well adds three water. Upgrade a source’s camp or a staffed supply building for more capacity. Different liquids cannot substitute for one another.
 
 - **Priority.** The hex supplies pops, then soldiers, then staffed conversion buildings, then other buildings in zone and slot order. Converters must have all inputs. Converted output can supply local demand but cannot feed another converter in that season. A shortage pauses affected buildings. A shortage affecting civilians in winter costs a pop.
 - **Conversion.** A staffed Desalination Plant uses two brine to provide four water. An Aether Still consumes one water and one lava to provide two arcana. An unstaffed converter consumes nothing.
-- **Fields.** A field takes one building slot. Grain uses two water, millet one, paddy rice three and Starbloom one arcana. Volcanic ground supports Embergrain for one lava and a coast supports Salt reed for one brine. Choose the crop in the field slot and assign a pop to produce food.
+- **Fields.** A field takes one building slot. Vegetables and nuts each use one water and fruit uses two. Grain uses two water, millet one, paddy rice three and Starbloom one arcana. Volcanic ground supports Embergrain for one lava and a coast supports Salt reed for one brine. Choose the crop in the field slot and assign a pop to produce food.
 - **Volcanic start.** Choose **Cinderborn**. On volcanic soil each pop needs a quarter level of lava and no water. A Lava Forge uses two lava. Build and staff a Lava Tap if supplies run short. A staffed forge adds eight construction successes when supplied.
 
 Liquid costs, crop yields, terrain bonuses and starting Blood choices are playtest values. Named deposit harvests accumulate separately from liquid capacity.
@@ -125,7 +136,7 @@ Liquid costs, crop yields, terrain bonuses and starting Blood choices are playte
 
 Open **Technology** and choose a working settlement. Select a discovery to see its parents above and its unlocks and children below. Click any branch to follow it. Search also matches unlock names, so you can look up a soldier or building directly from Research. **Available now** filters by requirements. Check remaining dice before queueing.
 
-- The tribe starts with Fire and two legal discoveries. With Primitive Tools and Agriculture you can build a Field immediately, or research Primitive Excavation and then Canal Irrigation. Every full six rolled on the order adds one success. Research carries across seasons and applies to all towns.
+- The tribe starts with Fire and two legal discoveries. With Primitive Tools and Agriculture you can build a Field beside a suitable camp, or research Primitive Excavation and then Canal Irrigation. Every full six rolled on the order adds one success. Research carries across seasons and applies to all towns.
 - Choose **Buildings** for local structures. Materials and space are reserved as you work. Cancel a project to return its materials. A completed building starts working next season. Dismantle older structures before placing orders to make room. Materials spent on finished buildings are gone.
 - Choose **Soldiers** to recruit a company of 100 from one civilian pop. Leave at least one pop to run the town. Each company needs six food per season and the liquid demand of one pop at its station. Raise riding herds with a Pen. Stationed companies defend against hostile neighbors in autumn. Disbanding takes two seasons.
 - Your founding patron gives five mana of one nature. **Spells** require mana and a successful roll in a single season. Failed casts release the mana. Build and staff a Shrine to restore mana. Research Spirit Shrines and use **Workshops & rites** to bind more natures. Mana Vessels increase storage for stronger spells.
@@ -147,6 +158,7 @@ node Planet/test.js
 node Game/test.js
 node Game/knowledge.test.js
 node Game/zones.test.js
+node Game/stores.test.js
 node Game/liquids.test.js
 node Game/polity.test.js
 node Game/divinity.test.js
@@ -155,4 +167,4 @@ node Game/work.test.js
 ./Game/build.ps1 -Test
 ```
 
-Development builds write to a fresh temporary directory. Use the [release process](../Release/README.md) to create a numbered download. Test mode uses disposable saves and a local transport for the launcher's installation checks. With Playwright installed, run `node Game/ui.test.js <path-to-staged-Web/index.html>` and `node Game/realm.test.js <path-to-staged-Web/index.html>`. Check the military interface with `node Game/campaign.test.js <path-to-staged-Web/index.html>`. Test the production and equipment workflow with `node Game/items.test.js <path-to-staged-Web/index.html>`. For the standalone atlas use `node Planet/review.js` and open Aonica-Atlas.html.
+Development builds write to a fresh temporary directory. Use the [release process](../Release/README.md) to create a numbered download. Test mode uses disposable saves and a local transport for the launcher's installation checks. With Playwright installed, run `node Game/ui.test.js <path-to-staged-Web/index.html>` and `node Game/realm.test.js <path-to-staged-Web/index.html>`. Check the military interface with `node Game/campaign.test.js <path-to-staged-Web/index.html>`. Test the production and equipment workflow with `node Game/items.test.js <path-to-staged-Web/index.html>`. Check the ledger and winter rules with `node Game/growth.test.js <path-to-staged-Web/index.html>`. For the standalone atlas use `node Planet/review.js` and open Aonica-Atlas.html.

@@ -138,9 +138,9 @@ new MutationObserver(()=>{
 }).observe($('notice'),{childList:true})
 window.onresize=paint
 function escapeText(v){return String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
-const effects={food:'10 preserved food per success',hunt:'8 preserved meat and 2 hides per success',wood:'10 wood per success',
+const effects={food:'Preserve 10 units per success from a staffed food camp',hunt:'8 meat, 2 hides and a wild trophy per success at a hunting lodge',wood:'10 wood per success',
  scout:'Reveal terrain and deposits',border:'Then claim this hex',claim:'Then found a settlement here',found:'Move one pop and starter supplies from the capital',
- festival:'Spend 10 food to add a Development die next season',farm:'Add 2 food per pop at the foragers’ lodge',study:'Add 1 local water availability'}
+ festival:'Spend 10 food to add a Development die next season',farm:'Add 2 food per pop at farmsteads',study:'Add 1 local water availability'}
 function allocation(){
  const a=$('action').value,left=Rules.available(s),[label,price,allowed]=Rules.actions[a]
  $('allocation').innerHTML=[...allowed,5].map(i=>'<label>'+Rules.pools[i]+'<input type="number" min="0" max="'+left[i]+'" value="'+(i===5?0:left[i])+'" data-pool="'+i+'"></label>').join('')+Academy.contribution(id,a)
@@ -159,6 +159,10 @@ function preview(){
  const n=dice().reduce((a,b)=>a+b,0)
  const a=$('action').value,mod=n?Polity.bonus(s,a):0,points=Academy.workAmount($('allocation'))
  $('preview').textContent=n+' dice · '+(Math.floor(Math.max(0,n+mod)/6)+points)+' to '+(Math.floor(Math.max(0,6*n+mod)/6)+points)+' successes'+(n?Realm.rollNote(a):'')
+}
+$('ledgerHead').onclick=()=>{
+ const hidden=$('ledgerBody').hidden=!$('ledgerBody').hidden
+ $('ledgerHead').setAttribute('aria-expanded',String(!hidden))
 }
 function render(){
  known=new Set(s.known);frontier=new Set(s.known.flatMap(i=>w.cells[i].neighbors))
@@ -192,7 +196,7 @@ function render(){
    html+='<small>'+t.pop+(t.pop===1?' POP':' POPS')+' · AVAILABLE / WINTER NEED (+SEASON)</small>'
    for(const {key,need,stock,income,balance} of out){
      if(key==='liquids')continue
-     html+='<div class="row"><span class="'+(balance<0?'risk':'')+'">'+key+' '+stock+' / '+need+'</span><span>+'+income+' per season</span></div>'
+     html+='<div class="row"><span class="'+(balance<0?'risk':'')+'">'+(key==='food'?'Nutrition':key)+' '+stock+' / '+need+'</span><span>+'+income+' per season</span></div>'
    }
    html+='<small>Field improvements '+t.farms+'/3</small>'
    for(const issue of out[1].report.cells.filter(c=>c.short)){
@@ -226,7 +230,7 @@ function render(){
    const keep=document.createElement('button');keep.textContent='Continue in sandbox'
    keep.onclick=()=>{s.end='';s.sandbox=true;render();save('auto')};$('goal').append(keep)
  }
- Realm.refresh();Campaign.refresh()
+ Realm.refresh();Campaign.refresh();Ledger.map()
  $('chronicle').innerHTML='<small>SEASON RECORD · EACH FULL SIX COUNTS AS ONE SUCCESS</small><br>'+s.log.map(escapeText).join('<br>')
  paint()
 }

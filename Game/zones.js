@@ -4,8 +4,33 @@
 const Zones=(()=>{
 const B=typeof module==='undefined'?Blood:require('./blood')
 const E=typeof module==='undefined'?Equipment:require('./equipment')
-const core=['forage','B_Well','timber']
-const titles={forage:'Foragers’ lodge',timber:'Timber yard'}
+const S=typeof module==='undefined'?Stores:require('./stores')
+const core=['B_Well']
+const titles={bare:'Bare gathering spot'}
+const camps={Hunt:'Hunting lodge',Farm:'Farmstead',Fish:'Fishing camp',Grove:'Orchard',Timber:'Logging camp',Stone:'Stone pit',Mine:'Ore mine',Fibre:'Gatherers’ camp',Crystal:'Crystal dig',Tap:'Tapping station',Rift:'Rift observatory',Forage:'Foraging camp'}
+function camp(w,e){
+ const site=w.cells[e.hex].sites[e.z],k=natural(w,e)[0]
+ if(site?.category==='Animals')return 'Hunt'
+ if(site?.category==='Water'||site?.type==='Saltwater')return 'Fish'
+ if(site?.category==='Crops'&&k==='food')return 'Farm'
+ if(site?.category==='Trees'&&k==='food')return 'Grove'
+ return {food:'Forage',wood:'Timber',stone:'Stone',metal:'Mine',fibre:'Fibre',study:'Crystal',mana:'Rift',craft:'Tap'}[k]
+}
+function mode(s,t,at,herd){
+ const e=get(t,at)
+ if(herd&&s.orders.some(o=>o.a==='hunt'&&o.id===t.id)&&!crew(t).some(x=>x.job.camp==='Hunt'&&!x.job.herd&&x.at!==at))return false
+ if(s.end||!s.towns.includes(t)||e?.job?.camp!=='Hunt'||!s.knowledge.includes('S07')||typeof herd!=='boolean')return false
+ e.job.herd=herd
+ return true
+}
+const allowed={B_Field:['Farm','Forage','Grove'],B_Forestry_Lodge:['Timber'],B_Quarry:['Stone'],B_Deep_Shaft:['Stone','Mine'],B_Pen:['Hunt'],B_Pasture:['Hunt'],B_Fish_Traps:['Fish'],B_Apiary:['Farm','Grove','Forage']}
+function supports(e,p){
+ const required=allowed[p.id]
+ return !required||required.includes(e.zone.slots[0]?.camp)
+}
+function active(e,p){
+ return !allowed[p.id]||supports(e,p)&&!!e.zone.slots[0].workers
+}
 const categories={
  Animals:['food',10],Crops:['food',12],Trees:['wood',9],Water:['food',8],Liquids:['craft',2],
  Minerals:['stone',5],Stones:['stone',6],'Crystals/Gems':['study',2],
@@ -16,7 +41,7 @@ function create(w,t,hex){
  t.climate[hex]=B.climate(w.cells[hex])
  t.land[hex]=w.cells[hex].zones.map(({kind},i)=>{
    const natural=kind!=='empty'
-   return {kind,source:w.cells[hex].sites[i]?.liquid||null,level:natural?1:0,slots:[natural?{id:'gather',workers:0}:null,null,null]}
+   return {kind,source:w.cells[hex].sites[i]?.liquid||null,slots:[natural?{id:'bare',workers:0}:null,null,null]}
  })
 }
 function entries(t,only){
@@ -36,11 +61,11 @@ function get(t,at){
 function name(w,e){
  return e.zone.kind==='district'?'District '+(e.z+1):w.cells[e.hex].zones[e.z].name
 }
-const label=(w,e,projects)=>e.job.id==='gather'?name(w,e):titles[e.job.id]||projects[e.job.id].name
+const label=(w,e,projects)=>e.job.id==='gather'?camps[e.job.camp]+' · '+name(w,e):titles[e.job.id]||projects[e.job.id].name
 const crew=t=>entries(t).filter(e=>e.job?.workers)
 const idle=t=>t.pop-crew(t).reduce((n,e)=>n+e.job.workers,0)
 const buildings=t=>entries(t).filter(e=>e.job?.id.startsWith('B_'))
-const has=(t,id,staffed=false)=>buildings(t).some(e=>e.job.id===id&&t.damage!==e.at&&(!staffed||e.job.workers))
+const has=(t,id,staffed=false)=>buildings(t).some(e=>e.job.id===id&&t.damage!==e.at&&(!staffed||e.job.workers&&active(e,{id})))
 function nearest(w,s,hex){
  const seen=new Set([hex])
  for(const id of seen){
@@ -56,7 +81,7 @@ function foundation(w,t,old){
  t.rainfall=[]
  delete t.water
  if(old){
-   for(const e of entries(old,t.id))if(e.job)E.release(old,e.job)
+   for(const e of entries(old,t.id))if(e.job&&!e.job.camp)E.release(old,e.job)
    t.land[t.id]=old.land[t.id];delete old.land[t.id];delete old.climate[t.id]
    for(const {job} of entries(t))if(job)job.workers=0
    if(old.damage?.startsWith(t.id+':')){t.damage=old.damage;old.damage=null}
@@ -74,7 +99,7 @@ function foundation(w,t,old){
    return true
  }
  if(!Array.isArray(t.jobs)||t.jobs.length!==3||!t.jobs.every(n=>Number.isSafeInteger(n)&&n>=0)||t.jobs.reduce((a,b)=>a+b,0)>t.pop)throw Error('Invalid original workforce')
- core.forEach((id,j)=>place(id,id==='B_Well'?0:t.jobs[j]))
+ place('B_Well',0)
  for(const id of t.buildings)if(!place(id,0))throw Error('Too many buildings for ten zones')
  delete t.jobs;delete t.buildings
 }
@@ -94,7 +119,7 @@ function freeSpots(s,t){
  return entries(t).filter(e=>e.zone.kind!=='empty'&&!e.job&&!taken(s,e.at)&&!s.orders.some(o=>o.a==='found'&&o.id===e.hex))
 }
 function target(s,t,p,at){
- return at??s.spent[p.id+':'+t.id]?.at??(p.kind==='B'?freeSpots(s,t)[0]?.at:undefined)
+ return at??s.spent[p.id+':'+t.id]?.at??(p.kind==='B'?freeSpots(s,t).find(e=>supports(e,p))?.at:undefined)
 }
 function blocked(s,t,p,at,checkingHold=false){
  const e=get(t,at)
@@ -103,19 +128,21 @@ function blocked(s,t,p,at,checkingHold=false){
  const hold=s.spent[p.id+':'+t.id]
  if(hold&&hold.at!==at)return 'Resume the original project first'
  if(!checkingHold&&taken(s,at)&&!hold)return 'Slot reserved'
- if(p.kind==='B')return e.zone.kind==='empty'?'Establish a district first':e.job?'Slot occupied':''
+ if(p.kind==='B')return e.zone.kind==='empty'?'Establish a district first':e.job?'Slot occupied':!supports(e,p)?'Build beside '+allowed[p.id].map(k=>camps[k]).join(' or ')+' on its resource spot':''
  if(p.id==='Z_Expand')return !e.job||!checkingHold&&t.damage===at?'Choose a working building':e.job.upgrade>=2?'Maximum level reached':''
  if(e.i!==0)return 'Invalid zone address'
  if(p.id==='Z_District')return e.zone.kind==='empty'?'':'Land already occupied'
- if(e.job?.id!=='gather')return 'Needs a natural gathering spot'
- return e.zone.level>=3?'Gathering at maximum level':''
+ if(p.camp)return e.job?.id==='bare'?'':'Choose a bare gathering spot'
+ if(e.job?.id!=='gather')return 'Build a gathering camp first'
+ return e.job.level>=3?'Camp at maximum level':''
 }
 function complete(t,p,at){
  const {zone,i}=get(t,at)
  if(p.kind==='B')zone.slots[i]={id:p.id,workers:0}
  else if(p.id==='Z_District')zone.kind='district'
  else if(p.id==='Z_Expand')zone.slots[i].upgrade=(zone.slots[i].upgrade||0)+1
- else zone.level++
+ else if(p.camp)zone.slots[i]={id:'gather',camp:p.camp,level:1,workers:0}
+ else zone.slots[i].level++
 }
 function roomToFound(s,id){
  const t=owner(s,id)
@@ -128,7 +155,7 @@ function plant(s,t,at,key){
  e.job.crop=key
  return true
 }
-function capacity(e){return e.job.id==='gather'?2:titles[e.job.id]?100:1}
+function capacity(e){return e.job.id==='bare'?0:e.job.id==='gather'?2:1}
 function move(s,t,from,to){
  if(s.end||!s.towns.includes(t)||from===to)return false
  const a=get(t,from),b=get(t,to)
@@ -137,24 +164,35 @@ function move(s,t,from,to){
  const available=idle(t)
  if(a)a.job.workers--
  if(b)b.job.workers++
- if(s.orders.some(o=>o.id===t.id&&o.a==='X_Rain')&&!has(t,'B_Field',true)){
+ const staffed=crew(t).filter(e=>e.job.camp)
+ const ready={hunt:()=>staffed.some(e=>e.job.camp==='Hunt'&&!e.job.herd),
+   farm:()=>staffed.some(e=>e.job.camp==='Farm'),wood:()=>staffed.some(e=>e.job.camp==='Timber'),
+   food:()=>staffed.some(e=>['Fish','Grove','Hunt','Farm','Forage'].includes(e.job.camp)),X_Rain:()=>has(t,'B_Field',true)}
+ if(s.orders.some(o=>o.id===t.id&&ready[o.a]&&!ready[o.a]())){
     if(a)a.job.workers++
     if(b)b.job.workers--
     return false
  }
- E.transfer(a?.job||t,a?a.job.workers:available-1,b?.job||t,b?b.job.workers-1:available)
+ // Camp implements stay on site, regardless of the shift. Other tools travel with pops.
+ if(a?.job.id!=='gather'){
+   const src=a?.job||t,i=a?a.job.workers:available-1
+   if(b?.job.id==='gather')E.recover(t,src,i)
+   else E.transfer(src,i,b?.job||t,b?b.job.workers-1:available)
+ }
  return true
 }
 function depart(t,shortHex){
  const local=crew(t).filter(e=>e.hex===shortHex)
  const worker=local.length&&shortHex!==t.id?local[0]:idle(t)===0?(local.length?local:crew(t)).sort((a,b)=>b.job.workers-a.job.workers)[0]:null
- if(worker)E.recover(t,worker.job,--worker.job.workers)
+ if(worker){worker.job.workers--;if(worker.job.id!=='gather')E.recover(t,worker.job,worker.job.workers)}
  else E.recover(t,t,idle(t)-1)
  t.pop--
 }
 function natural(w,e){
  const cell=w.cells[e.hex],site=cell.sites[e.z]
  if(site){
+    if(site.category==='Minerals'&&!['Pyrite','Ebonite'].includes(site.type))return ['metal',5]
+    if(site.type==='Divine Fruit Tree')return ['food',11]
     if(site.type==='Saltwater')return ['food',6]
     if(site.type==='Material Crop'||site.type==='Dye Crop'||site.type==='Sap Pool')return ['fibre',6]
     if(site.type==='Arcana Pool'||site.type==='Godwater')return ['mana',2]
@@ -171,23 +209,26 @@ function natural(w,e){
 function output(w,s,t,e){
  const c=w.cells[e.hex]
  switch(e.job.id){
-   case 'forage':return ['food',10+2*t.farms+(c.sites.some(x=>x.category==='Crops')?2:0)]
-   case 'timber':return ['wood',c.sites.some(x=>x.category==='Trees')?10:6]
    case 'gather':{
-     const [item,rate]=natural(w,e),site=c.sites[e.z]
-     return [item,Math.floor((rate+(site?Math.floor(site.quality/40):0))*(1+(e.zone.level-1)*.5))]
+     const [item,rate]=natural(w,e)
+     const base=rate+(e.job.herd?2:0)+(e.job.camp==='Farm'?2*t.farms:0)
+     return [item,Math.floor(base*(1+(e.job.level-1)*.5))]
    }
  }
 }
 // Named reserves are distinct from the direct food, materials and order bonuses.
 function commodity(site){return site.category==='Water'?'Fish':site.type}
 function harvestRate(site,level){return (1+Math.floor((site.amount-1)/4))*level}
-function gather(w,t){
- for(const e of crew(t)){
-   if(e.job.id!=='gather'||e.zone.kind!=='deposit')continue
-   const site=w.cells[e.hex].sites[e.z]
-   if(site.category==='Animals')t.hides+=2*e.job.workers
-   t.harvest[commodity(site)]=(t.harvest[commodity(site)]||0)+harvestRate(site,e.zone.level)*e.job.workers
+// Old unbuilt jobs are retired on import. Return equipment and idle their pops.
+function migrate(w,s,t){
+ for(const e of entries(t)){
+   const j=e.job
+   delete e.zone.level
+   if(!j)continue
+   if(['forage','timber','gather'].includes(j.id)){
+     E.release(t,j)
+     e.zone.slots[e.i]=j.id==='gather'?{id:'bare',workers:0}:null
+   }
  }
 }
 function yields(w,s,t){
@@ -209,8 +250,7 @@ function validate(w,s,projects){
      for(const [i,z] of zones.entries()){
        const origin=w.cells[id].zones[i].kind,natural=origin!=='empty'
        if(z.source!==(w.cells[id].sites[i]?.liquid||null))invalid()
-       if(natural?z.kind!==origin||![1,2,3].includes(z.level)||z.slots[0]?.id!=='gather':
-          !['empty','district'].includes(z.kind)||z.level!==0)invalid()
+       if(natural?z.kind!==origin||!['bare','gather'].includes(z.slots[0]?.id):!['empty','district'].includes(z.kind))invalid()
        if(z.slots.length!==3||z.kind==='empty'&&z.slots.some(Boolean))invalid()
      }
    }
@@ -218,8 +258,12 @@ function validate(w,s,projects){
    for(const e of entries(t)){
      if(e.job===null)continue
      const {id,workers}=e.job
-     E.validate(e.job,workers)
-     if(id==='gather'?!e.zone.level||e.i!==0:!core.includes(id)&&projects[id]?.kind!=='B')invalid()
+     E.validate(e.job,id==='gather'?1:workers)
+     if(['bare','gather'].includes(id)){
+       if(e.i!==0||!['deposit','landmark'].includes(e.zone.kind))invalid()
+       if(id==='bare'&&(e.job.camp||e.job.kits||e.job.level))invalid()
+       if(id==='gather'&&(e.job.camp!==camp(w,e)||![1,2,3].includes(e.job.level)||e.job.herd&&(e.job.camp!=='Hunt'||!s.knowledge.includes('S07'))))invalid()
+     }else if(projects[id]?.kind!=='B')invalid()
      if(![0,1,2].includes(e.job.upgrade??0))invalid()
      if(id==='B_Field'&&!B.cropAllowed(t.climate[e.hex],e.job.crop??'grain'))invalid()
      if(!Number.isSafeInteger(workers)||workers<0||workers>capacity(e))invalid()
@@ -230,11 +274,12 @@ function validate(w,s,projects){
  for(const v of Object.values(s.spent)){
    const t=s.towns.find(t=>t.id===v.town),p=projects[v.project]
    if(!['B','Z'].includes(p.kind))continue
+   if(p.camp&&(!get(t,v.at)||camp(w,get(t,v.at))!==p.camp))invalid()
    if(holds.has(v.at)||blocked(s,t,p,v.at,true))invalid()
    holds.add(v.at)
  }
 }
-return {B,E,plant,core,titles,owner,create,entries,get,name,label,crew,idle,buildings,has,nearest,foundation,init,taken,freeSpots,
-        target,blocked,complete,roomToFound,capacity,move,depart,output,yields,commodity,harvestRate,gather,validate}
+return {B,E,S,plant,core,titles,owner,create,entries,get,name,label,crew,idle,buildings,has,nearest,foundation,init,taken,freeSpots,
+        target,blocked,complete,roomToFound,capacity,move,depart,output,yields,commodity,harvestRate,validate,camp,camps,allowed,supports,active,mode,migrate}
 })()
 if(typeof module!=='undefined')module.exports=Zones

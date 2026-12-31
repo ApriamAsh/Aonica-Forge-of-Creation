@@ -50,11 +50,12 @@ const Campaign=(()=>{
  function error(text){$('warMessage').textContent=text}
  function send(h,verb,plan){
    if(!Rules.queue(w,s,h,verb,dice(),plan)){error('Check that the order is still available.');return}
-   $('field').close();$('lands').close();Realm.reset()
+   Sound.play('march')
    if(plan.army)active=plan.army
    else clear()
    render()
-   $('notice').textContent=Rules.actions[verb][0]+' queued · Commit season to resolve'
+   $('warMessage').textContent=Rules.actions[verb][0]+' queued · Commit season to resolve'
+   $('warSubmit').disabled=true
  }
  function form(t){
    const ready=W.stationed(s,t),m=t.muster
@@ -99,7 +100,7 @@ const Campaign=(()=>{
      partners.map(b=>btn('join',b.id,'Merge '+b.name+' into this army',!!busy||s.end)).join('')+'</div>'
    show(a.name,loc(a.hex)+'　 /　 '+w.cells[a.hex].biome,body,busy?'View on map':'Choose destination',()=>command(a))
    $('fieldBody').querySelector('[data-stand]')?.addEventListener('click',()=>{
-     if(W.garrison(s,a)){clear();$('field').close();render()}
+     if(W.garrison(s,a)){clear();render();show('Garrison','Settlement','<p>Companies returned to the garrison.</p>','Close',()=>$('field').close())}
    })
    for(const b of $('fieldBody').querySelectorAll('[data-join]'))b.onclick=()=>{
      if(W.combine(s,a,W.unit(s,+b.dataset.join))){render();orders(a)}

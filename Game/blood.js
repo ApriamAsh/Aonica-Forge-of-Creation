@@ -26,6 +26,9 @@ const peoples={
  scaled:['Sun kin',['scaled'],c=>c.heat>=70]
 }
 const crops={
+ vegetables:{name:'Root vegetables',needs:{water:1},food:5,family:'vegetables'},
+ fruit:{name:'Orchard fruit',needs:{water:2},food:6,family:'fruit'},
+ nuts:{name:'Nut grove',needs:{water:1},food:4,family:'nuts'},
  grain:{name:'Grain',needs:{water:2},food:6},
  millet:{name:'Dryland millet',needs:{water:1},food:4},
  rice:{name:'Paddy rice',needs:{water:3},food:9},
@@ -44,7 +47,10 @@ function rates(s,c){
  for(const key of keys(s.blood))for(const type of ['lava','arcana','brine'])if(traits[key][type])out[type]=traits[key][type](c)
  return out
 }
-function fuel(s,t){return Math.ceil(2*t.pop*multiplier(s,t.climate[t.id],'fuel')-1e-8)}
+function fuel(s,t,housing=t.pop){
+ const exposed=Math.max(0,t.pop-housing)
+ return Math.ceil(2*(t.pop+2*exposed)*multiplier(s,t.climate[t.id],'fuel')-1e-8)
+}
 function climate(c){
  const {liquids,heat,moisture,biome,volcanic,coast,upland,fresh}=c
  return {liquids,heat,moisture,biome,volcanic,coast,upland,fresh}

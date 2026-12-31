@@ -121,7 +121,9 @@ const War=(()=>{
    const t=s.towns.find(t=>t.id===a?.hex)
    if(s.end||!t||!s.armies.includes(a)||pending(s,a))return false
    for(const c of a.companies){
-     t.food+=6*c.packs;delete c.packs
+     for(const packed of c.rations||[])Z.S.give(t,packed)
+     Z.S.add(t,'grain',6*(c.packs-(c.rations?.length||0)))
+     delete c.packs;delete c.rations
      t.companies.push(c)
    }
    s.armies.splice(s.armies.indexOf(a),1)
@@ -139,6 +141,7 @@ const War=(()=>{
    return Object.fromEntries(Object.entries(Z.B.rates(s,c)).map(([key,v])=>[key,Z.B.round(v*2*n)]))
  }
  function supply(w,s){
+   for(const t of s.towns)Z.S.sync(t)
    const spare=new Map(),restock=[]
    function surplus(h){
      if(!spare.has(h)){
@@ -159,9 +162,9 @@ const War=(()=>{
            stock[k]=Z.B.round((stock[k]||0)-local)
            if(local<n)depot[k]=Z.B.round((depot[k]||0)-(n-local))
          }
-         t.food-=6
+         Z.S.take(t,'food',6)
          restock.push({t,u})
-       }else if(u.packs)u.packs--
+       }else if(u.packs){u.packs--;u.rations?.pop()}
        else{
          if(++u.missed>=2)u.hp=Math.max(0,u.hp-2)
          continue
@@ -174,7 +177,7 @@ const War=(()=>{
      if(a.companies.some(c=>c.missed))s.log.push(a.name+' · short of supplies, reduced power')
    }
    // Feed all available companies before loading extra carried rations.
-   for(const level of [1,2])for(const {t,u} of restock)if(u.packs<level&&t.food>=6){t.food-=6;u.packs++}
+   for(const level of [1,2])for(const {t,u} of restock)if(u.packs<level&&t.food>=6){(u.rations??=[]).push(Z.S.take(t,'food',6));u.packs++}
    s.armies=s.armies.filter(a=>a.companies.length)
  }
  function remnants(s,count,captured,r){
@@ -188,7 +191,7 @@ const War=(()=>{
    for(const x of s.hospital){
      const n=Math.ceil(x.people/100)*6
      if(t.food<n)continue
-     t.food-=n
+     Z.S.take(t,'food',n)
      if(!--x.left){
        s.losses.wounded-=x.people
        t.recovered=(t.recovered||0)+x.people
@@ -342,6 +345,18 @@ const War=(()=>{
      for(const c of a.companies){
        soldier(c,units,s.nextCompany)
        if(!ready(c)||!healthyId(c.packs)||c.packs>2||!s.owned.includes(c.home))bad()
+       if(c.rations!==undefined){
+         if(!Array.isArray(c.rations)||c.rations.length>c.packs)bad()
+         for(const packed of c.rations){
+           if(!packed||typeof packed!=='object'||Array.isArray(packed))bad()
+           let points=0
+           for(const [k,row] of Object.entries(packed)){
+             if(!Z.S.isFood(k)||!Array.isArray(row)||row.length!==6||!row.every(Z.S.valid))bad()
+             points+=Z.S.sum(row)
+           }
+           if(points!==6)bad()
+         }
+       }
      }
    }
    for(const x of s.reports)if(!w.cells[x.hex]||!validName(x.name)||!validName(x.enemy)||!validName(x.verdict)||

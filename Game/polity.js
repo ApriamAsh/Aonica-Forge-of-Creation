@@ -13,7 +13,7 @@ const Polity=(()=>{
  const houses=[['Masons','Guild','Builders'],['Guard','Lances','Watch'],['Choir','Keepers','Circle'],['Scholars','Scribes','Lanterns'],['Compact','Factors','Caravan']]
  // Each entry is a pair of opposing traits and the orders they modify.
  const traits=[
-   [['Frontier Surveyors','Boundary Feuds','borders and claims','border claim'],['Furrow Masters','Shallow Furrows','fields and improvements','farm B_Field'],['Barn Raisers','Leaky Roofs','huts and storehouses','B_Hut B_Storehouse'],['Stonecutters','Blunt Picks','gathering upgrades','Z_Upgrade']],
+   [['Frontier Surveyors','Boundary Feuds','borders and claims','border claim'],['Furrow Masters','Shallow Furrows','fields and improvements','farm B_Field'],['Barn Raisers','Leaky Roofs','huts and storehouses','B_Hut B_Storehouse'],['Stonecutters','Blunt Picks','camp upgrades','Z_Upgrade']],
    [['Trail Watch','Noisy Patrols','scouting','scout'],['Village Watch','Unpopular Levy','militia recruitment','U_Militia'],['Border Wardens','Weak Forts','palisades','B_Palisade'],['Trackers','Poor Aim','hunting','hunt']],
    [['Sacred Masons','Divided Tithes','shrines and temples','B_Shrine B_Temple'],['Chant Leaders','Irregular Worship','worship','worship'],['Hosts','Solemn Vows','feasts','festival'],['Ritualists','Divided Doctrine','patron binding','bind']],
    [['Botanists','Withered Gardens','agriculture and irrigation','S05 C02'],['Excavators','Slow Adopters','early tools and excavation','S01 S06'],['Architects','Scattered Plans','districts','Z_District'],['Hydrologists','Dry Wells','wells and liquid works','B_Well Z_Expand']],
@@ -188,7 +188,7 @@ const Polity=(()=>{
    if(!s.towns.includes(t)||!s.spirits[n])return false
    const a=s.spirits[n],g=gift(s,K,n,t,pledge)
    if(!g.ok)return false
-   g.stock[g.item]-=g.amount
+   g.stock[g.item]-=g.amount;K.Z.S.sync(t)
    if(pledge)a.ask.paid=g.amount
    else{a.lastGift=s.turn;a.idle=0;a.growth=Math.min(80,a.growth+2)}
    return true

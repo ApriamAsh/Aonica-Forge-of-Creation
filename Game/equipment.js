@@ -14,7 +14,7 @@ const Equipment=(()=>{
  }
  tool('hammer','Hammer','S01',1,{stone:2,wood:1,rope:1},'builder','craft',1,'Huts and workshops')
  tool('axe','Axe','S01',1,{stone:2,wood:1,rope:1},'wood','wood',2,'Woodcutters')
- tool('traps','Traps','S04',1,{stone:1,wood:5,rope:5},'hunter','food',2,'Foragers and animal sites')
+ tool('traps','Traps','S04',1,{stone:1,wood:5,rope:5},'hunter','food',2,'Hunting lodges')
  tool('hoe','Hoe','S05',1,{stone:1,wood:1,rope:1},'field','food',2,'Fields')
  tool('scythe','Scythe','S05',1,{stone:3,wood:1,rope:2},'field','food',4,'Fields')
  tool('shovel','Shovel','S06',2,{stone:2,wood:2,rope:1},'stone','stone',2,'Excavation sites')
@@ -23,6 +23,8 @@ const Equipment=(()=>{
  tool('gauge','Precision gauge','N04',5,{stone:5,wood:2},'builder','craft',3,'Huts and workshops')
  tool('lens','Crystal lens','G16',4,{stone:4},'scholar','study',2,'Research sites')
  tool('loom','Runic loom','K09',9,{stone:10,rope:6},'builder','craft',6,'Huts and workshops')
+ weapon('cleaver','Ore cleaver','C01',3,{metal:3,wood:1},'blade',3)
+ armor('mantle','Trophy mantle','S04',2,{trophies:2,hides:2},3)
  weapon('spear','Spear','S01',1,{wood:2,rope:1,stone:1},'spear',1)
  weapon('axe','Axe','S01',1,{},'blade',1)
  weapon('atlatl','Atlatl','S16',1,{wood:2},'ranged',1)
@@ -65,7 +67,7 @@ const Equipment=(()=>{
    put(holder,i,[])
  }
  function release(t,job){
-   for(let i=0;i<job.workers;i++)recover(t,job,i)
+   for(let i=0;i<(job.id==='gather'?1:job.workers);i++)recover(t,job,i)
  }
  function applies(w,e,p,output,id){
    const g=goods[id],stat=p?.stat||output?.[0]
@@ -73,8 +75,8 @@ const Equipment=(()=>{
    switch(g.job){
      case 'builder':return ['craft','forge','housing','space'].includes(stat)
      case 'scholar':return ['study','forge'].includes(stat)
-     case 'field':return e.job.id==='B_Field'
-     case 'hunter':return e.job.id==='forage'||category==='Animals'
+     case 'field':return e.job.id==='B_Field'||e.job.camp==='Farm'
+     case 'hunter':return category==='Animals'
      case 'fish':return category==='Water'
      default:return stat===g.job
    }

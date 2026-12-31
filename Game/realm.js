@@ -53,6 +53,10 @@ const Realm=(()=>{
    $('realmPanel').onclick=act
    $('realmPanel').oncancel=()=>{panel='';refresh()}
    $('realmPanel').onchange=e=>{
+     if(e.target.id==='growthLimit'){
+       if(!Stores.setLimit(s,e.target.valueAsNumber))e.target.value=s.growth==='all'?Stores.people(s):s.growth
+       render();return
+     }
      if(e.target.matches('.kitSelect'))itemChange(e.target)
      if(e.target.dataset.allocate!==undefined){
        const o=s.orders[+e.target.dataset.allocate]
@@ -73,7 +77,7 @@ const Realm=(()=>{
    document.querySelector('.localBody').scrollTop=0
  }
  function show(key){
-   if(!key){reset();refresh();return}
+   if(!key){panel='';$('realmPanel').close();refresh();return}
    panel=key;origin=home()?.id
    $('realmTitle').textContent=menu[key][0]
    $('realmSearch').value='';$('realmFilter').replaceChildren()
@@ -87,7 +91,7 @@ const Realm=(()=>{
    const tally={factions:s.factions.length,tech:s.knowledge.length,faith:s.bound.length,
      spells:K.list.filter(p=>p.kind==='X'&&s.bound.includes(p.nature)&&K.has(s,p.tech)).length,
      towns:s.towns.length,pops:sum(s.towns,t=>t.pop),army:sum([...s.towns,...s.armies],t=>t.companies.length)*100,
-     land:s.owned.length,works:sum(s.towns,t=>Z.entries(t).filter(e=>e.job&&e.job.id!=='gather').length),orders:s.orders.length}
+     land:s.owned.length,works:sum(s.towns,t=>Z.entries(t).filter(e=>e.job&&e.job.id!=='bare').length),orders:s.orders.length}
    for(const b of $('realmBar').children){
      const key=b.dataset.realm
      b.setAttribute('aria-pressed',String(key===panel))
@@ -135,11 +139,14 @@ const Realm=(()=>{
    }
  }
  function people(){
+   Ledger.growth(group,item,link)
    const ts=towns(),count=sum(ts,t=>t.pop),idle=sum(ts,Z.idle)
    summary('<b>'+count+'</b> civilian pops · <b>'+(count-idle)+'</b> working · <b>'+idle+'</b> idle<br>'+esc(Blood.peoples[s.blood][0])+' · '+esc(Blood.effects(s.blood)))
    tools(link('view','works','Workplaces')+link('view','army','Soldiers')+link('gear','tool','Tools'))
    for(const t of ts){
      group(t.name+' · '+t.pop+' residents')
+     const h=Rules.shelter(s,t)
+     item(h.beds+' shelters · '+h.exposed+' exposed',h.fuel+' winter fuel before heating bonuses · Unsheltered pops use triple fuel.',project('B',t.id,'Add hut','B_Hut'))
      if(Z.idle(t))item('Idle at home',Z.idle(t)+' available to assign',locate(t.id)+zones(t.id),t.id)
      const dry=K.liquidReport(s,t).dry
      for(const e of Z.crew(t)){
@@ -216,11 +223,12 @@ const Realm=(()=>{
      const dry=K.liquidReport(s,t).dry
      for(const gather of [false,true]){
        group(t.name+(gather?' · Gathering spots':' · Buildings'))
-       for(const e of Z.entries(t).filter(e=>e.job&&(e.job.id==='gather')===gather)){
+       for(const e of Z.entries(t).filter(e=>e.job&&(['gather','bare'].includes(e.job.id))===gather)){
          const p=K.projects[e.job.id]
-         const issue=t.damage===e.at?'Damaged':dry.has(e.at)?'Dry':''
+         const issue=t.damage===e.at?'Damaged':dry.has(e.at)?'Dry':p&&!Z.active(e,p)?'Needs a staffed camp':''
          const status=issue||(e.job.workers?'Staffed':p&&K.staffing(p)==='passive'?'Passive':'Vacant')
-         const extra=gather?' · Level '+e.zone.level:p?.id==='B_Field'?' · '+Blood.crops[e.job.crop||'grain'].name:''
+         const extra=e.job.id==='bare'?' · Build '+Z.camps[Z.camp(w,e)]:gather?' · Level '+e.job.level:p?.id==='B_Field'?' · '+Blood.crops[e.job.crop||'grain'].name:''
+         if(e.job.id==='bare'){item(esc(Z.name(w,e))+extra,'Bare site · no production',locate(e.hex)+zones(e.hex,e.z),e.hex);continue}
          item(esc(Z.label(w,e,K.projects))+extra,status+' · '+e.job.workers+' / '+Math.min(t.pop,Z.capacity(e))+' pops · Slot '+(e.i+1),locate(e.hex)+zones(e.hex,e.z),e.hex,!!issue)
        }
      }
@@ -229,13 +237,18 @@ const Realm=(()=>{
  function resources(){
    const ts=towns(),rows=ts.map(t=>({t,inv:K.inventory(s,t),forecast:Rules.forecast(w,s,t)}))
    const cells=rows.flatMap(x=>x.forecast[1].report.cells)
-   summary('<b>'+sum(rows,x=>x.forecast[0].stock)+'</b> food · <b>'+sum(rows,x=>x.inv.wood)+'</b> timber · <b>'+cells.filter(c=>c.short).length+'</b> hexes short of liquids<br>Stocks remain local. Available totals exclude reservations.')
-   tools(link('view','works','Production')+link('view','faith','Mana')+project('O',home()?.id,'Craft')+link('view','items','Items'))
-   group('Available stores')
+   summary('<b>'+sum(rows,x=>x.forecast[0].stock)+'</b> nutrition · <b>'+sum(rows,x=>x.inv.wood)+'</b> timber · <b>'+cells.filter(c=>c.short).length+'</b> hexes short of liquids<br>Winter meals are shared. Tiers show points held before orders. One T6 unit supplies six points.')
+   tools(link('view','pops','Growth')+link('view','works','Production')+link('view','faith','Mana')+project('O',home()?.id,'Craft')+link('view','items','Items'))
+   group('Food · nutrition held')
+   for(const [key,name] of Object.entries(Stores.food).sort(([a],[b])=>sum(ts,t=>Stores.total(t,b))-sum(ts,t=>Stores.total(t,a)))){
+     const n=t=>Stores.total(t,key)
+     item(name+'　<b>'+sum(ts,n)+'</b>',Ledger.tiers(ts,key)+ts.filter(n).map(t=>esc(t.name)+' '+n(t)).join(' · '))
+   }
+   group('Available after orders')
    for(const key of ['food',...Object.keys(K.materials)]){
      const stock=x=>key==='food'?x.forecast[0].stock:x.inv[key]
      const reserved=sum(rows,x=>x.t[key]-stock(x))
-     item((K.materials[key]||key)+'　<b>'+sum(rows,stock)+'</b>',rows.map(x=>esc(x.t.name)+' '+stock(x)).join(' · ')+(reserved?' · '+reserved+' reserved':''),rows.length===1?locate(rows[0].t.id):'')
+     item((K.materials[key]||'Nutrition')+'　<b>'+sum(rows,stock)+'</b>',(key==='food'?'':Ledger.tiers(ts,key))+rows.map(x=>esc(x.t.name)+' '+stock(x)).join(' · ')+(reserved?' · '+reserved+' reserved':''),rows.length===1?locate(rows[0].t.id):'')
    }
    group('Winter outlook')
    for(const {t,forecast:[food,,wood]} of rows){
@@ -247,8 +260,8 @@ const Realm=(()=>{
    }
    const goods=[...new Set(ts.flatMap(t=>Object.keys(t.harvest)))].sort()
    group('Harvest stores')
-   if(!goods.length)item('No harvest yet','Staff a gathering spot to stock its named resource.',link('view','works','Workplaces'))
-   for(const name of goods)item(esc(name)+'　<b>'+sum(ts,t=>t.harvest[name]||0)+'</b>',ts.filter(t=>t.harvest[name]).map(t=>esc(t.name)+' '+t.harvest[name]).join(' · '))
+   if(!goods.length)item('No harvest yet','Build a matching camp on a bare spot, then staff it.',link('view','works','Workplaces'))
+   for(const name of goods)item(esc(name)+'　<b>'+sum(ts,t=>t.harvest[name]||0)+'</b>',Ledger.tiers(ts,Stores.raw(name))+ts.filter(t=>t.harvest[name]).map(t=>esc(t.name)+' '+t.harvest[name]).join(' · '))
  }
  let slot='tool'
  function equipment(kind,town,where){
@@ -265,7 +278,7 @@ const Realm=(()=>{
      ok=Work.outfit(s,t,c,slot,el.value)
    }else ok=Work.tool(w,s,t,el.dataset.place,+el.dataset.pop,+el.dataset.index,el.value)
    render()
-   if(!ok)$('realmSummary').textContent=slot==='tool'?'This change would take successes from a queued order. Reassign them in Orders first.':'Unable to change equipment. Check wounds, orders and local stores.'
+   if(!ok)$('realmSummary').textContent=slot==='tool'?'Choose a matching tool. Check assigned successes in Orders before removing one.':'Unable to change equipment. Check wounds, orders and local stores.'
  }
  function items(){
    const E=K.E,ts=towns(),civil=slot==='tool'
@@ -273,15 +286,15 @@ const Realm=(()=>{
    const left=Work.balance(w,s)
    const supply=ts.map(t=>esc(t.name)+' · <b>'+left[t.id]+'</b> build / craft').join('　 /　 ')
    summary(supply+'　 /　 <b>'+left.study+'</b> national research free<br>'+
-     (civil?'Each pop carries up to three different tools. Move a pop to a matching job to activate a tool.':
+     (civil?'Tools assigned to a camp stay there between shifts. Other pops can carry three distinct tools.':
      'Each company can add one weapon and one armor set. Refit at any friendly settlement before marching.'))
    tools(Object.entries(E.types).map(([k,label])=>'<button data-gear="'+k+'" aria-pressed="'+(k===slot)+'">'+label+'</button>').join('')+
      project('O',ts[0]?.id,'All recipes')+link('view',civil?'pops':'army',civil?'Pops':'Soldiers'))
    for(const t of ts){
      const free=k=>Work.available(s,t,k)
      const stocked=options.filter(k=>free(k)>0)
-     function picker(label,old,attrs,disabled=false,used=[]){
-       const choices=stocked.filter(k=>!used.includes(k)&&k!==old)
+     function picker(label,old,attrs,disabled=false,used=[],camp){
+       const choices=stocked.filter(k=>!used.includes(k)&&k!==old&&(!camp||E.applies(w,camp,null,Z.output(w,s,t,camp),k)))
        const choice=k=>'<option value="'+k+'" '+(k===old?'selected':'')+'>'+E.goods[k].name+(k===old?'':' × '+free(k))+'</option>'
        return '<select aria-label="'+esc(label)+'" class="kitSelect" data-town="'+t.id+'" '+attrs+(disabled||s.end||!old&&!choices.length?' disabled':'')+'>'+
          '<option value="">'+(old?'Unequip':civil?'Empty tool slot':'Standard issue')+'</option>'+(old?choice(old):'')+choices.map(choice).join('')+'</select>'
@@ -300,16 +313,16 @@ const Realm=(()=>{
      if(civil){
        group(t.name+' · Pop assignments')
        const dry=K.liquidReport(s,t).dry
-       for(const e of [...Z.crew(t),null]){
-         const job=e?.job||t,count=e?job.workers:Z.idle(t),label=e?Z.label(w,e,K.projects):'Idle at home'
+       for(const e of [...Z.entries(t).filter(e=>e.job?.workers||e.job?.camp),null]){
+         const job=e?.job||t,count=job.camp?1:e?job.workers:Z.idle(t),label=e?Z.label(w,e,K.projects):'Idle at home'
          for(let i=0;i<count;i++){
            const ids=E.kits(job,i)
            const detail=ids.map(k=>{
-             const active=e&&t.damage!==e.at&&!dry.has(e.at)&&E.applies(w,e,K.projects[job.id],Z.output(w,s,t,e),k)
+             const active=e&&job.workers&&t.damage!==e.at&&!dry.has(e.at)&&E.applies(w,e,K.projects[job.id],Z.output(w,s,t,e),k)
              const g=E.goods[k]
              return g.name+' · '+(active?'+'+g.n+' '+({study:'research',craft:'build / craft'}[g.stat]||g.stat):'inactive')
            })
-           const text=e?'Hex '+coords(e.hex)+' · Zone '+(e.z+1)+' · Slot '+(e.i+1):'Available to work'
+           const text=e?(job.camp?'Camp tools · '+job.workers+' staffed · ':'')+'Hex '+coords(e.hex)+' · Zone '+(e.z+1)+' · Slot '+(e.i+1):'Available to work'
            if(e&&e.at!==t.damage&&!dry.has(e.at)){
              const p=K.projects[job.id],pair=Z.output(w,s,t,e)
              const stat=p?.stat||pair?.[0]
@@ -318,8 +331,8 @@ const Realm=(()=>{
                housing:Math.max(1,Math.floor(base/2))+' build / craft',space:Math.max(1,Math.floor(base/2))+' build / craft'}[stat]
              if(source)detail.unshift('Workplace · +'+source)
            }
-           const select=Array.from({length:3},(_,j)=>picker('Tool '+(j+1)+' for pop '+(i+1),ids[j],
-             'data-place="'+(e?.at||'')+'" data-pop="'+i+'" data-index="'+j+'"',j>ids.length,ids)).join('')
+           const select=Array.from({length:3},(_,j)=>picker('Tool '+(j+1)+(job.camp?' for camp':' for pop '+(i+1)),ids[j],
+             'data-place="'+(e?.at||'')+'" data-pop="'+i+'" data-index="'+j+'"',j>ids.length,ids,job.camp?e:null)).join('')
            item(esc(label)+(count>1?' · Pop '+(i+1):''),text+(detail.length?'<br>'+detail.join(' · '):''),select,e?.hex??t.id)
          }
        }
@@ -460,6 +473,7 @@ const Realm=(()=>{
    const button=event.target.closest('button')
    if(!button||button.disabled)return
    const d=button.dataset
+   if(d.diet!==undefined){Stores.setLimit(s,d.diet==='all'?'all':0);render();return}
    if(Campaign.act(d))return
    if(d.gear){equipment(d.gear,selected()&&panel==='items'?+selected():undefined);return}
    if(d.view){show(d.view);return}

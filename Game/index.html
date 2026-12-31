@@ -8,6 +8,7 @@
 <div id="realmBar" role="navigation" aria-label="Civilization"></div>
 <div id="pools"></div>
 <main><canvas id="map" aria-label="Drag to pan. Scroll to zoom. Click a hex to inspect it."></canvas></main>
+<aside id="ledger" aria-label="National resources"><button id="ledgerHead" aria-expanded="true">Supply ledger</button><div id="ledgerBody"></div></aside>
 <footer>
 <nav aria-label="Map controls"><button id="home">Capital</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">World</button><button id="screen" aria-pressed="false" aria-label="Full screen" title="Full screen (F11)">⛶</button><button id="unclutter" title="Toggle map only (M)">Map only</button></nav>
 <button id="localButton"><span id="selection"></span> <b>Map orders ›</b></button>
@@ -30,6 +31,7 @@
 <dialog id="audioPanel" aria-labelledby="audioTitle">
 <div class="realmHead"><h2 id="audioTitle">Sound effects</h2><button id="leaveSound">Close ×</button></div>
 <div class="soundBody"><label>Effects volume <output id="level" for="volume"></output><input id="volume" type="range" min="0" max="100"></label>
+<label>Campfire ambience <output id="ambientLevel" for="ambient"></output><input id="ambient" type="range" min="0" max="100"></label>
 <div class="row"><button id="mute">Mute</button><button id="listen">Test sound</button></div></div></dialog>
 <dialog id="realmPanel" aria-labelledby="realmTitle">
 <div class="realmHead"><div><small id="realmMeta"></small><h2 id="realmTitle"></h2></div>
@@ -59,7 +61,7 @@
 <button id="overview">Overview</button><label>Hex<select id="selectLand"></select></label><button id="leaveLand">Close ×</button></div>
 <div id="zoneSummary"></div>
 <div id="landBody"><div id="landMap"><div id="liquidBudget"></div><div class="row"><small>TEN ZONES</small><span id="landCount"></span></div><div id="landTiles"></div>
-<p class="legend"><span>● Staffed</span>　<span>○ Vacant</span>　<span>◇ Open slot</span>　<span>◷ Reserved</span></p></div>
+<p class="legend"><span>● Staffed</span>　<span>○ Vacant</span>　<span>△ Bare</span>　<span>◇ Open slot</span>　<span>◷ Reserved</span></p></div>
 <div id="landDetail"></div></div>
 <div id="landNote" role="status"></div>
 </dialog>
@@ -76,4 +78,4 @@
 <div id="focusNode"></div>
 <div id="commission"></div>
 </div></dialog>
-<script src="tables.js"></script><script src="planet.js"></script><script src="discoveries.js"></script><script src="blood.js"></script><script src="equipment.js"></script><script src="zones.js"></script><script src="liquids.js"></script><script src="gifts.js"></script><script src="divinity.js"></script><script src="polity.js"></script><script src="knowledge.js"></script><script src="battle.js"></script><script src="war.js"></script><script src="work.js"></script><script src="rules.js"></script><script src="academy.js"></script><script src="territory.js"></script><script src="realm.js"></script><script src="sound.js"></script><script src="campaign.js"></script><script src="ui.js"></script></body></html>
+<script src="tables.js"></script><script src="planet.js"></script><script src="discoveries.js"></script><script src="blood.js"></script><script src="equipment.js"></script><script src="stores.js"></script><script src="zones.js"></script><script src="liquids.js"></script><script src="gifts.js"></script><script src="divinity.js"></script><script src="polity.js"></script><script src="knowledge.js"></script><script src="battle.js"></script><script src="war.js"></script><script src="work.js"></script><script src="rules.js"></script><script src="academy.js"></script><script src="territory.js"></script><script src="ledger.js"></script><script src="realm.js"></script><script src="sound.js"></script><script src="campaign.js"></script><script src="ui.js"></script></body></html>

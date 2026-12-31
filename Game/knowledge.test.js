@@ -6,11 +6,17 @@ const Z=K.Z
 const at=(t,id)=>Z.entries(t).find(e=>e.job?.id===id).at
 function place(s,id,workers=0){
  const t=s.towns[0]
- Z.complete(t,K.projects[id],Z.freeSpots(s,t)[0].at)
- if(workers)assert(Z.move(s,t,at(t,'forage'),at(t,id)))
+ Z.complete(t,K.projects[id],Z.target(s,t,K.projects[id]))
+ if(workers)assert(Z.move(s,t,null,at(t,id)))
 }
 const {world:w,state:initial}=R.start({})
 const home=initial.towns[0].id
+function farm(s){
+ const t=s.towns[0]
+ Z.complete(t,K.projects.Z_Farm,home+':3:0')
+ assert(Z.move(s,t,null,home+':3:0'))
+}
+farm(initial)
 const clone=()=>structuredClone(initial)
 const all=Object.values(K.tech)
 const visited=new Set()
@@ -73,10 +79,10 @@ assert(K.cancel(field,fk))
 assert.equal(town.wood,before+R.yieldOf(w,field,town)[2])
 finish(field,K.projects.B_Field)
 assert(Z.has(town,'B_Field'))
-assert(Z.move(field,town,at(town,'timber'),at(town,'B_Field')))
+assert(Z.move(field,town,null,at(town,'B_Field')))
 assert(!field.spent[fk])
 assert.equal(R.yieldOf(w,field,town)[0],R.yieldOf(w,initial,initial.towns[0])[0]+6)
-assert(!K.dismantle(w,field,town,at(town,'B_Hut')))
+assert(K.dismantle(w,field,town,at(town,'B_Hut')))
 assert(K.dismantle(w,field,town,at(town,'B_Field')))
 assert.equal(R.yieldOf(w,field,town)[0],R.yieldOf(w,initial,initial.towns[0])[0])
 const levy=clone(),camp=levy.towns[0]
@@ -96,7 +102,7 @@ assert.equal(cast.mana.Fire,5)
 order(cast,K.projects.X_Kindle)
 R.settle(w,cast);assert.equal(cast.mana.Fire,4)
 finish(cast,K.projects.B_Shrine)
-assert(Z.move(cast,cast.towns[0],at(cast.towns[0],'timber'),at(cast.towns[0],'B_Shrine')))
+assert(Z.move(cast,cast.towns[0],null,at(cast.towns[0],'B_Shrine')))
 assert.equal(cast.mana.Fire,4)
 R.settle(w,cast);assert.equal(cast.mana.Fire,5)
 const legacy=clone()
@@ -114,7 +120,7 @@ assert(rich.sandbox)
 const full=R.start({},'Full',{era:8}).state
 function outfitted(){
  const s=structuredClone(full),t=s.towns[0]
- t.mount=1;t.food=500;place(s,'B_Field',1);place(s,'B_Shrine',1);place(s,'B_Mana_Vessel')
+ farm(s);t.mount=1;t.food=500;place(s,'B_Field',1);place(s,'B_Shrine',1);place(s,'B_Mana_Vessel')
  s.bound=K.natures.slice();for(const n of K.natures)s.mana[n]=20
  return s
 }
@@ -125,6 +131,10 @@ for(const p of K.list){
    s.knowledge=s.knowledge.filter(id=>id!==p.id)
    finish(s,p);assert(s.knowledge.includes(p.id),p.name)
  }else if(p.kind==='B'){
+   if(Z.allowed[p.id]&&!Z.target(s,t,p)){
+     const site=Z.entries(t).find(e=>e.job?.id==='bare'&&e.zone.slots.slice(1).includes(null))
+     Z.complete(t,K.projects['Z_'+Z.allowed[p.id][0]],site.at)
+   }
    const before=Z.buildings(t).length
    finish(s,p);assert(Z.has(t,p.id)&&Z.buildings(t).length===before+1,p.name)
  }else if(p.kind==='U'){

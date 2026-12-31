@@ -10,9 +10,10 @@ function setup(levels,blood='plain'){
  const supply=()=>K.liquids(s,t,hex)
  const at=id=>Z.entries(t).find(e=>e.job?.id===id).at
  function add(id,staff=true){
-   const spot=Z.freeSpots(s,t)[0].at
+   if(id==='B_Field'){Z.complete(t,K.projects.Z_Farm,hex+':3:0');assert(Z.move(s,t,null,hex+':3:0'))}
+   const spot=id==='B_Field'?Z.target(s,t,K.projects[id]):Z.freeSpots(s,t)[0].at
    Z.complete(t,K.projects[id],spot)
-   if(staff)assert(Z.move(s,t,at('forage'),spot))
+   if(staff)assert(Z.move(s,t,null,spot))
    return spot
  }
  return {s,t,hex,c,supply,at,add}
@@ -21,7 +22,7 @@ function setup(levels,blood='plain'){
  const {s,t,supply,add,at}=setup({water:5,lava:3,arcana:1})
  assert.deepEqual(supply().rows.map(r=>r.level),[5,3,1])
  assert(supply().short)
- assert(Z.move(s,t,at('forage'),at('B_Well')))
+ assert(Z.move(s,t,null,at('B_Well')))
  const forge=add('B_Lava_Forge'),press=add('B_Runic_Press'),field=add('B_Field')
  const {lines,dry}=supply()
  assert.deepEqual([lines.water.demand,lines.lava.demand,lines.arcana.demand],[8,2,1])
@@ -37,7 +38,7 @@ function setup(levels,blood='plain'){
  const {s,t,hex,supply,add,at}=setup({water:2,brine:3})
  const works=add('B_Desalination_Plant',false)
  assert.equal(supply().lines.water.level,2)
- assert(Z.move(s,t,at('forage'),works))
+ assert(Z.move(s,t,null,works))
  assert.equal(supply().lines.water.converted,4)
  assert.equal(supply().lines.brine.conversion,2)
  assert.equal(supply().lines.brine.left,1)
@@ -47,7 +48,7 @@ function setup(levels,blood='plain'){
  t.damage=works
  assert(!supply().dry.has(second))
  t.damage=null
- assert(!R.queue(w,s,hex,'Z_Expand',[1,0,0,0,0,0],at('forage')))
+ assert(!R.queue(w,s,hex,'Z_Expand',[1,0,0,0,0,0],null))
  for(let i=0;i<2;i++){
    s.progress['Z_Expand:'+hex]=3
    assert(R.queue(w,s,hex,'Z_Expand',[2,0,0,0,2,3],works))
@@ -66,7 +67,7 @@ function setup(levels,blood='plain'){
  assert.equal(supply().lines.arcana.converted,2)
  assert.equal(supply().lines.lava.conversion,1)
  assert.equal(supply().lines.water.conversion,1)
- assert(Z.move(s,t,tap,at('forage')))
+ assert(Z.move(s,t,tap,null))
  assert.equal(supply().lines.arcana.converted,0)
 }
 {
@@ -99,4 +100,4 @@ for(const blood of Object.keys(B.peoples)){
  assert(K.liquidReport(s,t).home.rows.every(l=>Number.isFinite(l.demand)))
 }
 assert.equal(B.rates({blood:'dry'},{biome:'Hot Desert',heat:90}).water,.56)
-console.log('Passed: seven local liquids, capacity limits, two conversion recipes, two upgrades, shortages, six crops and nine founding Bloods')
+console.log('Passed: seven local liquids, capacity limits, two conversion recipes, two upgrades, shortages, nine crops and nine founding Bloods')

@@ -56,7 +56,8 @@ const Work=(()=>{
  function tool(w,s,t,at,index,slot,id){
    if(s.end||!s.towns.includes(t)||!Number.isSafeInteger(index)||index<0||![0,1,2].includes(slot))return false
    const e=Z.get(t,at),holder=at?e?.job:t
-   if(!holder||index>=(at?holder.workers:Z.idle(t)))return false
+   if(!holder||index>=(holder.id==='gather'?1:at?holder.workers:Z.idle(t)))return false
+   if(id&&holder.id==='gather'&&(!E.fits(id,'tool')||!E.applies(w,e,null,Z.output(w,s,t,e),id)))return false
    const before=E.kits(holder,index),old=before[slot],ids=before.slice()
    if(slot>ids.length||!id&&!old||id&&(!E.fits(id,'tool')||ids.includes(id)||available(s,t,id)<1))return false
    if(id)ids[slot]=id

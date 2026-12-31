@@ -2,11 +2,8 @@
 const assert=require('node:assert/strict')
 const R=require('./rules')
 const Z=require('./zones')
-function staff(t,counts){
- for(const e of Z.entries(t))if(Z.core.includes(e.job?.id))e.job.workers=counts[Z.core.indexOf(e.job.id)]
-}
 const {world:w,state:s}=R.start({})
-const capital=s.owned[0],target=w.cells[capital].neighbors.find(i=>R.land(w.cells[i]))
+const capital=s.owned[0],target=w.cells[capital].neighbors.find(i=>R.land(w.cells[i])&&w.cells[i].sites.some(x=>x.type==='Blackwood Tree'))
 assert.equal(s.towns[0].pop,5)
 assert.equal(s.rivals.length,2)
 assert.equal(R.queue(w,s,target,'claim',[2,0,0,0,0,0]),false)
@@ -22,9 +19,16 @@ function campaign(state){
      const a=R.legal(w,state,target)[0]
      if(['border','claim','found'].includes(a))assert(R.queue(w,state,target,a,[2,0,0,0,0,3]))
    }
+   for(const [z,name] of [[3,'Farm'],[4,'Timber']]){
+     const t=state.towns[0],at=capital+':'+z+':0',job=Z.get(t,at).job
+     if(job.camp){if(!job.workers)assert(Z.move(state,t,null,at))}
+     else if(R.available(state)[4])assert(R.queue(w,state,capital,'Z_'+name,[0,0,0,0,2,0],at))
+   }
    if(state.towns[1]){
      const t=state.towns[1]
-     staff(t,t.wood<2?[0,0,1]:[1,0,0])
+     const at=t.id+':0:0'
+     if(Z.get(t,at).job.camp){if(!Z.crew(t).length)assert(Z.move(state,t,null,at))}
+     else assert(R.queue(w,state,t.id,'Z_Timber',[2,0,0,0,2,3],at))
    }
    R.settle(w,state)
    assert(state.turn<=40)
@@ -40,7 +44,6 @@ assert.equal(s.turn,40)
 assert.match(s.end,/Victory/)
 assert.deepEqual(s,campaign(JSON.parse(saved)))
 const hungry=R.start({}).state
-staff(hungry.towns[0],[0,0,0])
 hungry.towns[0].wood=0
 while(!hungry.end)R.settle(w,hungry)
 assert.match(hungry.end,/last hearth/)
@@ -60,7 +63,6 @@ reserve.owned.push(target)
 reserve.progress['found:'+target]=5
 const hearth=reserve.towns[0]
 hearth.food=20
-staff(hearth,[0,0,0])
 assert(R.queue(w,reserve,target,'found',[2,0,0,0,0,3]))
 assert(R.queue(w,reserve,capital,'festival',[0,0,2,0,0,0]))
 assert.equal(R.forecast(w,reserve,hearth)[0].stock,10)

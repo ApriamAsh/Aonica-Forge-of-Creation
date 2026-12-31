@@ -19,7 +19,7 @@ $dest=Join-Path $Root "Downloads/$asset"
 $oldHash=(Get-FileHash $Channel).Hash
 $oldZip=(Get-FileHash $dest).Hash
 if($Component -eq 'game'){
-    foreach($test in 'Planet/test.js','Game/test.js','Game/knowledge.test.js','Game/zones.test.js','Game/liquids.test.js','Game/polity.test.js','Game/divinity.test.js','Game/war.test.js','Game/work.test.js'){
+    foreach($test in 'Planet/test.js','Game/test.js','Game/knowledge.test.js','Game/zones.test.js','Game/liquids.test.js','Game/polity.test.js','Game/divinity.test.js','Game/war.test.js','Game/work.test.js','Game/stores.test.js'){
         node "$Root/$test"
         if ($LASTEXITCODE) {throw "Test failed: $test"}
     }

@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.4.5",
-    "buildId": "game-v0.4.5+47347968abb54bba8aa2b45d8807c186",
-    "notes": "Tools of the Tribe. Open Items to equip pops and companies. Assign successes from staffed huts and workshops across buildings and recipes, use dice or mix both. Split research and craft batches. Armies now form, march and fight without council dice.",
-    "size": 463329,
-    "digest": "sha256:3d8755465e94c1bdb0261b17c2eebd88e7b3d17b0374426b56f1ad5c2f4f1ef6"
+    "version": "0.4.6",
+    "buildId": "game-v0.4.6+40043102b6f149c082dc3691065a6c34",
+    "notes": "Harvest and Hearth. Build and staff camps on bare resource spots. Equip and upgrade camps, domesticate animals or hunt for trophies. Manage nine foods and six tiers in the supply ledger. Enable national winter growth under Pops. Housing saves fuel. Menus stay open and Sound includes adjustable campfire ambience. Earlier campaigns need new camps and staffing.",
+    "size": 1048819,
+    "digest": "sha256:1772de4b3a5646a2ed47c64d062f7d4c84745529cd0e624eb07c0cf4614f76f8"
   },
   "launcher": {
     "version": "0.1.2",

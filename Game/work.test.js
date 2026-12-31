@@ -7,13 +7,14 @@ const home=base.owned[0],none=[0,0,0,0,0,0]
 const entry=(t,name)=>Z.entries(t).find(e=>e.job?.id===name)
 const at=(t,name)=>entry(t,name).at
 const place=(s,t,p)=>{
- const spot=Z.freeSpots(s,t)[0].at
+ const spot=Z.target(s,t,K.projects[p])
  Z.complete(t,K.projects[p],spot)
- A(Z.move(s,t,at(t,'forage'),spot))
+ A(Z.move(s,t,null,spot))
  return spot
 }
 function fresh(){
  const s=structuredClone(base),t=s.towns[0]
+ Z.complete(t,K.projects.Z_Farm,home+':3:0')
  const shop=place(s,t,'B_Basic_Workshop')
  return {s,t,shop}
 }
@@ -40,7 +41,7 @@ const queue=(s,a,work,qty=1,dice=none)=>R.queue(w,s,home,a,dice,undefined,work,q
  const before=t.rope
  R.settle(w,s)
  A.equal(t.rope,before+2)
- A.equal(t.fibre,2)
+ A.equal(t.fibre,0)
  A.equal(W.balance(w,s)[home],2)
  A(queue(s,'B_Hut',1));A(queue(s,'make_hammer',1))
  const copy=reload(s)
@@ -58,12 +59,16 @@ const queue=(s,a,work,qty=1,dice=none)=>R.queue(w,s,home,a,dice,undefined,work,q
  A.equal(Z.buildings(t).filter(e=>e.job.id==='B_Hut').length,6)
  A(W.tool(w,s,t,shop,0,1,'axe'))
  A(!W.tool(w,s,t,shop,0,2,'axe'))
- const timber=at(t,'timber'),wood=R.yieldOf(w,s,t)[2]
+ const timber=home+':4:0'
+ Z.complete(t,K.projects.Z_Timber,timber)
+ A(Z.move(s,t,null,timber))
+ const wood=R.yieldOf(w,s,t)[2]
  A(W.tool(w,s,t,timber,0,0,'axe'))
- A.equal(R.yieldOf(w,s,t)[2],wood+2)
+ A.equal(R.yieldOf(w,s,t)[2],wood+2*Z.S.tier(w.cells[home].sites[4].quality))
+ A(Z.move(s,t,timber,null));A.deepEqual(E.kits(Z.get(t,timber).job,0),['axe'])
  A(Z.move(s,t,shop,null))
  A.equal(W.balance(w,s)[home],0)
- A.deepEqual(E.kits(t,0),['hammer','axe'])
+ A.deepEqual(E.kits(t,Z.idle(t)-1),['hammer','axe'])
  A(Z.move(s,t,null,shop))
  A.equal(W.balance(w,s)[home],3)
  t.damage=shop;A.equal(W.balance(w,s)[home],0)
@@ -78,14 +83,14 @@ const queue=(s,a,work,qty=1,dice=none)=>R.queue(w,s,home,a,dice,undefined,work,q
  A(queue(s,'make_rope',1,2))
  R.settle(w,s)
  A.equal(t.rope,before+1)
- A.equal(t.fibre,2)
+ A.equal(t.fibre,0)
  const k='make_rope:'+home
  A.equal(s.spent[k].qty,1)
  const saved=reload(s)
  A(!queue(s,'make_rope',1,2))
- A(K.cancel(s,k));A.equal(t.fibre,7)
+ A(K.cancel(s,k));A.equal(t.fibre,5)
  A(queue(saved,'make_rope',1));R.settle(w,saved)
- A.equal(saved.towns[0].rope,before+2);A.equal(saved.towns[0].fibre,4)
+ A.equal(saved.towns[0].rope,before+2);A.equal(saved.towns[0].fibre,0)
  A(Z.move(s,t,shop,at(t,'B_Hut')))
  A.equal(W.balance(w,s)[home],1)
  A(queue(s,'B_Field',1,1,[2,0,0,0,0,0]))
@@ -150,7 +155,7 @@ const queue=(s,a,work,qty=1,dice=none)=>R.queue(w,s,home,a,dice,undefined,work,q
    A.deepEqual(reload(q),q)
  }
  const broken=structuredClone(s)
- entry(broken.towns[0],'forage').job.kits={0:['axe','axe']}
+ entry(broken.towns[0],'B_Basic_Workshop').job.kits={0:['axe','axe']}
  A.throws(()=>reload(broken),/tools/)
 }
 console.log('Passed workshop splits, dice-free batches, partial refunds, research, mixed orders, tools, military refits, losses, reload and '+E.catalog.length+' equipment recipes')

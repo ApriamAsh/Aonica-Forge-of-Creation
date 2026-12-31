@@ -34,7 +34,7 @@ const Liquids=(()=>{
      const p=projects[e.job.id]
      if(e.job.id==='gather'&&e.zone.source){
        const l=lines[e.zone.source]
-       l.level+=e.zone.level-1;l.bonus+=e.zone.level-1
+       l.level+=e.job.level-1;l.bonus+=e.job.level-1
      }
      if(!p)continue
      const needs=cost(p,e.job)

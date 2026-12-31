@@ -37,15 +37,15 @@ const Divinity=(()=>{
    const workers=Z.crew(t).filter(e=>e.at!==t.damage&&!cl.dry.has(e.at))
    const site=e=>e.zone.kind==='deposit'?w.cells[e.hex].sites[e.z]?.category:''
    const pick=test=>workers.reduce((v,e)=>v+(test(e)?(Z.output(w,s,t,e)?.[1]||0)*e.job.workers:0),0)
-   const hexes=Object.keys(t.land),fuel=Z.B.fuel(s,t)
+   const hexes=Object.keys(t.land),fuel=Z.B.fuel(s,t,b.housing||0)
    const fields=workers.filter(e=>e.job.id==='B_Field')
    return {
      fishing:pick(e=>site(e)==='Water'),water:Math.floor(cl.home.rows.find(r=>r.kind==='water')?.level||0),
-     mining:1+(b.stone||0)+(work.stone||0),walls:Z.buildings(t).length,roads:hexes.length,
+     mining:work.stone?(b.stone||0)+work.stone:0,walls:Z.buildings(t).length,roads:hexes.length,
      fields:fields.reduce((v,e)=>v+K.buildingRate(t,K.projects.B_Field,e.job),0),
      trees:pick(e=>site(e)==='Trees'||e.job.id==='timber'&&w.cells[e.hex].sites.some(x=>x.category==='Trees')),
-     herds:t.mount+count(workers,e=>site(e)==='Animals'),people:t.pop,forage:pick(e=>e.job.id==='forage'),
-     timber:(work.wood||0)+(b.wood||0),arms:t.companies.reduce((v,c)=>v+c.power,0),
+     herds:t.mount+count(workers,e=>site(e)==='Animals'),people:t.pop,forage:pick(e=>['Farm','Forage','Grove'].includes(e.job.camp)),
+     timber:work.wood?work.wood+(b.wood||0):0,arms:t.companies.reduce((v,c)=>v+c.power,0),
      heat:fuel+5*count(hexes,h=>w.cells[h].liquids.lava||w.cells[h].biome==='Hot Desert'),
      cold:fuel+5*count(hexes,h=>/Cold|Taiga|Tundra/.test(w.cells[h].biome)),scouts:Math.min(25,s.known.length),
      scholars:t.pop+(b.study||0)+(work.study||0),capital:t===s.towns[0]?t.pop:0,holy:count(workers,holy),
@@ -109,6 +109,7 @@ const Divinity=(()=>{
      if(e.mount)t.mount=Math.min(4,t.mount+e.mount)
      for(const k of ['food','wood','rope','stone','fibre','spear'])if(e[k])t[k]=Math.max(0,t[k]+e[k])
      for(const k of ['study','craft'])if(e[k])s.inspiration[k]+=e[k]
+     K.Z.S.sync(t)
      if(e.heal)for(const c of t.companies)c.hp=Math.min(c.max,c.hp+e.heal)
      local.defense+=e.defense||0
      local.heat+=e.heat||0

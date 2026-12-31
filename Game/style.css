@@ -313,3 +313,38 @@ dialog::backdrop{background:#0412179c;backdrop-filter:blur(3px)}
 #realmList .kitSelect:has(option:checked:not([value=""])){border-color:#bea770;color:#f8da9f;background:#243938}
 @media(min-width:941px) and (max-width:1080px){#realmBar button{font-size:10px}}
 @media(max-width:940px){#realmBar button{font-size:10px}#realmBar svg{display:none}}
+/* National supplies float over the map, leaving the full map pannable. */
+#ledger{position:fixed;right:14px;top:158px;max-height:calc(100vh - 238px);overflow:auto;width:254px;border:1px solid #82744e;background:linear-gradient(125deg,#152f33f5,#0b1c22f7);color:#e4e6d9;border-radius:8px;box-shadow:0 6px 24px #0006;font-size:13px;font-variant-numeric:tabular-nums;scrollbar-width:thin}
+.mapOnly #ledger{display:none}
+#ledgerHead{width:100%;border:0;border-bottom:1px solid #9a8b6166;border-radius:0;text-align:left;background:#203635;padding:9px 13px;font:18px Georgia;color:#f5d399;position:sticky;top:0}
+#ledgerHead:after{content:'−';float:right}
+#ledgerHead[aria-expanded=false]:after{content:'+'}
+#ledgerBody{padding:7px 12px 12px}
+.goodsRow{display:grid;grid-template-columns:1.55fr repeat(3,minmax(0,1fr));align-items:center;text-align:right;gap:3px;padding:3px 0}
+.goodsRow>span:first-child{text-align:left;text-transform:capitalize}
+.goodsRow i,.positive b{font-style:normal;color:#98dcb6}
+.goodsRow em{font-style:normal;color:#f3b785}
+.goodsRow.captions,#ledger small{font-size:11px;color:#acc8c4}
+.winterHead{border-top:1px solid #59706b;color:#eabe79;letter-spacing:1px;font-size:11px;padding:8px 0 3px;margin-top:8px}
+.winterLine,.supplyLinks{display:flex;justify-content:space-between;gap:6px;margin-top:4px}
+.supplyLinks button,#firstCamp{flex:1;padding:6px 4px;margin-top:6px;font-size:13px}
+#firstCamp{width:100%;color:#ffdc96;border-color:#967951}
+#ambientLevel{float:right;color:var(--gold)}
+.tiers{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.tiers span{background:#10232b;padding:4px 8px;border:1px solid #365053;border-radius:4px;font-size:12px;color:#93aaa9}
+.tiers span.positive{color:#f2d394;border-color:#8c7855}
+.ration{display:grid;grid-template-columns:auto auto;gap:6px;min-width:190px}
+.ration label{grid-column:span 2;display:flex;align-items:center;gap:12px}
+.ration input{width:68px}
+.ration button[aria-pressed=true],.queuedNote{border:1px solid #ad9864;color:#ffdd9c;background:#334740;padding:7px}
+@media(max-height:780px){#ledger{top:142px;max-height:calc(100vh - 217px);width:228px;font-size:12px}.goodsRow{padding:1px 0}.winterLine{margin-top:2px}}
+#ledger details{font-size:12px;border-top:1px solid #375151;margin-top:5px;padding-top:5px}
+#ledger summary{cursor:pointer;color:#ecd19b}
+#ledger summary:hover{color:white}
+.goodsRow>span{overflow-wrap:anywhere}
+#ledgerBody .winterHead{margin-top:7px}
+#ledgerBody .goodsRow{padding-block:2px}
+#ledgerBody .goodsRow b{overflow-wrap:anywhere}
+#ledgerBody .goodsRow i,#ledgerBody .goodsRow em{overflow-wrap:anywhere}
+#realmList .tiers .positive b{color:#a7e4bf}
+#realmList .tiers span:not(.positive) b{color:#99adaa}
