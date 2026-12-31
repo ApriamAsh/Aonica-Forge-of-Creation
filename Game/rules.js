@@ -56,9 +56,14 @@ function start(settings,name='Janas',options={}){
  for(const c of world.settings.seed)rng=(Math.imul(rng,31)+c.codePointAt(0))>>>0
  const state={blood,settings:world.settings,version:world.version,rng,turn:0,known:radius(world,id,1),
  towns:[town(id,name,5)],owned:[id],border:[],rivals:others.map((id,i)=>({name:['Veyr','Orun'][i],lands:[id],progress:0})),
- progress:{},orders:[],support:false,irrigation:false,log:['Start in Zones. Build a food camp on a resource spot, then assign pops there. A staffed hut can fund construction.'],end:''}
+ progress:{},orders:[],support:false,irrigation:false,log:['Your starting camps are ready. Assign pops in Zones. New claims need camps before gathering.'],end:''}
  K.initialize(state,options)
  Z.init(world,state)
+ // Only the founding hex starts equipped. Claims and loaded games keep their own sites.
+ const capital=state.towns[0]
+ for(const e of Z.entries(capital,id))if(e.job?.id==='bare'){
+   Z.complete(capital,K.projects['Z_'+Z.camp(world,e)],e.at)
+ }
  state.growth=0;state.harvestRules=1
  for(const t of state.towns)S.sync(t)
  P.initialize(state,K)

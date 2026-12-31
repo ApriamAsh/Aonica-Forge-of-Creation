@@ -1,10 +1,10 @@
 {
   "game": {
-    "version": "0.4.6",
-    "buildId": "game-v0.4.6+40043102b6f149c082dc3691065a6c34",
-    "notes": "Harvest and Hearth. Build and staff camps on bare resource spots. Equip and upgrade camps, domesticate animals or hunt for trophies. Manage nine foods and six tiers in the supply ledger. Enable national winter growth under Pops. Housing saves fuel. Menus stay open and Sound includes adjustable campfire ambience. Earlier campaigns need new camps and staffing.",
-    "size": 1048819,
-    "digest": "sha256:1772de4b3a5646a2ed47c64d062f7d4c84745529cd0e624eb07c0cf4614f76f8"
+    "version": "0.4.7",
+    "buildId": "game-v0.4.7+f3a49503c77b4a8fb3e89ff0571e04fe",
+    "notes": "Ready camps. New tribes start with a level-one camp on every deposit and landmark in the capital. Assign pops immediately. Other claims still require construction. Existing campaigns are unchanged.",
+    "size": 1048914,
+    "digest": "sha256:50e50a90c6ed65d294899032be05a0323ea628e105591c21174182441e43f913"
   },
   "launcher": {
     "version": "0.1.2",

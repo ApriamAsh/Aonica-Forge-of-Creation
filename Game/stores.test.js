@@ -13,7 +13,12 @@ function empty(t){
  const s=reset(),t=s.towns[0]
  A.equal(Z.idle(t),5)
  A.deepEqual(R.yieldOf(w,s,t),[0,0,0])
- for(const z of Z.entries(t).filter(e=>e.job?.id==='bare')){
+ for(const e of Z.entries(t,h).filter(e=>!e.i&&['deposit','landmark'].includes(e.zone.kind))){
+   A.equal(e.job.camp,Z.camp(w,e));A.equal(e.job.level,1)
+ }
+ const outpost=w.cells[h].neighbors.find(i=>R.land(w.cells[i])&&w.cells[i].sites[0]?.category==='Animals')
+ s.owned.push(outpost);Z.create(w,t,outpost)
+ for(const z of Z.entries(t,outpost).filter(e=>e.job?.id==='bare')){
    A(!Z.move(s,t,null,z.at))
    A(!R.Work.tool(w,s,t,z.at,0,0,'axe'))
    A(!R.queue(w,s,h,'Z_Upgrade',[2,0,0,0,0,0],z.at))
@@ -26,7 +31,7 @@ function empty(t){
  Z.complete(t,K.projects.B_Kiln,district)
  A(Z.move(s,t,null,district))
  A.deepEqual(S.produce(w,s,t,K),[])
- const first=h+':0:0',hut=Z.buildings(t).find(e=>e.job.id==='B_Hut').at
+ const first=outpost+':0:0',hut=Z.buildings(t).find(e=>e.job.id==='B_Hut').at
  A(!R.queue(w,s,h,'Z_Timber',[1,0,0,0,0,0],first))
  A(Z.move(s,t,null,hut))
  A(R.queue(w,s,h,'Z_Hunt',dice,first,1))

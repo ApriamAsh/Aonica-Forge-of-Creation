@@ -132,7 +132,7 @@ for(const p of K.list){
    finish(s,p);assert(s.knowledge.includes(p.id),p.name)
  }else if(p.kind==='B'){
    if(Z.allowed[p.id]&&!Z.target(s,t,p)){
-     const site=Z.entries(t).find(e=>e.job?.id==='bare'&&e.zone.slots.slice(1).includes(null))
+     const site=Z.entries(t).find(e=>e.job?.id==='gather'&&e.zone.slots.slice(1).includes(null))
      Z.complete(t,K.projects['Z_'+Z.allowed[p.id][0]],site.at)
    }
    const before=Z.buildings(t).length
